@@ -23,6 +23,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_card"
+            android:elevation="2dp"
             android:orientation="vertical"
             android:padding="@dimen/card_padding_large">
 
@@ -208,6 +209,7 @@
             android:layout_width="match_parent"
             android:layout_height="@dimen/button_height"
             android:layout_marginTop="16dp"
+            android:letterSpacing="0.02"
             android:backgroundTint="@color/prime_accent_gold"
             android:text="@string/run_exploit"
             android:textColor="@color/prime_on_accent_dark"
@@ -236,6 +238,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:background="@drawable/bg_card"
+            android:elevation="2dp"
             android:orientation="vertical"
             android:padding="@dimen/card_padding">
 
@@ -315,6 +318,8 @@
                     android:gravity="center"
                     android:paddingTop="6dp"
                     android:paddingBottom="6dp"
+                    android:ellipsize="end"
+                    android:singleLine="true"
                     android:textColor="@color/prime_text_secondary"
                     android:textFontWeight="600"
                     android:textSize="@dimen/text_caption" />
@@ -330,6 +335,8 @@
                     android:gravity="center"
                     android:paddingTop="6dp"
                     android:paddingBottom="6dp"
+                    android:ellipsize="end"
+                    android:singleLine="true"
                     android:textColor="@color/prime_text_secondary"
                     android:textFontWeight="600"
                     android:textSize="@dimen/text_caption" />
@@ -344,6 +351,8 @@
                     android:gravity="center"
                     android:paddingTop="6dp"
                     android:paddingBottom="6dp"
+                    android:ellipsize="end"
+                    android:singleLine="true"
                     android:textColor="@color/prime_text_secondary"
                     android:textFontWeight="600"
                     android:textSize="@dimen/text_caption" />

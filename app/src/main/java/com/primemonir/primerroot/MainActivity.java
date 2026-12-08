@@ -499,7 +499,7 @@ public class MainActivity extends Activity implements IReporter {
         });
         updateThemeIcon();
         binding.footer.setText(getString(R.string.version_format, BuildConfig.VERSION_NAME)
-                + " — Temporary root by Prime Monir.\nBuilt on DirtyFrag (GPL-2.0). "
+                + " — Temporary root by Prime Monir.\nBuilt on DirtyFrag. "
                 + "Root lasts until reboot.");
 
         // Edge-to-edge: the top bar sits under the status bar and the pill
@@ -528,7 +528,7 @@ public class MainActivity extends Activity implements IReporter {
         setupTopBarElevation(binding.scrollSettings);
         updateDeviceChips();
 
-        // Crash-proof splash: dark obsidian, Root-P reveal (650ms), then
+        // Crash-proof splash: dark obsidian, logo reveal (650ms), then
         // gone. First creation only; instant under reduced motion.
         if (savedInstanceState == null && !splashShown) showSplash();
 
@@ -537,6 +537,9 @@ public class MainActivity extends Activity implements IReporter {
             currentPage = savedInstanceState.getInt("page", FloatingNavView.TAB_HOME);
         }
         showPage(currentPage, false);
+        // v2.1.0 P0: verify the first paint actually landed (see
+        // verifyFirstPaint) — never again assume it did.
+        verifyFirstPaint();
 
         // Update check: when GitHub has a newer release, the version chip
         // turns gold and reads "Update available"; tapping it opens the
@@ -819,6 +822,9 @@ public class MainActivity extends Activity implements IReporter {
         updateRunButton();
         startRootWatch();
         startStatusPulse();
+        // v2.1.0 P0: re-verify the shell is actually painted on every
+        // return to the foreground.
+        verifyFirstPaint();
     }
 
     @Override
@@ -917,7 +923,15 @@ public class MainActivity extends Activity implements IReporter {
 
     /** Switches the visible page (the ScrollViews are the pages). The nav
      *  pill already springs + haptics; the page cross-fades 220ms with an
-     *  8dp slide (instant under reduced motion). */
+     *  8dp slide (instant under reduced motion).
+     *
+     * <p>v2.1.0 P0: this used to NO-OP for a page that already reported
+     *  VISIBLE — so if inflation ever left the Home page GONE, zero-alpha
+     *  or zero-size, nothing ever repaired it and the screen stayed blank
+     *  below the top bar (the v2.0.0 field report). The selected page is
+     *  now ALWAYS asserted: VISIBLE, opaque, unshifted, with any stale
+     *  animation cancelled first; hidden pages are reset to opaque too, so
+     *  a later show can never inherit a stuck alpha. */
     private void showPage(int index) {
         showPage(index, true);
     }
@@ -929,29 +943,64 @@ public class MainActivity extends Activity implements IReporter {
                 binding.scroll, binding.scrollSettings};
         for (int i = 0; i < pages.length; i++) {
             ScrollView p = pages[i];
+            p.animate().cancel();
             if (i == index) {
-                if (p.getVisibility() != View.VISIBLE) {
-                    p.setVisibility(View.VISIBLE);
-                    if (animate && !MotionPrefs.reducedMotion(this)) {
-                        p.setAlpha(0f);
-                        p.setTranslationY(8 * getResources().getDisplayMetrics().density);
-                        p.animate().alpha(1f).translationY(0f).setDuration(220)
-                                .setInterpolator(new android.view.animation.DecelerateInterpolator())
-                                .start();
-                    } else {
-                        p.setAlpha(1f);
-                        p.setTranslationY(0f);
-                    }
+                p.setVisibility(View.VISIBLE);
+                if (animate && !MotionPrefs.reducedMotion(this)) {
+                    p.setAlpha(0f);
+                    p.setTranslationY(8 * getResources().getDisplayMetrics().density);
+                    p.animate().alpha(1f).translationY(0f).setDuration(220)
+                            .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                            .start();
+                } else {
+                    p.setAlpha(1f);
+                    p.setTranslationY(0f);
                 }
             } else {
                 p.setVisibility(View.GONE);
+                p.setAlpha(1f);
+                p.setTranslationY(0f);
             }
+        }
+        if (binding.navPill.getVisibility() != View.VISIBLE) {
+            binding.navPill.setVisibility(View.VISIBLE);
         }
         if (binding.navPill.getSelectedTab() != index) {
             binding.navPill.setSelectedTab(index, animate);
         }
         // A fresh page starts at the top; the top bar's elevation follows it.
         pages[index].post(() -> updateTopBarElevation(pages[index].getScrollY()));
+    }
+
+    /** v2.1.0 P0 watchdog: the first paint is VERIFIED, not assumed. After
+     *  layout, the selected page must be VISIBLE with real height and full
+     *  opacity, the nav pill must be VISIBLE with real height, and the
+     *  splash overlay must be gone. If any of those is wrong — on any
+     *  device, for any reason — the shell is forced visible again and the
+     *  failure is written to logcat, so a blank screen can never again
+     *  fail silently. Runs on launch and on every resume; a healthy
+     *  screen costs one cheap post() and returns immediately. */
+    private void verifyFirstPaint() {
+        binding.root.post(() -> {
+            ScrollView[] pages = {binding.scrollHome, binding.scrollTools,
+                    binding.scroll, binding.scrollSettings};
+            ScrollView sel = pages[currentPage];
+            boolean splashStuck = binding.splashOverlay.getVisibility() == View.VISIBLE;
+            boolean pageBad = sel.getVisibility() != View.VISIBLE
+                    || sel.getHeight() == 0 || sel.getAlpha() < 1f;
+            boolean navBad = binding.navPill.getVisibility() != View.VISIBLE
+                    || binding.navPill.getHeight() == 0;
+            if (!splashStuck && !pageBad && !navBad) return;
+            Log.w(TAG, "first-paint watchdog: splashStuck=" + splashStuck
+                    + " pageBad=" + pageBad + " navBad=" + navBad
+                    + " — forcing the shell visible");
+            if (splashStuck) {
+                binding.splashOverlay.setVisibility(View.GONE);
+                binding.splashOverlay.setAlpha(1f);
+            }
+            showPage(currentPage, false);
+            binding.root.requestLayout();
+        });
     }
 
     /** The top bar gains its surface + hairline once the current page has
@@ -1008,15 +1057,27 @@ public class MainActivity extends Activity implements IReporter {
         }
     }
 
-    /** Crash-proof splash: dark obsidian, Root-P mark + bolt pulse, 650ms
+    /** Crash-proof splash: dark obsidian, logo mark + bolt pulse, 650ms
      *  reveal, then gone. Instant under reduced motion. Runs once per
-     *  process so rotation/recreation never replays it. */
+     *  process so rotation/recreation never replays it.
+     *
+     * <p>v2.1.0 P0: a hard 1500ms fallback forces the overlay GONE even if
+     *  the animator chain above ever stalls — a stuck opaque overlay is
+     *  indistinguishable from a blank screen, so dismissal no longer
+     *  depends on the animation completing. */
     private void showSplash() {
         splashShown = true;
         binding.splashOverlay.setVisibility(View.VISIBLE);
         binding.splashMark.setAlpha(0f);
         binding.splashMark.setScaleX(0.85f);
         binding.splashMark.setScaleY(0.85f);
+        binding.splashOverlay.postDelayed(() -> {
+            if (binding.splashOverlay.getVisibility() == View.VISIBLE) {
+                Log.w(TAG, "splash fallback: overlay still visible — forcing GONE");
+                binding.splashOverlay.setVisibility(View.GONE);
+                binding.splashOverlay.setAlpha(1f);
+            }
+        }, 1500);
         if (MotionPrefs.reducedMotion(this)) {
             binding.splashOverlay.setVisibility(View.GONE);
             return;
@@ -1440,39 +1501,372 @@ public class MainActivity extends Activity implements IReporter {
                 .show();
     }
 
-    /** Device & Kernel Info sheet (dialog): model, Android, kernel, ABI,
-     *  slot, security patch — the facts behind the Home page's chips. */
+    /** Device Info sheet (dialog), A to Z: everything the public Android
+     *  APIs can say about this phone — identity, system, CPU, memory,
+     *  storage, battery, display and sensors. Safe public APIs only
+     *  (Build, ActivityManager, StatFs, BatteryManager, DisplayMetrics,
+     *  SensorManager, /proc/cpuinfo + /proc/version); NO new permissions,
+     *  no serial/IMEI (those need a permission). A value that cannot be
+     *  read shows "—" instead of crashing or inventing data. The rows live
+     *  in a ScrollView, so the full list scrolls on small screens. */
     private void showDeviceInfoSheet() {
         float md = getResources().getDisplayMetrics().density;
         android.widget.LinearLayout box = new android.widget.LinearLayout(this);
         box.setOrientation(android.widget.LinearLayout.VERTICAL);
         box.setPadding((int) (20 * md), (int) (8 * md), (int) (20 * md), (int) (8 * md));
-        String slot = readSlot();
-        String[][] rows = {
-                {getString(R.string.device_model),
-                        android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL},
-                {getString(R.string.device_android_version),
-                        "Android " + android.os.Build.VERSION.RELEASE
-                                + " (API " + android.os.Build.VERSION.SDK_INT + ")"},
-                {getString(R.string.device_kernel_version), readKernelVersion()},
-                {getString(R.string.device_abi_label),
-                        android.os.Build.SUPPORTED_ABIS.length > 0
-                                ? android.os.Build.SUPPORTED_ABIS[0] : "—"},
-                {getString(R.string.device_slot_label), slot},
-                {getString(R.string.device_security_patch),
-                        android.os.Build.VERSION.SECURITY_PATCH},
-        };
-        for (int i = 0; i < rows.length; i++) {
-            box.addView(odinRowText(rows[i][0], rows[i][1]), odinRowLp(md));
-            if (i < rows.length - 1) {
+        java.util.List<String[]> rows = new java.util.ArrayList<>();
+        rows.add(new String[]{"§", getString(R.string.device_section_device)});
+        rows.add(new String[]{getString(R.string.device_brand), dash(android.os.Build.BRAND)});
+        rows.add(new String[]{getString(R.string.device_manufacturer),
+                dash(android.os.Build.MANUFACTURER)});
+        rows.add(new String[]{getString(R.string.device_model), dash(android.os.Build.MODEL)});
+        rows.add(new String[]{getString(R.string.device_device), dash(android.os.Build.DEVICE)});
+        rows.add(new String[]{getString(R.string.device_product), dash(android.os.Build.PRODUCT)});
+        rows.add(new String[]{getString(R.string.device_hardware), dash(android.os.Build.HARDWARE)});
+        rows.add(new String[]{getString(R.string.device_board), dash(android.os.Build.BOARD)});
+        rows.add(new String[]{getString(R.string.device_bootloader),
+                dash(android.os.Build.BOOTLOADER)});
+        rows.add(new String[]{getString(R.string.device_fingerprint),
+                dash(android.os.Build.FINGERPRINT)});
+        rows.add(new String[]{getString(R.string.device_build_id), dash(android.os.Build.ID)});
+        rows.add(new String[]{"§", getString(R.string.device_section_system)});
+        rows.add(new String[]{getString(R.string.device_android_version),
+                "Android " + dash(android.os.Build.VERSION.RELEASE)
+                        + " (API " + android.os.Build.VERSION.SDK_INT + ")"});
+        rows.add(new String[]{getString(R.string.device_codename),
+                dash(android.os.Build.VERSION.CODENAME)});
+        rows.add(new String[]{getString(R.string.device_security_patch),
+                dash(android.os.Build.VERSION.SECURITY_PATCH)});
+        rows.add(new String[]{getString(R.string.device_kernel_version),
+                dash(readKernelVersion())});
+        rows.add(new String[]{getString(R.string.device_supported_abis),
+                android.os.Build.SUPPORTED_ABIS.length > 0
+                        ? android.text.TextUtils.join(", ", android.os.Build.SUPPORTED_ABIS)
+                        : "—"});
+        rows.add(new String[]{getString(R.string.device_slot_label), readSlot()});
+        rows.add(new String[]{getString(R.string.device_uptime),
+                formatUptime(android.os.SystemClock.elapsedRealtime())});
+        rows.add(new String[]{"§", getString(R.string.device_section_cpu)});
+        rows.add(new String[]{getString(R.string.device_cpu), readCpuModel()});
+        rows.add(new String[]{getString(R.string.device_cores),
+                String.valueOf(Runtime.getRuntime().availableProcessors())});
+        rows.add(new String[]{getString(R.string.device_ram_total), readTotalRam()});
+        rows.add(new String[]{getString(R.string.device_ram_free), readFreeRam()});
+        rows.add(new String[]{"§", getString(R.string.device_section_storage)});
+        rows.add(new String[]{getString(R.string.device_storage_total), readStorageTotal(true)});
+        rows.add(new String[]{getString(R.string.device_storage_free), readStorageFree(true)});
+        rows.add(new String[]{getString(R.string.device_storage_shared_total),
+                readStorageTotal(false)});
+        rows.add(new String[]{getString(R.string.device_storage_shared_free),
+                readStorageFree(false)});
+        rows.add(new String[]{"§", getString(R.string.device_section_battery)});
+        rows.add(new String[]{getString(R.string.device_battery_level), readBatteryLevel()});
+        rows.add(new String[]{getString(R.string.device_battery_status), readBatteryStatus()});
+        rows.add(new String[]{getString(R.string.device_battery_health), readBatteryHealth()});
+        rows.add(new String[]{getString(R.string.device_battery_temp), readBatteryTemp()});
+        rows.add(new String[]{getString(R.string.device_battery_voltage), readBatteryVoltage()});
+        rows.add(new String[]{getString(R.string.device_battery_tech), readBatteryTech()});
+        rows.add(new String[]{"§", getString(R.string.device_section_display)});
+        rows.add(new String[]{getString(R.string.device_display), readDisplaySize()});
+        rows.add(new String[]{getString(R.string.device_density), readDisplayDensity()});
+        rows.add(new String[]{getString(R.string.device_refresh), readRefreshRate()});
+        rows.add(new String[]{"§", getString(R.string.device_section_sensors)});
+        rows.add(new String[]{getString(R.string.device_sensors), readSensors()});
+        for (int i = 0; i < rows.size(); i++) {
+            String[] r = rows.get(i);
+            if ("§".equals(r[0])) {
+                box.addView(infoSectionText(r[1], md, i == 0), infoSectionLp(md, i == 0));
+            } else {
+                box.addView(odinRowText(r[0], r[1]), odinRowLp(md));
+            }
+            if (i < rows.size() - 1) {
                 box.addView(odinSep(md), odinSepLp(md));
             }
         }
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(box);
         new AlertDialog.Builder(this, R.style.Theme_PrimeRoot_Dialog)
                 .setTitle(R.string.device_info_title)
-                .setView(box)
+                .setView(scroll)
                 .setPositiveButton(R.string.ok, null)
                 .show();
+    }
+
+    /** A section header inside the Device Info sheet: small caps, muted. */
+    private android.widget.TextView infoSectionText(String text, float md, boolean first) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextColor(getColor(R.color.prime_text_muted));
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+        t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
+        t.setLetterSpacing(0.08f);
+        t.setAllCaps(true);
+        return t;
+    }
+
+    private android.widget.LinearLayout.LayoutParams infoSectionLp(float md, boolean first) {
+        android.widget.LinearLayout.LayoutParams lp =
+                new android.widget.LinearLayout.LayoutParams(
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = first ? 0 : (int) (14 * md);
+        lp.bottomMargin = (int) (2 * md);
+        return lp;
+    }
+
+    /** Empty or null reads as "—": a missing value is shown as missing,
+     *  never invented. */
+    private static String dash(String v) {
+        return (v == null || v.isEmpty()) ? "—" : v;
+    }
+
+    /** One safe read: any throw becomes "—" instead of losing the sheet. */
+    private static String safe(java.util.function.Supplier<String> read) {
+        try {
+            return dash(read.get());
+        } catch (Exception e) {
+            return "—";
+        }
+    }
+
+    private static String formatBytes(long bytes) {
+        if (bytes <= 0) return "—";
+        double v = bytes;
+        String[] units = {"B", "KB", "MB", "GB", "TB"};
+        int i = 0;
+        while (v >= 1024 && i < units.length - 1) {
+            v /= 1024;
+            i++;
+        }
+        return i == 0
+                ? String.format(Locale.ROOT, "%d %s", (long) v, units[i])
+                : String.format(Locale.ROOT, "%.1f %s", v, units[i]);
+    }
+
+    private static String formatUptime(long ms) {
+        long m = ms / 60000;
+        long d = m / 1440;
+        long h = (m % 1440) / 60;
+        long mm = m % 60;
+        if (d > 0) return d + "d " + h + "h";
+        if (h > 0) return h + "h " + mm + "m";
+        return mm + "m";
+    }
+
+    /** CPU model from /proc/cpuinfo: "Hardware" on ARM, "model name" on
+     *  x86, "Processor" as a last resort. Any IO failure is "—". */
+    private static String readCpuModel() {
+        return safe(() -> {
+            try {
+                String hardware = null;
+                String processor = null;
+                try (java.io.BufferedReader r = new java.io.BufferedReader(
+                        new java.io.FileReader("/proc/cpuinfo"))) {
+                    String line;
+                    while ((line = r.readLine()) != null) {
+                        if (line.startsWith("model name")) {
+                            return line.substring(line.indexOf(':') + 1).trim();
+                        }
+                        if (line.startsWith("Hardware") && hardware == null) {
+                            hardware = line.substring(line.indexOf(':') + 1).trim();
+                        }
+                        if (line.startsWith("Processor") && processor == null) {
+                            processor = line.substring(line.indexOf(':') + 1).trim();
+                        }
+                    }
+                }
+                if (hardware != null && !hardware.isEmpty()) return hardware;
+                return processor;
+            } catch (Exception e) {
+                return null;
+            }
+        });
+    }
+
+    private String readTotalRam() {
+        return safe(() -> {
+            android.app.ActivityManager am = (android.app.ActivityManager)
+                    getSystemService(Context.ACTIVITY_SERVICE);
+            android.app.ActivityManager.MemoryInfo mi =
+                    new android.app.ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            return formatBytes(mi.totalMem);
+        });
+    }
+
+    private String readFreeRam() {
+        return safe(() -> {
+            android.app.ActivityManager am = (android.app.ActivityManager)
+                    getSystemService(Context.ACTIVITY_SERVICE);
+            android.app.ActivityManager.MemoryInfo mi =
+                    new android.app.ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            return formatBytes(mi.availMem);
+        });
+    }
+
+    /** Storage totals via StatFs (no permission needed for stats).
+     *  @param internal true = app data partition, false = shared storage. */
+    private static String readStorageTotal(boolean internal) {
+        return safe(() -> {
+            java.io.File path = internal
+                    ? android.os.Environment.getDataDirectory()
+                    : android.os.Environment.getExternalStorageDirectory();
+            android.os.StatFs sf = new android.os.StatFs(path.getPath());
+            return formatBytes(sf.getBlockSizeLong() * sf.getBlockCountLong());
+        });
+    }
+
+    private static String readStorageFree(boolean internal) {
+        return safe(() -> {
+            java.io.File path = internal
+                    ? android.os.Environment.getDataDirectory()
+                    : android.os.Environment.getExternalStorageDirectory();
+            android.os.StatFs sf = new android.os.StatFs(path.getPath());
+            return formatBytes(sf.getBlockSizeLong() * sf.getAvailableBlocksLong());
+        });
+    }
+
+    /** The sticky battery broadcast: level, status, health, temperature,
+     *  voltage and chemistry, with no permission and no receiver held. */
+    private android.content.Intent batteryIntent() {
+        try {
+            return registerReceiver(null, new android.content.IntentFilter(
+                    android.content.Intent.ACTION_BATTERY_CHANGED));
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private String readBatteryLevel() {
+        android.content.Intent b = batteryIntent();
+        if (b == null) return "—";
+        int level = b.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1);
+        int scale = b.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100);
+        if (level < 0 || scale <= 0) return "—";
+        return Math.round(level * 100f / scale) + "%";
+    }
+
+    private String readBatteryStatus() {
+        android.content.Intent b = batteryIntent();
+        if (b == null) return "—";
+        int status = b.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, -1);
+        String name;
+        switch (status) {
+            case android.os.BatteryManager.BATTERY_STATUS_CHARGING:
+                name = "Charging";
+                break;
+            case android.os.BatteryManager.BATTERY_STATUS_DISCHARGING:
+                name = "Discharging";
+                break;
+            case android.os.BatteryManager.BATTERY_STATUS_FULL:
+                name = "Full";
+                break;
+            case android.os.BatteryManager.BATTERY_STATUS_NOT_CHARGING:
+                name = "Not charging";
+                break;
+            default:
+                return "Unknown";
+        }
+        if (status == android.os.BatteryManager.BATTERY_STATUS_CHARGING) {
+            int plugged = b.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0);
+            if (plugged == android.os.BatteryManager.BATTERY_PLUGGED_AC) name += " (AC)";
+            else if (plugged == android.os.BatteryManager.BATTERY_PLUGGED_USB) name += " (USB)";
+            else if (plugged == android.os.BatteryManager.BATTERY_PLUGGED_WIRELESS) {
+                name += " (Wireless)";
+            }
+        }
+        return name;
+    }
+
+    private String readBatteryHealth() {
+        android.content.Intent b = batteryIntent();
+        if (b == null) return "—";
+        switch (b.getIntExtra(android.os.BatteryManager.EXTRA_HEALTH, -1)) {
+            case android.os.BatteryManager.BATTERY_HEALTH_GOOD:
+                return "Good";
+            case android.os.BatteryManager.BATTERY_HEALTH_OVERHEAT:
+                return "Overheat";
+            case android.os.BatteryManager.BATTERY_HEALTH_DEAD:
+                return "Dead";
+            case android.os.BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE:
+                return "Over voltage";
+            case android.os.BatteryManager.BATTERY_HEALTH_UNSPECIFIED_FAILURE:
+                return "Failure";
+            case android.os.BatteryManager.BATTERY_HEALTH_COLD:
+                return "Cold";
+            default:
+                return "Unknown";
+        }
+    }
+
+    private String readBatteryTemp() {
+        android.content.Intent b = batteryIntent();
+        if (b == null) return "—";
+        int t = b.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, -1);
+        if (t < 0) return "—";
+        return String.format(Locale.ROOT, "%.1f °C", t / 10f);
+    }
+
+    private String readBatteryVoltage() {
+        android.content.Intent b = batteryIntent();
+        if (b == null) return "—";
+        int mv = b.getIntExtra(android.os.BatteryManager.EXTRA_VOLTAGE, -1);
+        if (mv <= 0) return "—";
+        return String.format(Locale.ROOT, "%.2f V", mv / 1000f);
+    }
+
+    private String readBatteryTech() {
+        android.content.Intent b = batteryIntent();
+        if (b == null) return "—";
+        return dash(b.getStringExtra(android.os.BatteryManager.EXTRA_TECHNOLOGY));
+    }
+
+    private String readDisplaySize() {
+        return safe(() -> {
+            android.util.DisplayMetrics m = getResources().getDisplayMetrics();
+            return m.widthPixels + " × " + m.heightPixels + " px";
+        });
+    }
+
+    private String readDisplayDensity() {
+        return safe(() -> {
+            android.util.DisplayMetrics m = getResources().getDisplayMetrics();
+            return m.densityDpi + " dpi (×" + m.density + ")";
+        });
+    }
+
+    private String readRefreshRate() {
+        return safe(() -> {
+            float hz = getDisplay().getRefreshRate();
+            if (hz <= 0) return null;
+            return (hz == Math.round(hz))
+                    ? Math.round(hz) + " Hz"
+                    : String.format(Locale.ROOT, "%.1f Hz", hz);
+        });
+    }
+
+    /** Sensor count + names (first 8, deduplicated, then "+N more"). */
+    private String readSensors() {
+        return safe(() -> {
+            android.hardware.SensorManager sm = (android.hardware.SensorManager)
+                    getSystemService(Context.SENSOR_SERVICE);
+            java.util.List<android.hardware.Sensor> all =
+                    sm.getSensorList(android.hardware.Sensor.TYPE_ALL);
+            if (all.isEmpty()) return "None";
+            java.util.LinkedHashSet<String> names = new java.util.LinkedHashSet<>();
+            for (android.hardware.Sensor s : all) names.add(s.getName());
+            java.util.List<String> list = new java.util.ArrayList<>(names);
+            StringBuilder sb = new StringBuilder();
+            sb.append(all.size()).append(" sensors — ");
+            int show = Math.min(8, list.size());
+            for (int i = 0; i < show; i++) {
+                if (i > 0) sb.append(", ");
+                sb.append(list.get(i));
+            }
+            if (list.size() > show) sb.append(", +").append(list.size() - show).append(" more");
+            return sb.toString();
+        });
     }
 
     /** A/B slot from the boot properties (empty when the device has none). */

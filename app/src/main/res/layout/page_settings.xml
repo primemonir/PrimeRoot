@@ -475,12 +475,15 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Executive About -->
+        <!-- Executive About — v2.1.0 premium rewrite: logo badge, developer
+             showcase, no licence text anywhere in-app (the licence lives
+             only in the repo README). -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:background="@drawable/bg_card"
+            android:elevation="2dp"
             android:orientation="vertical"
             android:padding="@dimen/card_padding">
 
@@ -490,16 +493,23 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <ImageView
-                    android:layout_width="@dimen/mark_size"
-                    android:layout_height="@dimen/mark_size"
-                    android:contentDescription="@string/app_name"
-                    android:src="@drawable/prime_mark" />
+                <FrameLayout
+                    android:layout_width="76dp"
+                    android:layout_height="76dp"
+                    android:background="@drawable/bg_about_logo">
+
+                    <ImageView
+                        android:layout_width="72dp"
+                        android:layout_height="72dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/app_name"
+                        android:src="@drawable/prime_logo" />
+                </FrameLayout>
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
+                    android:layout_marginStart="14dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -519,30 +529,46 @@
                         android:layout_marginTop="2dp"
                         android:textColor="@color/prime_text_secondary"
                         android:textSize="@dimen/text_caption" />
-                </LinearLayout>
 
-                <TextView
-                    android:id="@+id/aboutAbi"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_chip"
-                    android:fontFamily="@font/jetbrains_mono"
-                    android:paddingStart="10dp"
-                    android:paddingTop="4dp"
-                    android:paddingEnd="10dp"
-                    android:paddingBottom="4dp"
-                    android:textColor="@color/prime_text_secondary"
-                    android:textFontWeight="700"
-                    android:textSize="@dimen/text_caption" />
+                    <TextView
+                        android:id="@+id/aboutAbi"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_chip"
+                        android:fontFamily="@font/jetbrains_mono"
+                        android:paddingStart="10dp"
+                        android:paddingTop="4dp"
+                        android:paddingEnd="10dp"
+                        android:paddingBottom="4dp"
+                        android:textColor="@color/prime_text_secondary"
+                        android:textFontWeight="700"
+                        android:textSize="@dimen/text_caption" />
+                </LinearLayout>
             </LinearLayout>
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="16dp"
                 android:text="@string/about_tagline_v2"
+                android:textColor="@color/prime_text_primary"
+                android:textFontWeight="700"
+                android:textSize="16sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/about_intro"
                 android:textColor="@color/prime_text_secondary"
                 android:textSize="@dimen/text_body" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="16dp"
+                android:background="@color/prime_hairline" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -562,15 +588,32 @@
                 android:text="@string/about_developer_name"
                 android:textColor="@color/prime_text_primary"
                 android:textFontWeight="700"
+                android:textSize="@dimen/text_title" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/about_dev_full"
+                android:textColor="@color/prime_text_secondary"
                 android:textSize="@dimen/text_body" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="@string/dev_role"
-                android:textColor="@color/prime_text_secondary"
+                android:text="@string/about_dev_title"
+                android:textColor="@color/prime_gold_deep"
+                android:textFontWeight="600"
                 android:textSize="@dimen/text_caption" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/about_dev_bio"
+                android:textColor="@color/prime_text_secondary"
+                android:textSize="@dimen/text_body" />
 
             <LinearLayout
                 android:id="@+id/rowAboutWebsite"
@@ -583,7 +626,7 @@
                 <ImageView
                     android:layout_width="18dp"
                     android:layout_height="18dp"
-                    android:src="@drawable/ic_search"
+                    android:src="@drawable/ic_globe"
                     android:tint="@color/prime_text_secondary" />
 
                 <TextView
@@ -599,7 +642,7 @@
                 <ImageView
                     android:layout_width="16dp"
                     android:layout_height="16dp"
-                    android:src="@drawable/ic_chevron_down"
+                    android:src="@drawable/ic_chevron_right"
                     android:tint="@color/prime_text_muted" />
             </LinearLayout>
 
@@ -613,7 +656,7 @@
                 <ImageView
                     android:layout_width="18dp"
                     android:layout_height="18dp"
-                    android:src="@drawable/ic_bolt"
+                    android:src="@drawable/ic_chat"
                     android:tint="@color/prime_text_secondary" />
 
                 <TextView
@@ -629,7 +672,7 @@
                 <ImageView
                     android:layout_width="16dp"
                     android:layout_height="16dp"
-                    android:src="@drawable/ic_chevron_down"
+                    android:src="@drawable/ic_chevron_right"
                     android:tint="@color/prime_text_muted" />
             </LinearLayout>
 
@@ -659,7 +702,7 @@
                 <ImageView
                     android:layout_width="16dp"
                     android:layout_height="16dp"
-                    android:src="@drawable/ic_chevron_down"
+                    android:src="@drawable/ic_chevron_right"
                     android:tint="@color/prime_text_muted" />
             </LinearLayout>
 
@@ -673,7 +716,7 @@
                 <ImageView
                     android:layout_width="18dp"
                     android:layout_height="18dp"
-                    android:src="@drawable/ic_home"
+                    android:src="@drawable/ic_info"
                     android:tint="@color/prime_text_secondary" />
 
                 <TextView
@@ -689,7 +732,7 @@
                 <ImageView
                     android:layout_width="16dp"
                     android:layout_height="16dp"
-                    android:src="@drawable/ic_chevron_down"
+                    android:src="@drawable/ic_chevron_right"
                     android:tint="@color/prime_text_muted" />
             </LinearLayout>
         </LinearLayout>

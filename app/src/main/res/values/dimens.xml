@@ -25,7 +25,7 @@
     <dimen name="button_height">54dp</dimen>
     <dimen name="card_padding">16dp</dimen>
     <dimen name="card_padding_large">20dp</dimen>
-    <dimen name="mark_size">28dp</dimen>
+    <dimen name="mark_size">32dp</dimen>
     <dimen name="icon_size">24dp</dimen>
     <dimen name="log_window_height">200dp</dimen>
     <dimen name="nav_height">64dp</dimen>

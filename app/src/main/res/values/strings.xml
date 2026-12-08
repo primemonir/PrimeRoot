@@ -92,9 +92,9 @@
     <string name="about_youtube">YouTube</string>
     <string name="about_source">Source code</string>
     <string name="about_version">Version</string>
-    <string name="about_license">Licence</string>
-    <string name="about_license_name">GPL-2.0</string>
-    <string name="about_credit">Built on DirtyFrag (DFRoot) by mitschud and contributors. Temporary root via CVE-2026-43284. PrimeRoot is a rebrand — the exploit itself is unchanged.</string>
+    <!-- v2.1.0: no licence text is shown anywhere in-app; the licence
+         lives only in the repo README. (about_license / about_license_name /
+         about_credit were deleted with the old About.) -->
     <string name="about_tagline">Temporary root, made simple.</string>
 
     <!-- v2.0 APEX — Tools: modules row -->
@@ -107,7 +107,11 @@
     <string name="footer">PrimeRoot — Temporary root by Prime Monir.</string>
 
     <!-- v2.0 APEX — Settings: About developer role -->
-    <string name="dev_role">Developer &amp; Founder</string>
+    <string name="dev_role">Founder &amp; Developer</string>
+    <string name="about_dev_full">Moniruzzaman Monir</string>
+    <string name="about_dev_title">Developer · Founder, Bangladesh Prime Company of Industry</string>
+    <string name="about_intro">PrimeRoot gives your phone temporary root — full superuser access until you reboot, with nothing left behind. Designed, built and refined by Prime Monir to flagship standard: fast, honest about what it can and cannot do, and beautiful in either theme.</string>
+    <string name="about_dev_bio">Student, developer and founder from Gaibandha, Bangladesh. Builds Android tools, bots and websites — and the Prime ecosystem around them.</string>
 
     <!-- v2.0 APEX — floating pill navigation -->
     <string name="nav_home">Home</string>
@@ -146,14 +150,52 @@
     <string name="self_check_state">Root state</string>
     <string name="self_check_description">Verify the SU daemon and environment</string>
     <string name="device_info">Device Info</string>
-    <string name="device_info_description">Android, kernel, ABI and slot</string>
-    <string name="device_info_title">Device &amp; Kernel Info</string>
+    <string name="device_info_description">Full hardware &amp; software report — A to Z</string>
+    <string name="device_info_title">Device Info — A to Z</string>
     <string name="device_model">Model</string>
     <string name="device_android_version">Android version</string>
     <string name="device_kernel_version">Kernel version</string>
     <string name="device_abi_label">ABI</string>
     <string name="device_slot_label">Slot</string>
     <string name="device_security_patch">Security patch</string>
+    <!-- v2.1.0 — Device Info A to Z -->
+    <string name="device_section_device">Device</string>
+    <string name="device_section_system">System</string>
+    <string name="device_section_cpu">Processor &amp; Memory</string>
+    <string name="device_section_storage">Storage</string>
+    <string name="device_section_battery">Battery</string>
+    <string name="device_section_display">Display</string>
+    <string name="device_section_sensors">Sensors</string>
+    <string name="device_brand">Brand</string>
+    <string name="device_manufacturer">Manufacturer</string>
+    <string name="device_device">Device</string>
+    <string name="device_product">Product</string>
+    <string name="device_hardware">Hardware</string>
+    <string name="device_board">Board</string>
+    <string name="device_bootloader">Bootloader</string>
+    <string name="device_fingerprint">Fingerprint</string>
+    <string name="device_build_id">Build ID</string>
+    <string name="device_codename">Codename</string>
+    <string name="device_supported_abis">Supported ABIs</string>
+    <string name="device_uptime">Uptime</string>
+    <string name="device_cpu">CPU</string>
+    <string name="device_cores">CPU cores</string>
+    <string name="device_ram_total">RAM — total</string>
+    <string name="device_ram_free">RAM — available</string>
+    <string name="device_storage_total">Internal storage — total</string>
+    <string name="device_storage_free">Internal storage — free</string>
+    <string name="device_storage_shared_total">Shared storage — total</string>
+    <string name="device_storage_shared_free">Shared storage — free</string>
+    <string name="device_battery_level">Battery level</string>
+    <string name="device_battery_status">Battery status</string>
+    <string name="device_battery_health">Battery health</string>
+    <string name="device_battery_temp">Battery temperature</string>
+    <string name="device_battery_voltage">Battery voltage</string>
+    <string name="device_battery_tech">Battery technology</string>
+    <string name="device_display">Display</string>
+    <string name="device_density">Density</string>
+    <string name="device_refresh">Refresh rate</string>
+    <string name="device_sensors">Sensors</string>
     <string name="recovery_row_title">Recovery</string>
 
     <!-- v2.0 APEX — Logs console -->
@@ -195,12 +237,12 @@
     <string name="wallpaper_reset">Reset background</string>
     <string name="wallpaper_custom_empty">No photo chosen yet</string>
 
-    <!-- v2.0 APEX — Settings: About -->
-    <string name="about_tagline_v2">Temporary root, made simple.</string>
+    <!-- v2.1.0 — Settings: About (premium rewrite; no licence text in-app) -->
+    <string name="about_tagline_v2">Temporary root, crafted to flagship standard.</string>
     <string name="about_changelog">Changelog &amp; What\'s New</string>
-    <string name="about_credits">Open-Source &amp; UI Credits</string>
-    <string name="about_changelog_body">2.0.0 APEX — floating pill navigation, four dedicated pages, Theme Studio with four pro accents, custom wallpaper engine, live log console, and a new Root-P identity. The exploit itself is unchanged.</string>
-    <string name="about_credits_body">Built on DirtyFrag (DFRoot) by mitschud and contributors (GPL-2.0). Temporary root via CVE-2026-43284. UI: Plus Jakarta Sans, JetBrains Mono, Noto Sans Bengali. PrimeRoot is a rebrand — the exploit itself is unchanged.</string>
+    <string name="about_credits">Credits</string>
+    <string name="about_changelog_body">2.1.0 — the blank-screen fix: the first paint is now asserted and watched, so the Home page and floating nav can never silently vanish again. New app logo (golden P + Android), a rewritten premium About, a full Device Info A–Z sheet, and a polish pass across Home, Tools, Logs and Settings. The exploit itself is unchanged.\n\n2.0.0 APEX — floating pill navigation, four dedicated pages, Theme Studio with four pro accents, custom wallpaper engine, live log console, and a new Root-P identity. The exploit itself is unchanged.</string>
+    <string name="about_credits_body">PrimeRoot is built on the DirtyFrag root method by mitschud and contributors. Interface typefaces: Plus Jakarta Sans, JetBrains Mono, Noto Sans Bengali.</string>
 
     <!-- Common -->
     <string name="ok">OK</string>

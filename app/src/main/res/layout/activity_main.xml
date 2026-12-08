@@ -49,7 +49,7 @@
                         android:layout_width="@dimen/mark_size"
                         android:layout_height="@dimen/mark_size"
                         android:contentDescription="@string/app_name"
-                        android:src="@drawable/prime_mark" />
+                        android:src="@drawable/prime_logo" />
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -105,25 +105,40 @@
             </LinearLayout>
         </FrameLayout>
 
-        <!-- 4-page host -->
+        <!-- 4-page host. v2.1.0 P0: every <include> carries EXPLICIT
+             layout params + visibility. The v2.0 bare includes relied on
+             LayoutInflater's include fallback for the whole first paint,
+             with no id and no params of their own — if that fallback ever
+             left a page GONE / zero-size, showPage() no-op'd on it and the
+             screen stayed blank with no repair path. -->
         <FrameLayout
             android:id="@+id/pageHost"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1">
 
-            <include layout="@layout/page_home" />
+            <include
+                layout="@layout/page_home"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="visible" />
 
             <include
                 layout="@layout/page_tools"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
                 android:visibility="gone" />
 
             <include
                 layout="@layout/page_logs"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
                 android:visibility="gone" />
 
             <include
                 layout="@layout/page_settings"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
                 android:visibility="gone" />
         </FrameLayout>
     </LinearLayout>
@@ -139,8 +154,10 @@
         android:layout_marginEnd="20dp"
         android:layout_marginBottom="16dp" />
 
-    <!-- Crash-proof splash: dark obsidian, Root-P reveal (650ms), then gone.
-         Shown on first creation only; instant under reduced motion. -->
+    <!-- Crash-proof splash: dark obsidian, logo reveal (650ms), then gone.
+         Shown on first creation only; instant under reduced motion. A hard
+         1500ms fallback in code forces it GONE even if the animator chain
+         ever stalls (v2.1.0 P0). -->
     <FrameLayout
         android:id="@+id/splashOverlay"
         android:layout_width="match_parent"
@@ -150,11 +167,11 @@
 
         <ImageView
             android:id="@+id/splashMark"
-            android:layout_width="96dp"
-            android:layout_height="96dp"
+            android:layout_width="112dp"
+            android:layout_height="112dp"
             android:layout_gravity="center"
             android:contentDescription="@string/app_name"
-            android:src="@drawable/prime_mark" />
+            android:src="@drawable/prime_logo" />
 
         <ImageView
             android:id="@+id/splashBolt"
