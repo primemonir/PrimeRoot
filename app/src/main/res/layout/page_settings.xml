@@ -1,0 +1,697 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PrimeRoot v2.0 APEX — Page 4: Settings (Theme Studio, Wallpaper
+     Engine, Executive About). -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/scrollSettings"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:overScrollMode="ifContentScrolls">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="@dimen/page_bottom_padding">
+
+        <!-- Theme Studio -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="@dimen/card_padding">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.08"
+                android:text="@string/theme_studio"
+                android:textAllCaps="true"
+                android:textColor="@color/prime_text_muted"
+                android:textFontWeight="700"
+                android:textSize="@dimen/text_section" />
+
+            <!-- Live Mini-Preview -->
+            <LinearLayout
+                android:id="@+id/themePreviewCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_preview"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0.08"
+                    android:text="@string/theme_preview"
+                    android:textAllCaps="true"
+                    android:textColor="@color/prime_text_muted"
+                    android:textFontWeight="700"
+                    android:textSize="@dimen/text_section" />
+
+                <TextView
+                    android:id="@+id/themePreviewTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:fontFamily="@font/plus_jakarta_sans"
+                    android:text="@string/theme_preview_title"
+                    android:textColor="@color/prime_text_primary"
+                    android:textFontWeight="700"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/themePreviewBody"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/theme_preview_body"
+                    android:textColor="@color/prime_text_secondary"
+                    android:textSize="@dimen/text_caption" />
+
+                <com.primemonir.primerroot.PillButton
+                    android:id="@+id/themePreviewBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginTop="10dp"
+                    android:backgroundTint="@color/prime_accent_gold"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="18dp"
+                    android:text="@string/run_exploit"
+                    android:textColor="@color/prime_on_accent_dark"
+                    android:textFontWeight="700"
+                    android:textSize="13sp"
+                    app:cornerRadius="8dp" />
+            </LinearLayout>
+
+            <!-- Light / Dark / System segmented control -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_chip"
+                android:orientation="horizontal"
+                android:padding="4dp">
+
+                <TextView
+                    android:id="@+id/segThemeLight"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_segment_selected"
+                    android:gravity="center"
+                    android:text="@string/theme_light"
+                    android:textColor="@color/prime_on_accent_dark"
+                    android:textFontWeight="700"
+                    android:textSize="@dimen/text_body" />
+
+                <TextView
+                    android:id="@+id/segThemeDark"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="@string/theme_dark"
+                    android:textColor="@color/prime_text_secondary"
+                    android:textFontWeight="700"
+                    android:textSize="@dimen/text_body" />
+
+                <TextView
+                    android:id="@+id/segThemeSystem"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="@string/theme_system"
+                    android:textColor="@color/prime_text_secondary"
+                    android:textFontWeight="700"
+                    android:textSize="@dimen/text_body" />
+            </LinearLayout>
+
+            <!-- 4 pro accents -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/swatchGold"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+
+                    <View
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_swatch_gold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="@string/accent_gold"
+                        android:textColor="@color/prime_text_secondary"
+                        android:textSize="@dimen/text_caption" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/swatchEmerald"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+
+                    <View
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_swatch_emerald" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="@string/accent_emerald"
+                        android:textColor="@color/prime_text_secondary"
+                        android:textSize="@dimen/text_caption" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/swatchCobalt"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+
+                    <View
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_swatch_cobalt" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="@string/accent_cobalt"
+                        android:textColor="@color/prime_text_secondary"
+                        android:textSize="@dimen/text_caption" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/swatchCrimson"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+
+                    <View
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_swatch_crimson" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="@string/accent_crimson"
+                        android:textColor="@color/prime_text_secondary"
+                        android:textSize="@dimen/text_caption" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Wallpaper Engine -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="@dimen/card_padding">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.08"
+                android:text="@string/wallpaper_engine"
+                android:textAllCaps="true"
+                android:textColor="@color/prime_text_muted"
+                android:textFontWeight="700"
+                android:textSize="@dimen/text_section" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/wpNone"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_chip_selected"
+                    android:gravity="center"
+                    android:text="@string/wallpaper_none"
+                    android:textColor="@color/prime_on_accent_dark"
+                    android:textFontWeight="700"
+                    android:textSize="@dimen/text_caption" />
+
+                <TextView
+                    android:id="@+id/wpDots"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_chip"
+                    android:gravity="center"
+                    android:text="@string/wallpaper_dots"
+                    android:textColor="@color/prime_text_secondary"
+                    android:textFontWeight="700"
+                    android:textSize="@dimen/text_caption" />
+
+                <TextView
+                    android:id="@+id/wpGrid"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_chip"
+                    android:gravity="center"
+                    android:text="@string/wallpaper_grid"
+                    android:textColor="@color/prime_text_secondary"
+                    android:textFontWeight="700"
+                    android:textSize="@dimen/text_caption" />
+
+                <TextView
+                    android:id="@+id/wpRings"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_chip"
+                    android:gravity="center"
+                    android:text="@string/wallpaper_rings"
+                    android:textColor="@color/prime_text_secondary"
+                    android:textFontWeight="700"
+                    android:textSize="@dimen/text_caption" />
+
+                <TextView
+                    android:id="@+id/wpWave"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_chip"
+                    android:gravity="center"
+                    android:text="@string/wallpaper_wave"
+                    android:textColor="@color/prime_text_secondary"
+                    android:textFontWeight="700"
+                    android:textSize="@dimen/text_caption" />
+
+                <TextView
+                    android:id="@+id/wpCustom"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_chip"
+                    android:gravity="center"
+                    android:text="@string/wallpaper_custom"
+                    android:textColor="@color/prime_text_secondary"
+                    android:textFontWeight="700"
+                    android:textSize="@dimen/text_caption" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/wallpaper_pick"
+                        android:textColor="@color/prime_text_primary"
+                        android:textFontWeight="600"
+                        android:textSize="@dimen/text_body" />
+
+                    <TextView
+                        android:id="@+id/wallpaperCustomState"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/wallpaper_custom_empty"
+                        android:textColor="@color/prime_text_secondary"
+                        android:textSize="@dimen/text_caption" />
+                </LinearLayout>
+
+                <com.primemonir.primerroot.PillButton
+                    android:id="@+id/btnPickWallpaper"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="18dp"
+                    android:text="@string/wallpaper_pick"
+                    android:textColor="@color/prime_text_primary"
+                    android:textFontWeight="600"
+                    android:textSize="13sp"
+                    app:cornerRadius="8dp"
+                    app:strokeColor="@color/prime_hairline"
+                    app:solidColor="@android:color/transparent" app:strokeWidth="1dp" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/wallpaper_blur"
+                android:textColor="@color/prime_text_primary"
+                android:textFontWeight="600"
+                android:textSize="@dimen/text_body" />
+
+            <SeekBar
+                android:id="@+id/sliderBlur"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:max="100" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/wallpaper_scrim"
+                android:textColor="@color/prime_text_primary"
+                android:textFontWeight="600"
+                android:textSize="@dimen/text_body" />
+
+            <SeekBar
+                android:id="@+id/sliderScrim"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:max="85"
+                android:min="20" />
+
+            <com.primemonir.primerroot.PillButton
+                android:id="@+id/btnWallpaperReset"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginTop="12dp"
+                android:paddingStart="18dp"
+                android:paddingEnd="18dp"
+                android:text="@string/wallpaper_reset"
+                android:textColor="@color/prime_text_secondary"
+                android:textFontWeight="600"
+                android:textSize="13sp"
+                app:cornerRadius="8dp"
+                app:strokeColor="@color/prime_hairline"
+                app:solidColor="@android:color/transparent" app:strokeWidth="1dp" />
+        </LinearLayout>
+
+        <!-- Expert Mode -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="@dimen/card_padding">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/expert_mode"
+                        android:textColor="@color/prime_text_primary"
+                        android:textFontWeight="600"
+                        android:textSize="@dimen/text_body" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/expert_mode_description"
+                        android:textColor="@color/prime_text_secondary"
+                        android:textSize="@dimen/text_caption" />
+                </LinearLayout>
+
+                <Switch
+                    android:id="@+id/switchExpert"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Executive About -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="@dimen/card_padding">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="@dimen/mark_size"
+                    android:layout_height="@dimen/mark_size"
+                    android:contentDescription="@string/app_name"
+                    android:src="@drawable/prime_mark" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/plus_jakarta_sans"
+                        android:text="@string/app_name"
+                        android:textColor="@color/prime_text_primary"
+                        android:textFontWeight="700"
+                        android:textSize="@dimen/text_title" />
+
+                    <TextView
+                        android:id="@+id/aboutVersion"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textColor="@color/prime_text_secondary"
+                        android:textSize="@dimen/text_caption" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/aboutAbi"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_chip"
+                    android:fontFamily="@font/jetbrains_mono"
+                    android:paddingStart="10dp"
+                    android:paddingTop="4dp"
+                    android:paddingEnd="10dp"
+                    android:paddingBottom="4dp"
+                    android:textColor="@color/prime_text_secondary"
+                    android:textFontWeight="700"
+                    android:textSize="@dimen/text_caption" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/about_tagline_v2"
+                android:textColor="@color/prime_text_secondary"
+                android:textSize="@dimen/text_body" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:letterSpacing="0.08"
+                android:text="@string/about_developer"
+                android:textAllCaps="true"
+                android:textColor="@color/prime_text_muted"
+                android:textFontWeight="700"
+                android:textSize="@dimen/text_section" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/about_developer_name"
+                android:textColor="@color/prime_text_primary"
+                android:textFontWeight="700"
+                android:textSize="@dimen/text_body" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/dev_role"
+                android:textColor="@color/prime_text_secondary"
+                android:textSize="@dimen/text_caption" />
+
+            <LinearLayout
+                android:id="@+id/rowAboutWebsite"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:src="@drawable/ic_search"
+                    android:tint="@color/prime_text_secondary" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:text="@string/about_website"
+                    android:textColor="@color/prime_text_primary"
+                    android:textFontWeight="600"
+                    android:textSize="@dimen/text_body" />
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@drawable/ic_chevron_down"
+                    android:tint="@color/prime_text_muted" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/rowAboutWhatsapp"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:src="@drawable/ic_bolt"
+                    android:tint="@color/prime_text_secondary" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:text="@string/about_whatsapp"
+                    android:textColor="@color/prime_text_primary"
+                    android:textFontWeight="600"
+                    android:textSize="@dimen/text_body" />
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@drawable/ic_chevron_down"
+                    android:tint="@color/prime_text_muted" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/rowAboutChangelog"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:src="@drawable/ic_terminal"
+                    android:tint="@color/prime_text_secondary" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:text="@string/about_changelog"
+                    android:textColor="@color/prime_text_primary"
+                    android:textFontWeight="600"
+                    android:textSize="@dimen/text_body" />
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@drawable/ic_chevron_down"
+                    android:tint="@color/prime_text_muted" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/rowAboutCredits"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:src="@drawable/ic_home"
+                    android:tint="@color/prime_text_secondary" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:text="@string/about_credits"
+                    android:textColor="@color/prime_text_primary"
+                    android:textFontWeight="600"
+                    android:textSize="@dimen/text_body" />
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@drawable/ic_chevron_down"
+                    android:tint="@color/prime_text_muted" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

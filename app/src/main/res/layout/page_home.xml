@@ -1,0 +1,353 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PrimeRoot v2.0 APEX — Page 1: Home (Command Center). -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/scrollHome"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:overScrollMode="ifContentScrolls">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="@dimen/page_bottom_padding">
+
+        <!-- Hero Root State Reactor Card -->
+        <LinearLayout
+            android:id="@+id/statusCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="@dimen/card_padding_large">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <View
+                    android:id="@+id/statusDot"
+                    android:layout_width="10dp"
+                    android:layout_height="10dp"
+                    android:background="@drawable/bg_dot" />
+
+                <TextView
+                    android:id="@+id/statusTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/plus_jakarta_sans"
+                    android:text="@string/status_not_rooted"
+                    android:textColor="@color/prime_text_primary"
+                    android:textFontWeight="700"
+                    android:textSize="@dimen/text_title" />
+
+                <TextView
+                    android:id="@+id/verifiedChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_chip"
+                    android:paddingStart="10dp"
+                    android:paddingTop="4dp"
+                    android:paddingEnd="10dp"
+                    android:paddingBottom="4dp"
+                    android:text="@string/status_verified"
+                    android:textColor="@color/prime_gold_deep"
+                    android:textFontWeight="700"
+                    android:textSize="@dimen/text_caption"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/statusSub"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/status_sub_not_rooted"
+                android:textColor="@color/prime_text_secondary"
+                android:textSize="@dimen/text_body" />
+
+            <!-- Dual-channel telemetry: progress % | SU state (JetBrains Mono) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:letterSpacing="0.08"
+                        android:text="@string/telemetry_progress"
+                        android:textAllCaps="true"
+                        android:textColor="@color/prime_text_muted"
+                        android:textFontWeight="700"
+                        android:textSize="@dimen/text_section" />
+
+                    <TextView
+                        android:id="@+id/telemetryPct"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:fontFamily="@font/jetbrains_mono"
+                        android:text="0%"
+                        android:textColor="@color/prime_text_primary"
+                        android:textFontWeight="600"
+                        android:textSize="@dimen/text_telemetry" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:letterSpacing="0.08"
+                        android:text="@string/telemetry_su_state"
+                        android:textAllCaps="true"
+                        android:textColor="@color/prime_text_muted"
+                        android:textFontWeight="700"
+                        android:textSize="@dimen/text_section" />
+
+                    <TextView
+                        android:id="@+id/telemetrySu"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:fontFamily="@font/jetbrains_mono"
+                        android:text="@string/progress_no_su"
+                        android:textColor="@color/prime_text_primary"
+                        android:textFontWeight="600"
+                        android:textSize="@dimen/text_telemetry" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <com.primemonir.primerroot.TwoStepProgressView
+                android:id="@+id/progress"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="12dp" />
+
+            <!-- 3-Step Lifecycle Strip: Patch → Reboot → SU Active -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/lifecycleStep1"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="@string/lifecycle_patch"
+                    android:textColor="@color/prime_text_muted"
+                    android:textFontWeight="600"
+                    android:textSize="@dimen/text_caption" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="→"
+                    android:textColor="@color/prime_text_muted"
+                    android:textSize="@dimen/text_caption" />
+
+                <TextView
+                    android:id="@+id/lifecycleStep2"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="@string/lifecycle_reboot"
+                    android:textColor="@color/prime_text_muted"
+                    android:textFontWeight="600"
+                    android:textSize="@dimen/text_caption" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="→"
+                    android:textColor="@color/prime_text_muted"
+                    android:textSize="@dimen/text_caption" />
+
+                <TextView
+                    android:id="@+id/lifecycleStep3"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="@string/lifecycle_su"
+                    android:textColor="@color/prime_text_muted"
+                    android:textFontWeight="600"
+                    android:textSize="@dimen/text_caption" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Tactile Primary CTA Dock -->
+        <com.primemonir.primerroot.PillButton
+            android:id="@+id/btnRun"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/button_height"
+            android:layout_marginTop="16dp"
+            android:backgroundTint="@color/prime_accent_gold"
+            android:text="@string/run_exploit"
+            android:textColor="@color/prime_on_accent_dark"
+            android:textFontWeight="700"
+            android:textSize="16sp"
+            app:cornerRadius="@dimen/radius_button" />
+
+        <com.primemonir.primerroot.PillButton
+            android:id="@+id/btnOpenManager"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/button_height"
+            android:layout_marginTop="12dp"
+            android:text="@string/open_su_manager"
+            android:textColor="@color/prime_text_primary"
+            android:textFontWeight="600"
+            android:textSize="16sp"
+            android:visibility="gone"
+            app:cornerRadius="@dimen/radius_button"
+            app:strokeColor="@color/prime_hairline"
+            app:solidColor="@android:color/transparent" app:strokeWidth="1dp" />
+
+        <!-- Active Setup & Hardware Strip -->
+        <LinearLayout
+            android:id="@+id/setupCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="@dimen/card_padding">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.08"
+                android:text="@string/section_setup"
+                android:textAllCaps="true"
+                android:textColor="@color/prime_text_muted"
+                android:textFontWeight="700"
+                android:textSize="@dimen/text_section" />
+
+            <LinearLayout
+                android:id="@+id/rowSuManager"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/su_manager"
+                        android:textColor="@color/prime_text_primary"
+                        android:textFontWeight="600"
+                        android:textSize="@dimen/text_body" />
+
+                    <TextView
+                        android:id="@+id/managerState"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:fontFamily="@font/jetbrains_mono"
+                        android:text="@string/su_manager_required"
+                        android:textColor="@color/prime_text_secondary"
+                        android:textSize="@dimen/text_caption" />
+                </LinearLayout>
+
+                <com.primemonir.primerroot.PillButton
+                    android:id="@+id/btnManager"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:paddingStart="20dp"
+                    android:paddingEnd="20dp"
+                    android:text="@string/select"
+                    android:textColor="@color/prime_text_primary"
+                    android:textFontWeight="600"
+                    android:textSize="14sp"
+                    app:cornerRadius="8dp"
+                    app:strokeColor="@color/prime_hairline"
+                    app:solidColor="@android:color/transparent" app:strokeWidth="1dp" />
+            </LinearLayout>
+
+            <!-- Device telemetry chips -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/chipAndroid"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_chip"
+                    android:fontFamily="@font/jetbrains_mono"
+                    android:gravity="center"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="6dp"
+                    android:textColor="@color/prime_text_secondary"
+                    android:textFontWeight="600"
+                    android:textSize="@dimen/text_caption" />
+
+                <TextView
+                    android:id="@+id/chipKernel"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_chip"
+                    android:fontFamily="@font/jetbrains_mono"
+                    android:gravity="center"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="6dp"
+                    android:textColor="@color/prime_text_secondary"
+                    android:textFontWeight="600"
+                    android:textSize="@dimen/text_caption" />
+
+                <TextView
+                    android:id="@+id/chipAbi"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_chip"
+                    android:fontFamily="@font/jetbrains_mono"
+                    android:gravity="center"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="6dp"
+                    android:textColor="@color/prime_text_secondary"
+                    android:textFontWeight="600"
+                    android:textSize="@dimen/text_caption" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

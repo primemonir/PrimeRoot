@@ -24,6 +24,9 @@ import android.util.Log;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
 
 import java.io.File;
@@ -57,11 +60,22 @@ public class MainActivity extends Activity implements IReporter {
     private File lastLogFile;
     private boolean running;
     private boolean runArmed;
-    private boolean advancedLog;
     private boolean expertMode;
+    /** v2.0 APEX: the log is always on (it has its own page now); the
+     *  advanced-log toggle is gone, so there is no advancedLog field. */
     private String exploitPhase = "";
     private int cleanupSteps;
     private float seg1;
+    /** Current page (FloatingNavView.TAB_*). Restored across recreation. */
+    private int currentPage = FloatingNavView.TAB_HOME;
+    /** Log console state: pause, filter, search, auto-scroll. */
+    private boolean logPaused;
+    private String logFilter = "ALL";
+    private String logQuery = "";
+    private boolean logAutoscroll = true;
+    /** Whether the splash has already played this process (no replay on
+     *  rotation/recreation). */
+    private static boolean splashShown;
     /** The last public-API reading, kept for the recovery dialog. Null until first read. */
     private D2Status.Result mOdin;
     /** The last DMC vault reading, taken through su when that was possible. Null until the
@@ -129,15 +143,84 @@ public class MainActivity extends Activity implements IReporter {
                 t = stripHeader(t);
                 appendLog(t);
             }
-            binding.scroll.post(() -> binding.scroll.fullScroll(View.FOCUS_DOWN));
+            if (logAutoscroll && !logPaused) {
+                binding.scroll.post(() -> binding.scroll.fullScroll(View.FOCUS_DOWN));
+            }
         });
     }
 
+    /** All raw log lines, in order — the source of truth the filter and
+     *  search re-render from (logText only ever holds the visible slice). */
+    private final List<String> logLines = new ArrayList<>();
+
     private void appendLog(String line) {
-        binding.logText.append(styleLogLine(line));
-        binding.logText.append("\n");
+        logLines.add(line);
+        if (logLineMatches(line)) {
+            binding.logText.append(styleLogLine(line));
+            binding.logText.append("\n");
+        }
         logBuffer.append(line).append('\n');
+        updateLogEmpty();
         saveLog();
+    }
+
+    /** Whether one line passes the console's current filter + search. */
+    private boolean logLineMatches(String line) {
+        if (!"ALL".equals(logFilter)) {
+            String up = line.toUpperCase(Locale.ROOT);
+            boolean hit;
+            switch (logFilter) {
+                case "INFO":
+                    hit = !isHeader(line) && !up.contains("OK") && !up.contains("WARN")
+                            && !up.contains("ERROR") && !up.contains("FAILED");
+                    break;
+                case "OK":
+                    hit = up.contains("OK") || up.contains("SUCCESS") || up.contains("VERIFIED");
+                    break;
+                case "WARN":
+                    hit = up.contains("WARN");
+                    break;
+                case "ERR":
+                    hit = up.contains("ERROR") || up.contains("FAILED") || up.contains("EXCEPTION");
+                    break;
+                default:
+                    hit = true;
+                    break;
+            }
+            if (!hit) return false;
+        }
+        if (!logQuery.isEmpty()) {
+            return line.toLowerCase(Locale.ROOT).contains(logQuery);
+        }
+        return true;
+    }
+
+    /** Rebuilds the visible log from the raw lines (filter/search change). */
+    private void renderLog() {
+        binding.logText.setText("");
+        for (String line : logLines) {
+            if (logLineMatches(line)) {
+                binding.logText.append(styleLogLine(line));
+                binding.logText.append("\n");
+            }
+        }
+        updateLogEmpty();
+        if (logAutoscroll && !logPaused) {
+            binding.scroll.post(() -> binding.scroll.fullScroll(View.FOCUS_DOWN));
+        }
+    }
+
+    /** Empty state: "No log yet" with no lines at all, "No matching lines"
+     *  when a filter/search hides everything. */
+    private void updateLogEmpty() {
+        boolean any = !logLines.isEmpty();
+        boolean shown = binding.logText.length() == 0;
+        binding.logEmpty.setVisibility(shown ? View.VISIBLE : View.GONE);
+        if (shown) {
+            binding.logEmpty.setText(any
+                    ? R.string.log_no_match
+                    : R.string.log_empty_title);
+        }
     }
 
     /** Translates raw native log lines into two-step progress-bar states.
@@ -231,57 +314,40 @@ public class MainActivity extends Activity implements IReporter {
     private void setSeg1(float p) {
         seg1 = p;
         binding.progress.setSeg1(p, getString(R.string.progress_percent, Math.round(p * 100)));
+        binding.telemetryPct.setText(getString(R.string.progress_percent, Math.round(p * 100)));
+        updateLifecycle(p >= 1f, false);
     }
 
     private void setSeg2(float p, int labelRes, int color) {
         binding.progress.setSeg2(p, labelRes, color);
+        binding.telemetrySu.setText(getString(labelRes));
+        updateLifecycle(seg1 >= 1f, p >= 1f);
     }
 
-    /** Turn the advanced log on or off from anywhere - the switch, or the
-     *  saved setting at startup. */
-    private void setAdvancedLog(boolean on) {
-        advancedLog = on;
-        binding.switchAdvancedLog.setChecked(on);
-        createDeviceProtectedStorageContext()
-                .getSharedPreferences("primerroot", MODE_PRIVATE)
-                .edit().putBoolean("advanced_log", on).apply();
-        updateLogVisibility();
+    /** 3-Step Lifecycle Strip: Patch lights when seg1 is done, Reboot when
+     *  the run has finished and a reboot is the next step, SU Active when
+     *  verification is done. Active steps take the accent text colour. */
+    private void updateLifecycle(boolean patchDone, boolean suDone) {
+        int active = AccentManager.accentTextColor(this);
+        int idle = getColor(R.color.prime_text_muted);
+        binding.lifecycleStep1.setTextColor(patchDone ? active : idle);
+        binding.lifecycleStep2.setTextColor(
+                (patchDone && !suDone) || failedRun ? active : idle);
+        binding.lifecycleStep3.setTextColor(suDone ? active : idle);
     }
 
-    /** Visibility of the log card, composed from the advanced-log setting and
-     *  whether any run data exists. During a run the log shows only when the
-     *  advanced log is on; once a run has finished, the finished log (and its
-     *  share button) is always reachable, switch or not — a finished run can
-     *  always be saved. */
+    /** v2.0 APEX: the log is always on (it has its own page now), so there is
+     *  no advanced-log toggle and no fade — only the share button still
+     *  gates on a finished run. */
     private void updateLogVisibility() {
         boolean hasRun = logBuffer.length() > 0
                 || (lastLogFile != null && lastLogFile.exists());
-        boolean show = hasRun && (advancedLog || !running);
-        fadeLog(show);
-        // Share button: any FINISHED run, advanced log on or off. Hidden while
-        // a run is in flight (the log is being written) and shown for a saved
-        // log from a previous boot, which is finished by definition.
+        // Share button: any FINISHED run. Hidden while a run is in flight
+        // (the log is being written) and shown for a saved log from a
+        // previous boot, which is finished by definition.
         setShareButtonVisible(hasRun && !running);
+        updateLogEmpty();
     }
-
-    /** Ease the log card in or away. It moves on one alpha, and a log that is
-     *  fading out only leaves the layout once there is nothing left of it to
-     *  see. */
-    private void fadeLog(boolean show) {
-        final View box = binding.logCard;
-        boolean visible = box.getVisibility() == View.VISIBLE;
-        float target = show ? 1f : 0f;
-        if (visible == show && box.getAlpha() == target) return;
-        box.animate().cancel();
-        if (show) box.setVisibility(View.VISIBLE);
-        box.animate().alpha(target).setDuration(LOG_FADE_MS)
-                .withEndAction(() -> {
-                    if (box.getAlpha() <= 0f) box.setVisibility(View.GONE);
-                })
-                .start();
-    }
-
-    private static final long LOG_FADE_MS = 180L;
 
     /** Pop the share button in/out with a fade + 0.6x -> 1x scale. */
     private void setShareButtonVisible(boolean show) {
@@ -409,19 +475,68 @@ public class MainActivity extends Activity implements IReporter {
         setContentView(binding.getRoot());
         Log.i(TAG, "version " + BuildConfig.VERSION_NAME);
 
-        // Header: version chip, and the settings gear.
+        // Header: version chip, theme toggle, device info. The settings gear
+        // is gone — Settings lives on the nav pill now.
         binding.versionChip.setText(
                 getString(R.string.version_format, BuildConfig.VERSION_NAME));
         binding.versionChip.setOnClickListener(v -> {
             if (updateAvailable) openUrl("https://github.com/primemonir/PrimeRoot/releases");
         });
-        binding.btnSettings.setOnClickListener(v -> {
+        binding.btnTheme.setOnClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-            startActivity(new Intent(this, SettingsActivity.class));
+            // Quick Light <-> Dark toggle; the full Light/Dark/System choice
+            // lives in the Settings page's Theme Studio.
+            String mode = ThemeManager.getThemeMode(this);
+            String next = ThemeManager.THEME_DARK.equals(mode)
+                    ? ThemeManager.THEME_LIGHT : ThemeManager.THEME_DARK;
+            ThemeManager.setThemeMode(this, next);
+            currentThemeMode = next;
+            recreate();
         });
+        binding.btnDeviceInfo.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            showDeviceInfoSheet();
+        });
+        updateThemeIcon();
         binding.footer.setText(getString(R.string.version_format, BuildConfig.VERSION_NAME)
                 + " — Temporary root by Prime Monir.\nBuilt on DirtyFrag (GPL-2.0). "
                 + "Root lasts until reboot.");
+
+        // Edge-to-edge: the top bar sits under the status bar and the pill
+        // floats 16dp above the gesture bar. Both insets are applied here so
+        // the shell never draws under a system bar.
+        binding.root.setOnApplyWindowInsetsListener((v, insets) -> {
+            int status = insets.getInsets(android.view.WindowInsets.Type.statusBars()).top;
+            int nav = insets.getInsets(android.view.WindowInsets.Type.navigationBars()).bottom;
+            binding.topBar.setPadding(0, status, 0, 0);
+            android.view.ViewGroup.MarginLayoutParams lp =
+                    (android.view.ViewGroup.MarginLayoutParams) binding.navPill.getLayoutParams();
+            int base = (int) (16 * getResources().getDisplayMetrics().density + 0.5f);
+            if (lp.bottomMargin != base + nav) {
+                lp.bottomMargin = base + nav;
+                binding.navPill.setLayoutParams(lp);
+            }
+            return insets;
+        });
+
+        // Floating pill nav: page cross-fade (220ms + 8dp slide) + haptic is
+        // the pill's own job; here the page just switches.
+        binding.navPill.setOnTabSelectedListener(this::showPage);
+        setupTopBarElevation(binding.scrollHome);
+        setupTopBarElevation(binding.scrollTools);
+        setupTopBarElevation(binding.scroll);
+        setupTopBarElevation(binding.scrollSettings);
+        updateDeviceChips();
+
+        // Crash-proof splash: dark obsidian, Root-P reveal (650ms), then
+        // gone. First creation only; instant under reduced motion.
+        if (savedInstanceState == null && !splashShown) showSplash();
+
+        // Restore the page across recreation (rotation / theme change).
+        if (savedInstanceState != null) {
+            currentPage = savedInstanceState.getInt("page", FloatingNavView.TAB_HOME);
+        }
+        showPage(currentPage, false);
 
         // Update check: when GitHub has a newer release, the version chip
         // turns gold and reads "Update available"; tapping it opens the
@@ -437,6 +552,16 @@ public class MainActivity extends Activity implements IReporter {
             showRecoveryPopup();
         });
         mExec.execute(this::refreshRecovery);
+
+        // Tools page: SU / environment self-check and the device info sheet.
+        binding.rowSelfCheck.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            showSelfCheck();
+        });
+        binding.rowDeviceInfo.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            showDeviceInfoSheet();
+        });
 
         // SU Manager: upstream 3.2 deleted the bundled assets/ksud, so the
         // exploit stages libksud.so out of the chosen manager's
@@ -538,13 +663,15 @@ public class MainActivity extends Activity implements IReporter {
             }
         }
 
-        // Advanced log toggle: full log vs. simple status (progress bar only).
-        advancedLog = createDeviceProtectedStorageContext()
-                .getSharedPreferences("primerroot", MODE_PRIVATE)
-                .getBoolean("advanced_log", false);
-        binding.switchAdvancedLog.setChecked(advancedLog);
-        binding.switchAdvancedLog.setOnCheckedChangeListener(
-                (btn, checked) -> setAdvancedLog(checked));
+        // v2.0 APEX: the log is always on (its own page). Set up the four
+        // pages' controls, then paint the log + share state.
+        setupModulesPill();
+        setupLogsConsole();
+        setupThemeStudio();
+        setupWallpaperEngine();
+        setupAboutRows();
+        setupExpertSwitch();
+        applyAccent();
         updateLogVisibility();
 
         // Restore the simple status for the current state. Live evidence about this boot outranks a
@@ -587,7 +714,10 @@ public class MainActivity extends Activity implements IReporter {
             binding.btnRun.setEnabled(false);
             binding.btnRun.setText(R.string.running);
             setRunButtonStyle(false);
+            binding.statusSub.setText(R.string.home_diagnosis_running);
+            startStatusPulse();
             binding.logText.setText("");
+            logLines.clear();
             logBuffer.setLength(0);
             if (lastLogFile.exists()) lastLogFile.delete();
             createDeviceProtectedStorageContext()
@@ -621,15 +751,14 @@ public class MainActivity extends Activity implements IReporter {
             return false;
         });
 
-        binding.btnShareLog.setOnClickListener(v -> shareLog());
-
         // Run stays locked until an SU manager is selected (and, after a failed
         // run, until the device has been rebooted).
         updateRunButton();
     }
 
     /** Expert mode off: the autorun rows are inaccessible - greyed text and
-     *  disabled toggles, titles suffixed with (Expert). */
+     *  disabled toggles, titles suffixed with (Expert) - and the lock badge
+     *  with its Unlock button shows above them. */
     private void applyExpertMode() {
         boolean ok = expertMode;
         binding.tvAutorunTitle.setText(ok ? R.string.autorun : R.string.autorun_expert);
@@ -644,6 +773,26 @@ public class MainActivity extends Activity implements IReporter {
                 ? R.color.prime_text_secondary : R.color.prime_text_muted));
         binding.switchAutorun.setEnabled(ok);
         binding.switchAutoReboot.setEnabled(ok && binding.switchAutorun.isChecked());
+        binding.expertLockBadge.setVisibility(ok ? View.GONE : View.VISIBLE);
+        binding.switchExpert.setChecked(ok);
+    }
+
+    /** The Expert toggle lives in the Settings page now (not a separate
+     *  activity). Turning it on unlocks the Tools page's expert rows. */
+    private void setupExpertSwitch() {
+        binding.switchExpert.setOnCheckedChangeListener((btn, on) -> {
+            btn.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            expertMode = on;
+            createDeviceProtectedStorageContext()
+                    .getSharedPreferences("primerroot", MODE_PRIVATE)
+                    .edit().putBoolean("expert_mode", on).apply();
+            applyExpertMode();
+        });
+        binding.btnUnlockExpert.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            showPage(FloatingNavView.TAB_SETTINGS, true);
+            binding.switchExpert.requestFocus();
+        });
     }
 
     /** Re-read the SU manager selection when returning to the app: the user may
@@ -658,6 +807,10 @@ public class MainActivity extends Activity implements IReporter {
             return;
         }
         binding.wallpaper.refresh();
+        applyAccent();
+        refreshThemeStudio();
+        refreshWallpaperUI();
+        updateThemeIcon();
         expertMode = createDeviceProtectedStorageContext()
                 .getSharedPreferences("primerroot", MODE_PRIVATE)
                 .getBoolean("expert_mode", false);
@@ -665,11 +818,19 @@ public class MainActivity extends Activity implements IReporter {
         loadSuManagerPref();
         updateRunButton();
         startRootWatch();
+        startStatusPulse();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt("page", currentPage);
     }
 
     @Override
     protected void onPause() {
         stopRootWatch();
+        stopStatusPulse();
         super.onPause();
     }
 
@@ -738,6 +899,659 @@ public class MainActivity extends Activity implements IReporter {
         binding.modulesSubtitle.setText(on
                 ? R.string.modules_enabled
                 : R.string.modules_disabled);
+        updateModulesPill(on);
+    }
+
+    /** The Modules live-state pill next to the switch. */
+    private void setupModulesPill() {
+        updateModulesPill(binding.switchModules.isChecked());
+    }
+
+    private void updateModulesPill(boolean on) {
+        binding.modulesPill.setText(on ? R.string.modules_enabled : R.string.modules_off);
+        binding.modulesPill.setTextColor(getColor(on
+                ? R.color.prime_text_primary : R.color.prime_text_muted));
+    }
+
+    // ---- v2.0 APEX shell: pages, splash, pulse -------------------------------
+
+    /** Switches the visible page (the ScrollViews are the pages). The nav
+     *  pill already springs + haptics; the page cross-fades 220ms with an
+     *  8dp slide (instant under reduced motion). */
+    private void showPage(int index) {
+        showPage(index, true);
+    }
+
+    private void showPage(int index, boolean animate) {
+        if (index < 0 || index > 3) return;
+        currentPage = index;
+        ScrollView[] pages = {binding.scrollHome, binding.scrollTools,
+                binding.scroll, binding.scrollSettings};
+        for (int i = 0; i < pages.length; i++) {
+            ScrollView p = pages[i];
+            if (i == index) {
+                if (p.getVisibility() != View.VISIBLE) {
+                    p.setVisibility(View.VISIBLE);
+                    if (animate && !MotionPrefs.reducedMotion(this)) {
+                        p.setAlpha(0f);
+                        p.setTranslationY(8 * getResources().getDisplayMetrics().density);
+                        p.animate().alpha(1f).translationY(0f).setDuration(220)
+                                .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                                .start();
+                    } else {
+                        p.setAlpha(1f);
+                        p.setTranslationY(0f);
+                    }
+                }
+            } else {
+                p.setVisibility(View.GONE);
+            }
+        }
+        if (binding.navPill.getSelectedTab() != index) {
+            binding.navPill.setSelectedTab(index, animate);
+        }
+        // A fresh page starts at the top; the top bar's elevation follows it.
+        pages[index].post(() -> updateTopBarElevation(pages[index].getScrollY()));
+    }
+
+    /** The top bar gains its surface + hairline once the current page has
+     *  scrolled. One listener per page, all driving the same bar. */
+    private void setupTopBarElevation(ScrollView page) {
+        page.setOnScrollChangeListener((v, sx, sy, ox, oy) -> updateTopBarElevation(sy));
+    }
+
+    private void updateTopBarElevation(int scrollY) {
+        boolean elevated = scrollY > 0;
+        float target = elevated ? 1f : 0f;
+        if (binding.topBarBg.getAlpha() == target) return;
+        if (MotionPrefs.reducedMotion(this)) {
+            binding.topBarBg.setAlpha(elevated ? 0.92f : 0f);
+            binding.topBarHairline.setAlpha(target);
+            return;
+        }
+        binding.topBarBg.animate().alpha(elevated ? 0.92f : 0f).setDuration(160).start();
+        binding.topBarHairline.animate().alpha(target).setDuration(160).start();
+    }
+
+    /** Theme toggle icon: sun when the effective theme is dark (tap to go
+     *  light), moon when light (tap to go dark). */
+    private void updateThemeIcon() {
+        boolean dark = ThemeManager.THEME_DARK.equals(ThemeManager.getThemeMode(this))
+                || (ThemeManager.THEME_SYSTEM.equals(ThemeManager.getThemeMode(this))
+                && (getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES);
+        binding.btnTheme.setImageResource(dark ? R.drawable.ic_sun : R.drawable.ic_moon);
+        binding.btnTheme.setContentDescription(getString(
+                dark ? R.string.theme_light : R.string.theme_dark));
+    }
+
+    /** Home page device telemetry chips: Android, kernel, ABI. */
+    private void updateDeviceChips() {
+        binding.chipAndroid.setText("Android " + android.os.Build.VERSION.RELEASE);
+        String kernel = readKernelVersion();
+        binding.chipKernel.setText(kernel.isEmpty() ? "Kernel —" : kernel);
+        binding.chipAbi.setText(android.os.Build.SUPPORTED_ABIS.length > 0
+                ? android.os.Build.SUPPORTED_ABIS[0] : "—");
+    }
+
+    private static String readKernelVersion() {
+        try (java.io.BufferedReader r = new java.io.BufferedReader(
+                new java.io.FileReader("/proc/version"))) {
+            String line = r.readLine();
+            if (line == null) return "";
+            // "Linux version 6.6.102-... (builder@host) ..." -> "6.6.102"
+            String[] parts = line.split("\\s+");
+            return parts.length > 2 ? parts[2] : "";
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** Crash-proof splash: dark obsidian, Root-P mark + bolt pulse, 650ms
+     *  reveal, then gone. Instant under reduced motion. Runs once per
+     *  process so rotation/recreation never replays it. */
+    private void showSplash() {
+        splashShown = true;
+        binding.splashOverlay.setVisibility(View.VISIBLE);
+        binding.splashMark.setAlpha(0f);
+        binding.splashMark.setScaleX(0.85f);
+        binding.splashMark.setScaleY(0.85f);
+        if (MotionPrefs.reducedMotion(this)) {
+            binding.splashOverlay.setVisibility(View.GONE);
+            return;
+        }
+        binding.splashMark.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                .setDuration(350)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                .withEndAction(() -> {
+                    binding.splashBolt.setAlpha(0f);
+                    binding.splashBolt.animate().alpha(1f).setDuration(150).start();
+                    binding.splashOverlay.postDelayed(() ->
+                            binding.splashOverlay.animate().alpha(0f).setDuration(200)
+                                    .withEndAction(() -> {
+                                        binding.splashOverlay.setVisibility(View.GONE);
+                                        binding.splashOverlay.setAlpha(1f);
+                                    }).start(), 300);
+                }).start();
+    }
+
+    /** Breathing status dot: a slow alpha pulse while root is live (or a run
+     *  is in flight). Static otherwise. Frozen under reduced motion. */
+    private android.animation.ValueAnimator statusPulse;
+
+    private void startStatusPulse() {
+        if (MotionPrefs.reducedMotion(this)) return;
+        if (statusPulse != null && statusPulse.isRunning()) return;
+        stopStatusPulse();
+        statusPulse = android.animation.ValueAnimator.ofFloat(1f, 0.45f, 1f);
+        statusPulse.setDuration(1600);
+        statusPulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        statusPulse.addUpdateListener(a -> {
+            if (binding.statusDot != null) {
+                binding.statusDot.setAlpha((float) a.getAnimatedValue());
+            }
+        });
+        statusPulse.start();
+    }
+
+    private void stopStatusPulse() {
+        if (statusPulse != null) {
+            statusPulse.cancel();
+            statusPulse = null;
+        }
+        if (binding.statusDot != null) binding.statusDot.setAlpha(1f);
+    }
+
+    // ---- v2.0 APEX: Logs console ---------------------------------------------
+
+    private void setupLogsConsole() {
+        binding.chipFilterAll.setOnClickListener(v -> setLogFilter("ALL"));
+        binding.chipFilterInfo.setOnClickListener(v -> setLogFilter("INFO"));
+        binding.chipFilterOk.setOnClickListener(v -> setLogFilter("OK"));
+        binding.chipFilterWarn.setOnClickListener(v -> setLogFilter("WARN"));
+        binding.chipFilterErr.setOnClickListener(v -> setLogFilter("ERR"));
+        binding.logSearch.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int st, int c, int a) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int st, int b, int c) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+                logQuery = s.toString().toLowerCase(Locale.ROOT).trim();
+                renderLog();
+            }
+        });
+        // The keyboard hides the pill so it never covers the search field.
+        binding.logSearch.setOnFocusChangeListener((v, hasFocus) -> {
+            binding.navPill.setVisibility(hasFocus ? View.GONE : View.VISIBLE);
+        });
+        binding.btnLogPause.setOnClickListener(v -> {
+            logPaused = !logPaused;
+            binding.btnLogPause.setText(logPaused
+                    ? R.string.log_resume : R.string.log_pause);
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+        });
+        binding.switchLogAutoscroll.setChecked(logAutoscroll);
+        binding.switchLogAutoscroll.setOnCheckedChangeListener((btn, on) -> {
+            logAutoscroll = on;
+            if (on) binding.scroll.post(() -> binding.scroll.fullScroll(View.FOCUS_DOWN));
+        });
+        binding.btnLogCopy.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            copyLog();
+        });
+        binding.btnLogExport.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            exportLog();
+        });
+        binding.btnShareLog.setOnClickListener(v -> shareLog());
+        setLogFilter("ALL");
+    }
+
+    private void setLogFilter(String filter) {
+        logFilter = filter;
+        TextView[] chips = {binding.chipFilterAll, binding.chipFilterInfo,
+                binding.chipFilterOk, binding.chipFilterWarn, binding.chipFilterErr};
+        String[] keys = {"ALL", "INFO", "OK", "WARN", "ERR"};
+        int onAccent = AccentManager.onAccentColor(this);
+        int muted = getColor(R.color.prime_text_secondary);
+        for (int i = 0; i < chips.length; i++) {
+            boolean sel = keys[i].equals(filter);
+            chips[i].setBackgroundResource(sel
+                    ? R.drawable.bg_chip_selected : R.drawable.bg_chip);
+            if (sel) AccentManager.tintSelected(this, chips[i]);
+            chips[i].setTextColor(sel ? onAccent : muted);
+        }
+        renderLog();
+    }
+
+    /** Copies the visible (filtered) log to the clipboard. */
+    private void copyLog() {
+        String text = binding.logText.getText().toString();
+        if (text.trim().isEmpty()) return;
+        android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) {
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("PrimeRoot log", text));
+        }
+        android.widget.Toast.makeText(this, R.string.log_copied,
+                android.widget.Toast.LENGTH_SHORT).show();
+    }
+
+    /** Exports the full log as primerroot_log.txt to Downloads. */
+    private void exportLog() {
+        shareLog();
+    }
+
+    // ---- v2.0 APEX: Theme Studio + accent ------------------------------------
+
+    private void setupThemeStudio() {
+        binding.segThemeLight.setOnClickListener(v -> setThemeMode(ThemeManager.THEME_LIGHT));
+        binding.segThemeDark.setOnClickListener(v -> setThemeMode(ThemeManager.THEME_DARK));
+        binding.segThemeSystem.setOnClickListener(v -> setThemeMode(ThemeManager.THEME_SYSTEM));
+        binding.swatchGold.setOnClickListener(v -> setAccent(AccentManager.ACCENT_GOLD));
+        binding.swatchEmerald.setOnClickListener(v -> setAccent(AccentManager.ACCENT_EMERALD));
+        binding.swatchCobalt.setOnClickListener(v -> setAccent(AccentManager.ACCENT_COBALT));
+        binding.swatchCrimson.setOnClickListener(v -> setAccent(AccentManager.ACCENT_CRIMSON));
+        binding.themePreviewBtn.setOnClickListener(v -> {
+            showPage(FloatingNavView.TAB_HOME, true);
+            binding.btnRun.requestFocus();
+        });
+        refreshThemeStudio();
+    }
+
+    private void setThemeMode(String mode) {
+        ThemeManager.setThemeMode(this, mode);
+        currentThemeMode = mode;
+        recreate();
+    }
+
+    private void setAccent(String key) {
+        AccentManager.setAccentKey(this, key);
+        applyAccent();
+        refreshThemeStudio();
+    }
+
+    /** Paints the selected theme segment + accent swatch. Called on setup and
+     *  whenever the accent changes (live, no recreation). */
+    private void refreshThemeStudio() {
+        String mode = ThemeManager.getThemeMode(this);
+        TextView[] segs = {binding.segThemeLight, binding.segThemeDark, binding.segThemeSystem};
+        String[] modes = {ThemeManager.THEME_LIGHT, ThemeManager.THEME_DARK, ThemeManager.THEME_SYSTEM};
+        int onAccent = AccentManager.onAccentColor(this);
+        int muted = getColor(R.color.prime_text_secondary);
+        for (int i = 0; i < segs.length; i++) {
+            boolean sel = modes[i].equals(mode);
+            segs[i].setBackgroundResource(sel
+                    ? R.drawable.bg_segment_selected : R.drawable.bg_chip);
+            if (sel) AccentManager.tintSelected(this, segs[i]);
+            segs[i].setTextColor(sel ? onAccent : muted);
+        }
+        String accent = AccentManager.getAccentKey(this);
+        LinearLayout[] swatches = {binding.swatchGold, binding.swatchEmerald,
+                binding.swatchCobalt, binding.swatchCrimson};
+        String[] keys = {AccentManager.ACCENT_GOLD, AccentManager.ACCENT_EMERALD,
+                AccentManager.ACCENT_COBALT, AccentManager.ACCENT_CRIMSON};
+        for (int i = 0; i < swatches.length; i++) {
+            setSwatchSelected(swatches[i], keys[i].equals(accent));
+        }
+    }
+
+    /** The selected swatch gets an accent ring drawn around its circle. */
+    private void setSwatchSelected(LinearLayout swatch, boolean selected) {
+        if (!selected) {
+            swatch.setBackground(null);
+            return;
+        }
+        float d = getResources().getDisplayMetrics().density;
+        android.graphics.drawable.GradientDrawable ring =
+                new android.graphics.drawable.GradientDrawable();
+        ring.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        ring.setStroke(Math.max(2, (int) (2 * d + 0.5f)), AccentManager.accentColor(this));
+        ring.setColor(0x00000000);
+        swatch.setBackground(ring);
+    }
+
+    /** Applies the resolved accent everywhere it lives: Run + preview pills,
+     *  nav, progress bar, selected chips/segments, switches. Live — no
+     *  recreation, so the Theme Studio preview is genuinely live. */
+    private void applyAccent() {
+        updateRunButton();
+        binding.progress.invalidate();
+        binding.navPill.refreshAccent();
+        tintSwitch(binding.switchModules);
+        tintSwitch(binding.switchAutorun);
+        tintSwitch(binding.switchAutoReboot);
+        tintSwitch(binding.switchExpert);
+        tintSwitch(binding.switchLogAutoscroll);
+        // Re-paint whichever chips are currently selected.
+        setLogFilter(logFilter);
+        refreshThemeStudio();
+        refreshWallpaperUI();
+        updateLifecycle(seg1 >= 1f, false);
+    }
+
+    /** A switch's checked track/thumb follow the accent; unchecked stays
+     *  the quiet track + white thumb. */
+    private void tintSwitch(Switch sw) {
+        if (sw == null) return;
+        int accent = AccentManager.accentColor(this);
+        int track = getColor(R.color.prime_progress_track);
+        int accentTrack = (accent & 0x00FFFFFF) | (0x59 << 24);
+        sw.setTrackTintList(new ColorStateList(
+                new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}},
+                new int[]{accentTrack, track}));
+        sw.setThumbTintList(new ColorStateList(
+                new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}},
+                new int[]{accent, 0xFFFFFFFF}));
+    }
+
+    // ---- v2.0 APEX: Wallpaper engine ------------------------------------------
+
+    private static final int REQ_PICK_WALLPAPER = 1001;
+
+    private void setupWallpaperEngine() {
+        binding.wpNone.setOnClickListener(v -> setWallpaperMode(ThemeManager.WALLPAPER_NONE));
+        binding.wpDots.setOnClickListener(v -> setWallpaperMode(ThemeManager.WALLPAPER_DOTS));
+        binding.wpGrid.setOnClickListener(v -> setWallpaperMode(ThemeManager.WALLPAPER_GRID));
+        binding.wpRings.setOnClickListener(v -> setWallpaperMode(ThemeManager.WALLPAPER_RINGS));
+        binding.wpWave.setOnClickListener(v -> setWallpaperMode(ThemeManager.WALLPAPER_WAVE));
+        binding.wpCustom.setOnClickListener(v -> {
+            if (ThemeManager.hasCustomWallpaper(this)) {
+                setWallpaperMode(ThemeManager.WALLPAPER_CUSTOM);
+            } else {
+                pickWallpaper();
+            }
+        });
+        binding.btnPickWallpaper.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            pickWallpaper();
+        });
+        binding.sliderBlur.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar s, int p, boolean fromUser) {
+                if (!fromUser) return;
+                ThemeManager.setWallpaperBlur(MainActivity.this, p);
+                binding.wallpaper.refresh();
+            }
+
+            @Override
+            public void onStartTrackingTouch(android.widget.SeekBar s) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(android.widget.SeekBar s) {
+            }
+        });
+        binding.sliderScrim.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar s, int p, boolean fromUser) {
+                if (!fromUser) return;
+                ThemeManager.setWallpaperScrim(MainActivity.this, p);
+                binding.wallpaper.refresh();
+            }
+
+            @Override
+            public void onStartTrackingTouch(android.widget.SeekBar s) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(android.widget.SeekBar s) {
+            }
+        });
+        binding.btnWallpaperReset.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            ThemeManager.setWallpaperMode(this, ThemeManager.WALLPAPER_NONE);
+            ThemeManager.setWallpaperBlur(this, 0);
+            ThemeManager.setWallpaperScrim(this, 45);
+            binding.wallpaper.refresh();
+            refreshWallpaperUI();
+        });
+        refreshWallpaperUI();
+    }
+
+    private void setWallpaperMode(String mode) {
+        ThemeManager.setWallpaperMode(this, mode);
+        binding.wallpaper.refresh();
+        refreshWallpaperUI();
+    }
+
+    /** Paints the selected wallpaper chip + the blur/scrim sliders. */
+    private void refreshWallpaperUI() {
+        String mode = ThemeManager.getWallpaperMode(this);
+        TextView[] chips = {binding.wpNone, binding.wpDots, binding.wpGrid,
+                binding.wpRings, binding.wpWave, binding.wpCustom};
+        String[] modes = {ThemeManager.WALLPAPER_NONE, ThemeManager.WALLPAPER_DOTS,
+                ThemeManager.WALLPAPER_GRID, ThemeManager.WALLPAPER_RINGS,
+                ThemeManager.WALLPAPER_WAVE, ThemeManager.WALLPAPER_CUSTOM};
+        int onAccent = AccentManager.onAccentColor(this);
+        int muted = getColor(R.color.prime_text_secondary);
+        for (int i = 0; i < chips.length; i++) {
+            boolean sel = modes[i].equals(mode);
+            chips[i].setBackgroundResource(sel
+                    ? R.drawable.bg_chip_selected : R.drawable.bg_chip);
+            if (sel) AccentManager.tintSelected(this, chips[i]);
+            chips[i].setTextColor(sel ? onAccent : muted);
+        }
+        binding.sliderBlur.setProgress(ThemeManager.getWallpaperBlur(this));
+        binding.sliderScrim.setProgress(ThemeManager.getWallpaperScrim(this));
+        binding.wallpaperCustomState.setText(ThemeManager.hasCustomWallpaper(this)
+                ? getString(R.string.wallpaper_custom) : getString(R.string.wallpaper_custom_empty));
+        boolean custom = ThemeManager.WALLPAPER_CUSTOM.equals(mode);
+        binding.sliderBlur.setEnabled(custom);
+        binding.sliderScrim.setEnabled(custom);
+        binding.sliderBlur.setAlpha(custom ? 1f : 0.4f);
+        binding.sliderScrim.setAlpha(custom ? 1f : 0.4f);
+    }
+
+    /** ACTION_OPEN_DOCUMENT (not PickVisualMedia — framework only, no
+     *  androidx): the user picks a photo, it is downsampled to <=1440px and
+     *  copied to filesDir/custom_wallpaper.jpg so it survives reboots
+     *  without URI expiry. */
+    private void pickWallpaper() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("image/*");
+        try {
+            startActivityForResult(intent, REQ_PICK_WALLPAPER);
+        } catch (Exception e) {
+            Log.i(TAG, "no picker for wallpaper: " + e);
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_PICK_WALLPAPER || resultCode != RESULT_OK || data == null) return;
+        Uri uri = data.getData();
+        if (uri == null) return;
+        mExec.execute(() -> {
+            boolean ok = saveCustomWallpaper(uri);
+            mMain.post(() -> {
+                if (ok) {
+                    ThemeManager.setCustomWallpaper(this, true);
+                    setWallpaperMode(ThemeManager.WALLPAPER_CUSTOM);
+                } else {
+                    android.widget.Toast.makeText(this, R.string.wallpaper_custom_empty,
+                            android.widget.Toast.LENGTH_SHORT).show();
+                }
+            });
+        });
+    }
+
+    /** Downsamples the picked image to <=1440px on its longest side and
+     *  writes it as a JPEG to filesDir/custom_wallpaper.jpg. */
+    private boolean saveCustomWallpaper(Uri uri) {
+        try {
+            android.graphics.BitmapFactory.Options bounds =
+                    new android.graphics.BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
+                android.graphics.BitmapFactory.decodeStream(in, null, bounds);
+            }
+            int maxSide = Math.max(bounds.outWidth, bounds.outHeight);
+            int sample = 1;
+            while (maxSide / sample > 1440) sample *= 2;
+            android.graphics.BitmapFactory.Options opts =
+                    new android.graphics.BitmapFactory.Options();
+            opts.inSampleSize = sample;
+            android.graphics.Bitmap bmp;
+            try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
+                bmp = android.graphics.BitmapFactory.decodeStream(in, null, opts);
+            }
+            if (bmp == null) return false;
+            File out = new File(getFilesDir(), "custom_wallpaper.jpg");
+            try (FileOutputStream fos = new FileOutputStream(out)) {
+                bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, fos);
+            }
+            bmp.recycle();
+            return true;
+        } catch (Exception e) {
+            Log.i(TAG, "save custom wallpaper failed: " + e);
+            return false;
+        }
+    }
+
+    // ---- v2.0 APEX: About + device info + self-check --------------------------
+
+    private void setupAboutRows() {
+        binding.aboutVersion.setText(getString(R.string.version_format, BuildConfig.VERSION_NAME));
+        binding.aboutAbi.setText(android.os.Build.SUPPORTED_ABIS.length > 0
+                ? android.os.Build.SUPPORTED_ABIS[0] : "—");
+        binding.rowAboutWebsite.setOnClickListener(v -> openUrl("https://prime-web.netlify.app/"));
+        binding.rowAboutWhatsapp.setOnClickListener(v ->
+                openUrl("https://chat.whatsapp.com/C3wJph9WCIa9FL1CTqMo1n"));
+        binding.rowAboutChangelog.setOnClickListener(v ->
+                showAboutDialog(R.string.about_changelog, R.string.about_changelog_body));
+        binding.rowAboutCredits.setOnClickListener(v ->
+                showAboutDialog(R.string.about_credits, R.string.about_credits_body));
+    }
+
+    private void showAboutDialog(int titleRes, int bodyRes) {
+        new AlertDialog.Builder(this, R.style.Theme_PrimeRoot_Dialog)
+                .setTitle(titleRes)
+                .setMessage(bodyRes)
+                .setPositiveButton(R.string.ok, null)
+                .show();
+    }
+
+    /** Device & Kernel Info sheet (dialog): model, Android, kernel, ABI,
+     *  slot, security patch — the facts behind the Home page's chips. */
+    private void showDeviceInfoSheet() {
+        float md = getResources().getDisplayMetrics().density;
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        box.setPadding((int) (20 * md), (int) (8 * md), (int) (20 * md), (int) (8 * md));
+        String slot = readSlot();
+        String[][] rows = {
+                {getString(R.string.device_model),
+                        android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL},
+                {getString(R.string.device_android_version),
+                        "Android " + android.os.Build.VERSION.RELEASE
+                                + " (API " + android.os.Build.VERSION.SDK_INT + ")"},
+                {getString(R.string.device_kernel_version), readKernelVersion()},
+                {getString(R.string.device_abi_label),
+                        android.os.Build.SUPPORTED_ABIS.length > 0
+                                ? android.os.Build.SUPPORTED_ABIS[0] : "—"},
+                {getString(R.string.device_slot_label), slot},
+                {getString(R.string.device_security_patch),
+                        android.os.Build.VERSION.SECURITY_PATCH},
+        };
+        for (int i = 0; i < rows.length; i++) {
+            box.addView(odinRowText(rows[i][0], rows[i][1]), odinRowLp(md));
+            if (i < rows.length - 1) {
+                box.addView(odinSep(md), odinSepLp(md));
+            }
+        }
+        new AlertDialog.Builder(this, R.style.Theme_PrimeRoot_Dialog)
+                .setTitle(R.string.device_info_title)
+                .setView(box)
+                .setPositiveButton(R.string.ok, null)
+                .show();
+    }
+
+    /** A/B slot from the boot properties (empty when the device has none). */
+    private static String readSlot() {
+        try {
+            Class<?> sp = Class.forName("android.os.SystemProperties");
+            java.lang.reflect.Method get = sp.getMethod("get", String.class, String.class);
+            String slot = (String) get.invoke(null, "ro.boot.slot_suffix", "");
+            return slot.isEmpty() ? "—" : slot;
+        } catch (Exception e) {
+            return "—";
+        }
+    }
+
+    /** SU / environment self-check: one dialog with the facts that decide
+     *  whether a run can work — RootState, su on the path, the chosen
+     *  manager, and the kernel. Read-only; nothing here changes state. */
+    private void showSelfCheck() {
+        float md = getResources().getDisplayMetrics().density;
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        box.setPadding((int) (20 * md), (int) (8 * md), (int) (20 * md), (int) (8 * md));
+        RootState.State state = RootState.state();
+        String[][] rows = {
+                {getString(R.string.device_android), "Android " + android.os.Build.VERSION.RELEASE},
+                {getString(R.string.device_kernel), readKernelVersion()},
+                {getString(R.string.telemetry_su_state),
+                        D2Writer.suPresent() ? "su present" : "no su"},
+                {getString(R.string.su_manager),
+                        suManagerPkg == null ? getString(R.string.su_manager_required)
+                                : suManagerLabel + " (" + suManagerPkg + ")"},
+                {getString(R.string.self_check_state), state.name()},
+        };
+        for (int i = 0; i < rows.length; i++) {
+            box.addView(odinRowText(rows[i][0], rows[i][1]), odinRowLp(md));
+            if (i < rows.length - 1) {
+                box.addView(odinSep(md), odinSepLp(md));
+            }
+        }
+        new AlertDialog.Builder(this, R.style.Theme_PrimeRoot_Dialog)
+                .setTitle(R.string.self_check)
+                .setView(box)
+                .setPositiveButton(R.string.ok, null)
+                .show();
+    }
+
+    /** A dialog row with a plain string label (odinRow takes a string res). */
+    private android.widget.LinearLayout odinRowText(String label, String value) {
+        float md = getResources().getDisplayMetrics().density;
+        android.widget.LinearLayout row = new android.widget.LinearLayout(this);
+        row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START);
+        TextView name = new TextView(this);
+        name.setText(label);
+        name.setTextColor(getColor(R.color.prime_text_secondary));
+        name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
+        row.addView(name, new android.widget.LinearLayout.LayoutParams(
+                0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView state = new TextView(this);
+        state.setText(value);
+        state.setTextColor(getColor(R.color.prime_text_primary));
+        state.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
+        row.addView(state, new android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        return row;
+    }
+
+    /** Back: a sheet/page first, then Home, then out. The nav pill's page
+     *  is the unit of back navigation — the user never leaves the app from
+     *  a Tools/Logs/Settings page by accident. */
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        if (currentPage != FloatingNavView.TAB_HOME) {
+            binding.navPill.setSelectedTab(FloatingNavView.TAB_HOME, true);
+            return;
+        }
+        super.onBackPressed();
     }
 
     // ---- SU manager picker --------------------------------------------------
@@ -832,7 +1646,7 @@ public class MainActivity extends Activity implements IReporter {
             if (e.packageName.equals(suManagerPkg)) {
                 android.view.View dot = new android.view.View(this);
                 dot.setBackgroundResource(R.drawable.bg_dot);
-                dot.setBackgroundTintList(ColorStateList.valueOf(getColor(R.color.prime_gold)));
+                dot.setBackgroundTintList(ColorStateList.valueOf(AccentManager.accentColor(this)));
                 android.widget.LinearLayout.LayoutParams dotLp =
                         new android.widget.LinearLayout.LayoutParams(
                                 (int) (8 * md), (int) (8 * md));
@@ -915,15 +1729,15 @@ public class MainActivity extends Activity implements IReporter {
         setRunButtonStyle(ok);
     }
 
-    /** The Run button's two looks. Enabled: gold fill, ink text. Disabled:
-     *  quiet surface, muted text. */
+    /** The Run button's two looks. Enabled: resolved accent fill, on-accent
+     *  text. Disabled: quiet surface, muted text. */
     private void setRunButtonStyle(boolean enabled) {
         if (enabled) {
-            binding.btnRun.setTextColor(getColor(R.color.prime_ink));
+            binding.btnRun.setTextColor(AccentManager.onAccentColor(this));
             binding.btnRun.setBackgroundTintList(
-                    ColorStateList.valueOf(getColor(R.color.prime_gold)));
+                    ColorStateList.valueOf(AccentManager.accentColor(this)));
             binding.btnRun.setStrokeColor(
-                    ColorStateList.valueOf(getColor(R.color.prime_gold)));
+                    ColorStateList.valueOf(AccentManager.accentColor(this)));
         } else {
             binding.btnRun.setTextColor(getColor(R.color.prime_text_muted));
             binding.btnRun.setBackgroundTintList(
@@ -931,14 +1745,18 @@ public class MainActivity extends Activity implements IReporter {
             binding.btnRun.setStrokeColor(
                     ColorStateList.valueOf(getColor(R.color.prime_hairline)));
         }
+        // The Theme Studio preview button is the same pill at small size.
+        binding.themePreviewBtn.setTextColor(AccentManager.onAccentColor(this));
+        binding.themePreviewBtn.setBackgroundTintList(
+                ColorStateList.valueOf(AccentManager.accentColor(this)));
     }
 
-    /** The update chip: gold text, and tapping it opens the releases page. */
+    /** The update chip: accent text, and tapping it opens the releases page. */
     private void showUpdateAvailable() {
         if (updateAvailable) return;
         updateAvailable = true;
         binding.versionChip.setText(R.string.update);
-        binding.versionChip.setTextColor(getColor(R.color.prime_gold_deep));
+        binding.versionChip.setTextColor(AccentManager.accentTextColor(this));
     }
 
     /** GitHub release check: the version chip turns gold when the latest
@@ -1089,7 +1907,7 @@ public class MainActivity extends Activity implements IReporter {
         final int ok = getColor(R.color.prime_success);
         final int red = getColor(R.color.prime_danger);
         final int grey = getColor(R.color.prime_text_muted);
-        final int amber = getColor(R.color.prime_gold);
+        final int amber = AccentManager.accentColor(this);
 
         int dot;
         if (v != null && v.ok) {
@@ -1472,8 +2290,7 @@ public class MainActivity extends Activity implements IReporter {
         android.widget.Switch sw = new android.widget.Switch(this);
         sw.setChecked(checked);
         sw.setEnabled(enabled);
-        sw.setThumbTintList(getColorStateList(R.color.switch_thumb));
-        sw.setTrackTintList(getColorStateList(R.color.switch_track));
+        tintSwitch(sw);
         if (!enabled) sw.setAlpha(0.4f);
         row.addView(sw, new android.widget.LinearLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -1555,7 +2372,10 @@ public class MainActivity extends Activity implements IReporter {
         binding.btnRun.setText(R.string.run_exploit);
         setRunButtonStyle(false);
         setStatus(false, false);
-        binding.statusSub.setText("The exploit failed. Reboot and try again.");
+        binding.statusSub.setText(R.string.home_diagnosis_failed);
+        binding.telemetrySu.setText(R.string.progress_no_su);
+        updateLifecycle(seg1 >= 1f, false);
+        stopStatusPulse();
     }
 
     /**
@@ -1578,8 +2398,10 @@ public class MainActivity extends Activity implements IReporter {
         binding.btnRun.setText(R.string.progress_reboot);
         setRunButtonStyle(false);
         setStatus(false, false);
-        binding.statusSub.setText(
-                "The patch landed but no root appeared. Reboot and try again.");
+        binding.statusSub.setText(R.string.home_diagnosis_hooked);
+        binding.telemetrySu.setText(R.string.progress_no_su);
+        updateLifecycle(true, false);
+        stopStatusPulse();
     }
 
     /** The status card's two states. Rooted: gold dot, "Rooted", verified chip,
@@ -1603,9 +2425,17 @@ public class MainActivity extends Activity implements IReporter {
         setRunButtonStyle(ok);
         setStatus(rooted, rooted);
         if (rooted) {
-            binding.statusSub.setText(R.string.status_sub_rooted);
+            binding.statusSub.setText(R.string.home_diagnosis_rooted);
+            binding.telemetrySu.setText(R.string.progress_verified);
+            updateLifecycle(true, true);
+            startStatusPulse();
         } else if (!failedRun && !RootState.hooked()) {
-            binding.statusSub.setText(R.string.status_sub_not_rooted);
+            binding.statusSub.setText(suManagerPkg == null
+                    ? R.string.home_diagnosis_no_manager
+                    : R.string.home_diagnosis_not_rooted);
+            binding.telemetrySu.setText(R.string.progress_no_su);
+            updateLifecycle(false, false);
+            stopStatusPulse();
         }
     }
 
