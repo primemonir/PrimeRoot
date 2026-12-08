@@ -66,8 +66,15 @@ public class MainActivity extends Activity implements IReporter {
     private String exploitPhase = "";
     private int cleanupSteps;
     private float seg1;
-    /** Current page (FloatingNavView.TAB_*). Restored across recreation. */
-    private int currentPage = FloatingNavView.TAB_HOME;
+    /** Page indexes (v2.2.0: the nav pill is gone; pages are reached from
+     *  the bento cards, the hero chevron and search quick-jump). Restored
+     *  across recreation. */
+    public static final int PAGE_HOME = 0;
+    public static final int PAGE_TOOLS = 1;
+    public static final int PAGE_LOGS = 2;
+    public static final int PAGE_SETTINGS = 3;
+    public static final int PAGE_ABOUT = 4;
+    private int currentPage = PAGE_HOME;
     /** Log console state: pause, filter, search, auto-scroll. */
     private boolean logPaused;
     private String logFilter = "ALL";
@@ -96,6 +103,11 @@ public class MainActivity extends Activity implements IReporter {
     /** How often the root watch looks. The look is three file stats, not an su call. */
     private static final long ROOT_WATCH_MS = 2000L;
     private boolean moduleRefresh;
+
+    /** v2.2.0 blank-proof last resort: a plain framework TextView added
+     *  as the last child of the root, shown only if Home is still height
+     *  0 two seconds after launch. Null until setupFallbackView runs. */
+    private TextView fallbackView;
 
     /** Device-protected storage context: bootstrap.c reads its prefs from
      *  /data/user_de/0/com.primemonir.primerroot/, so every pref the exploit
@@ -315,12 +327,14 @@ public class MainActivity extends Activity implements IReporter {
         seg1 = p;
         binding.progress.setSeg1(p, getString(R.string.progress_percent, Math.round(p * 100)));
         binding.telemetryPct.setText(getString(R.string.progress_percent, Math.round(p * 100)));
+        binding.heroBarPatch.setProgress(Math.round(p * 100));
         updateLifecycle(p >= 1f, false);
     }
 
     private void setSeg2(float p, int labelRes, int color) {
         binding.progress.setSeg2(p, labelRes, color);
         binding.telemetrySu.setText(getString(labelRes));
+        binding.heroBarSu.setProgress(Math.round(p * 100));
         updateLifecycle(seg1 >= 1f, p >= 1f);
     }
 
@@ -474,9 +488,12 @@ public class MainActivity extends Activity implements IReporter {
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         Log.i(TAG, "version " + BuildConfig.VERSION_NAME);
+        // v2.2.0 blank-proof: the last-resort fallback view is installed
+        // before anything else can paint (see setupFallbackView).
+        setupFallbackView();
 
         // Header: version chip, theme toggle, device info. The settings gear
-        // is gone — Settings lives on the nav pill now.
+        // is gone — Settings lives on the bento cards now.
         binding.versionChip.setText(
                 getString(R.string.version_format, BuildConfig.VERSION_NAME));
         binding.versionChip.setOnClickListener(v -> {
@@ -484,14 +501,7 @@ public class MainActivity extends Activity implements IReporter {
         });
         binding.btnTheme.setOnClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-            // Quick Light <-> Dark toggle; the full Light/Dark/System choice
-            // lives in the Settings page's Theme Studio.
-            String mode = ThemeManager.getThemeMode(this);
-            String next = ThemeManager.THEME_DARK.equals(mode)
-                    ? ThemeManager.THEME_LIGHT : ThemeManager.THEME_DARK;
-            ThemeManager.setThemeMode(this, next);
-            currentThemeMode = next;
-            recreate();
+            toggleTheme();
         });
         binding.btnDeviceInfo.setOnClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
@@ -502,30 +512,30 @@ public class MainActivity extends Activity implements IReporter {
                 + " — Temporary root by Prime Monir.\nBuilt on DirtyFrag. "
                 + "Root lasts until reboot.");
 
-        // Edge-to-edge: the top bar sits under the status bar and the pill
-        // floats 16dp above the gesture bar. Both insets are applied here so
-        // the shell never draws under a system bar.
+        // Edge-to-edge: the top bar sits under the status bar and the
+        // search pill floats 12dp above the gesture bar. Both insets are
+        // applied here so the shell never draws under a system bar.
         binding.root.setOnApplyWindowInsetsListener((v, insets) -> {
             int status = insets.getInsets(android.view.WindowInsets.Type.statusBars()).top;
             int nav = insets.getInsets(android.view.WindowInsets.Type.navigationBars()).bottom;
             binding.topBar.setPadding(0, status, 0, 0);
             android.view.ViewGroup.MarginLayoutParams lp =
-                    (android.view.ViewGroup.MarginLayoutParams) binding.navPill.getLayoutParams();
-            int base = (int) (16 * getResources().getDisplayMetrics().density + 0.5f);
+                    (android.view.ViewGroup.MarginLayoutParams) binding.searchPill.getLayoutParams();
+            int base = (int) (12 * getResources().getDisplayMetrics().density + 0.5f);
             if (lp.bottomMargin != base + nav) {
                 lp.bottomMargin = base + nav;
-                binding.navPill.setLayoutParams(lp);
+                binding.searchPill.setLayoutParams(lp);
             }
             return insets;
         });
 
-        // Floating pill nav: page cross-fade (220ms + 8dp slide) + haptic is
-        // the pill's own job; here the page just switches.
-        binding.navPill.setOnTabSelectedListener(this::showPage);
+        // v2.2.0: no nav pill — pages are reached from the bento cards,
+        // the hero chevron and search quick-jump.
         setupTopBarElevation(binding.scrollHome);
         setupTopBarElevation(binding.scrollTools);
         setupTopBarElevation(binding.scroll);
         setupTopBarElevation(binding.scrollSettings);
+        setupTopBarElevation(binding.scrollAbout);
         updateDeviceChips();
 
         // Crash-proof splash: dark obsidian, logo reveal (650ms), then
@@ -534,12 +544,16 @@ public class MainActivity extends Activity implements IReporter {
 
         // Restore the page across recreation (rotation / theme change).
         if (savedInstanceState != null) {
-            currentPage = savedInstanceState.getInt("page", FloatingNavView.TAB_HOME);
+            currentPage = savedInstanceState.getInt("page", PAGE_HOME);
         }
         showPage(currentPage, false);
         // v2.1.0 P0: verify the first paint actually landed (see
         // verifyFirstPaint) — never again assume it did.
         verifyFirstPaint();
+        // v2.2.0 blank-proof: one unconditional second-chance pass that
+        // forces a NEW measure/layout + decor invalidate (see
+        // secondChanceFirstPaint).
+        secondChanceFirstPaint();
 
         // Update check: when GitHub has a newer release, the version chip
         // turns gold and reads "Update available"; tapping it opens the
@@ -674,6 +688,14 @@ public class MainActivity extends Activity implements IReporter {
         setupWallpaperEngine();
         setupAboutRows();
         setupExpertSwitch();
+        // v2.2.0 replica: hero, quick toggles, bento cards, search, About.
+        setupHero();
+        setupQuickToggles();
+        setupBentoCards();
+        setupSearch();
+        setupAboutPage();
+        fillAboutHardware();
+        updateQuickToggles();
         applyAccent();
         updateLogVisibility();
 
@@ -693,17 +715,25 @@ public class MainActivity extends Activity implements IReporter {
             // Nothing at all used to be drawn on this path: a boot that was hooked without root
             // showed an empty bar, which reads as "nothing happened" when the truth is that the
             // patch landed and the root did not. The two segments may disagree, so they do.
-            binding.progress.setSeg1(1f, getString(R.string.progress_percent, 100));
-            binding.progress.setSeg2(1f, R.string.progress_no_su, 0xFFE57373);
+            setSeg1(1f);
+            setSeg2(1f, R.string.progress_no_su, 0xFFE57373);
         } else if (rootedNow || lastSuccess) {
-            binding.progress.setSeg1(1f, getString(R.string.progress_percent, 100));
-            binding.progress.setSeg2(1f, R.string.progress_verified, 0xFFFFFFFF);
+            setSeg1(1f);
+            setSeg2(1f, R.string.progress_verified, 0xFFFFFFFF);
         } else if (lastFailed) {
             setFailedState();
         }
 
         binding.btnRun.setOnClickListener(v -> {
             if (running) return;
+            // v2.2.0: once the patch has landed (rooted, or hooked without
+            // root) the white pill is the Reboot action, not Run.
+            RootState.State st = RootState.state();
+            if (st == RootState.State.ROOTED || st == RootState.State.HOOKED_NO_ROOT) {
+                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                confirmReboot();
+                return;
+            }
             // Two-tap confirmation: first tap arms ("Are you sure"), second runs.
             if (!runArmed) {
                 runArmed = true;
@@ -718,6 +748,7 @@ public class MainActivity extends Activity implements IReporter {
             binding.btnRun.setText(R.string.running);
             setRunButtonStyle(false);
             binding.statusSub.setText(R.string.home_diagnosis_running);
+            updateHeroState();
             startStatusPulse();
             binding.logText.setText("");
             logLines.clear();
@@ -778,6 +809,7 @@ public class MainActivity extends Activity implements IReporter {
         binding.switchAutoReboot.setEnabled(ok && binding.switchAutorun.isChecked());
         binding.expertLockBadge.setVisibility(ok ? View.GONE : View.VISIBLE);
         binding.switchExpert.setChecked(ok);
+        updateQuickToggles();
     }
 
     /** The Expert toggle lives in the Settings page now (not a separate
@@ -793,7 +825,7 @@ public class MainActivity extends Activity implements IReporter {
         });
         binding.btnUnlockExpert.setOnClickListener(v -> {
             v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-            showPage(FloatingNavView.TAB_SETTINGS, true);
+            showPage(PAGE_SETTINGS, true);
             binding.switchExpert.requestFocus();
         });
     }
@@ -814,11 +846,13 @@ public class MainActivity extends Activity implements IReporter {
         refreshThemeStudio();
         refreshWallpaperUI();
         updateThemeIcon();
+        updateQuickToggles();
         expertMode = createDeviceProtectedStorageContext()
                 .getSharedPreferences("primerroot", MODE_PRIVATE)
                 .getBoolean("expert_mode", false);
         applyExpertMode();
         loadSuManagerPref();
+        fillAboutHardware();
         updateRunButton();
         startRootWatch();
         startStatusPulse();
@@ -906,6 +940,7 @@ public class MainActivity extends Activity implements IReporter {
                 ? R.string.modules_enabled
                 : R.string.modules_disabled);
         updateModulesPill(on);
+        updateQuickToggles();
     }
 
     /** The Modules live-state pill next to the switch. */
@@ -920,10 +955,10 @@ public class MainActivity extends Activity implements IReporter {
     }
 
     // ---- v2.0 APEX shell: pages, splash, pulse -------------------------------
+    // ---- v2.2.0 replica: hero, toggles, bento, search, About ----------------
 
-    /** Switches the visible page (the ScrollViews are the pages). The nav
-     *  pill already springs + haptics; the page cross-fades 220ms with an
-     *  8dp slide (instant under reduced motion).
+    /** Switches the visible page (the ScrollViews are the pages). The page
+     *  cross-fades 220ms with an 8dp slide (instant under reduced motion).
      *
      * <p>v2.1.0 P0: this used to NO-OP for a page that already reported
      *  VISIBLE — so if inflation ever left the Home page GONE, zero-alpha
@@ -931,16 +966,20 @@ public class MainActivity extends Activity implements IReporter {
      *  below the top bar (the v2.0.0 field report). The selected page is
      *  now ALWAYS asserted: VISIBLE, opaque, unshifted, with any stale
      *  animation cancelled first; hidden pages are reset to opaque too, so
-     *  a later show can never inherit a stuck alpha. */
+     *  a later show can never inherit a stuck alpha.
+     *
+     * <p>v2.2.0: the nav pill is gone — the search pill is re-asserted
+     *  VISIBLE instead, and opening About refreshes its live hardware
+     *  readings. */
     private void showPage(int index) {
         showPage(index, true);
     }
 
     private void showPage(int index, boolean animate) {
-        if (index < 0 || index > 3) return;
+        if (index < 0 || index > 4) return;
         currentPage = index;
         ScrollView[] pages = {binding.scrollHome, binding.scrollTools,
-                binding.scroll, binding.scrollSettings};
+                binding.scroll, binding.scrollSettings, binding.scrollAbout};
         for (int i = 0; i < pages.length; i++) {
             ScrollView p = pages[i];
             p.animate().cancel();
@@ -962,37 +1001,43 @@ public class MainActivity extends Activity implements IReporter {
                 p.setTranslationY(0f);
             }
         }
-        if (binding.navPill.getVisibility() != View.VISIBLE) {
-            binding.navPill.setVisibility(View.VISIBLE);
+        if (binding.searchPill.getVisibility() != View.VISIBLE) {
+            binding.searchPill.setVisibility(View.VISIBLE);
         }
-        if (binding.navPill.getSelectedTab() != index) {
-            binding.navPill.setSelectedTab(index, animate);
-        }
+        if (index == PAGE_ABOUT) fillAboutHardware();
         // A fresh page starts at the top; the top bar's elevation follows it.
         pages[index].post(() -> updateTopBarElevation(pages[index].getScrollY()));
     }
 
     /** v2.1.0 P0 watchdog: the first paint is VERIFIED, not assumed. After
      *  layout, the selected page must be VISIBLE with real height and full
-     *  opacity, the nav pill must be VISIBLE with real height, and the
+     *  opacity, the search pill must be VISIBLE with real height, and the
      *  splash overlay must be gone. If any of those is wrong — on any
      *  device, for any reason — the shell is forced visible again and the
      *  failure is written to logcat, so a blank screen can never again
      *  fail silently. Runs on launch and on every resume; a healthy
-     *  screen costs one cheap post() and returns immediately. */
+     *  screen costs one cheap post() and returns immediately.
+     *
+     * <p>v2.2.0: the measured geometry is ALWAYS logged (not only on
+     *  failure), so the next field report comes with numbers instead of
+     *  a bare screenshot. */
     private void verifyFirstPaint() {
         binding.root.post(() -> {
+            logGeometry("verify");
             ScrollView[] pages = {binding.scrollHome, binding.scrollTools,
-                    binding.scroll, binding.scrollSettings};
+                    binding.scroll, binding.scrollSettings, binding.scrollAbout};
             ScrollView sel = pages[currentPage];
             boolean splashStuck = binding.splashOverlay.getVisibility() == View.VISIBLE;
             boolean pageBad = sel.getVisibility() != View.VISIBLE
                     || sel.getHeight() == 0 || sel.getAlpha() < 1f;
-            boolean navBad = binding.navPill.getVisibility() != View.VISIBLE
-                    || binding.navPill.getHeight() == 0;
-            if (!splashStuck && !pageBad && !navBad) return;
+            boolean searchBad = binding.searchPill.getVisibility() != View.VISIBLE
+                    || binding.searchPill.getHeight() == 0;
+            if (!splashStuck && !pageBad && !searchBad) {
+                hideFallbackView();
+                return;
+            }
             Log.w(TAG, "first-paint watchdog: splashStuck=" + splashStuck
-                    + " pageBad=" + pageBad + " navBad=" + navBad
+                    + " pageBad=" + pageBad + " searchBad=" + searchBad
                     + " — forcing the shell visible");
             if (splashStuck) {
                 binding.splashOverlay.setVisibility(View.GONE);
@@ -1001,6 +1046,71 @@ public class MainActivity extends Activity implements IReporter {
             showPage(currentPage, false);
             binding.root.requestLayout();
         });
+    }
+
+    /** v2.2.0 blank-proof, second chance: after the first traversal, force
+     *  the Home container VISIBLE + opaque + unshifted, then a NEW
+     *  measure/layout pass and an explicit invalidate of the whole decor
+     *  — once, not in a loop. (v2.1.0's watchdog did the first half; the
+     *  missing half was forcing a new traversal in case the first one
+     *  committed a stale display list.) */
+    private void secondChanceFirstPaint() {
+        binding.root.post(() -> {
+            binding.scrollHome.setVisibility(View.VISIBLE);
+            binding.scrollHome.setAlpha(1f);
+            binding.scrollHome.setTranslationY(0f);
+            binding.root.requestLayout();
+            getWindow().getDecorView().invalidate();
+            logGeometry("second-chance");
+        });
+    }
+
+    /** v2.2.0 blank-proof, last resort: a plain framework TextView (no
+     *  custom view, no drawable, no font, no elevation) added as the last
+     *  child of the root. It appears only if Home is still height 0 two
+     *  seconds after launch. If even it never appears, the failure is
+     *  window-level, not view-level — and that fact alone is worth more
+     *  than another blind fix. */
+    private void setupFallbackView() {
+        TextView tv = new TextView(this);
+        tv.setText(R.string.fallback_loading);
+        tv.setTextColor(getColor(R.color.prime_text_primary));
+        tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
+        tv.setGravity(android.view.Gravity.CENTER);
+        tv.setVisibility(View.GONE);
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.CENTER);
+        binding.root.addView(tv, lp);
+        fallbackView = tv;
+        mMain.postDelayed(() -> {
+            if (binding.scrollHome.getHeight() == 0 && currentPage == PAGE_HOME) {
+                Log.w(TAG, "fallback view: Home still height 0 at 2s — showing plain fallback");
+                tv.setVisibility(View.VISIBLE);
+                logGeometry("fallback-shown");
+            }
+        }, 2000);
+    }
+
+    private void hideFallbackView() {
+        if (fallbackView != null) fallbackView.setVisibility(View.GONE);
+    }
+
+    /** v2.2.0 diagnostics: the launch geometry, in logcat, every launch —
+     *  page/scroll/search-pill width/height/alpha plus the Home child's
+     *  height, so H-MEASURE vs H-DRAW is answerable from the next report. */
+    private void logGeometry(String why) {
+        ScrollView home = binding.scrollHome;
+        int childH = home.getChildCount() > 0 ? home.getChildAt(0).getHeight() : -1;
+        Log.i(TAG, "geometry [" + why + "] version=" + BuildConfig.VERSION_NAME
+                + " pageHost=" + binding.pageHost.getWidth() + "x" + binding.pageHost.getHeight()
+                + " home=" + home.getWidth() + "x" + home.getHeight()
+                + " vis=" + home.getVisibility() + " alpha=" + home.getAlpha()
+                + " childH=" + childH
+                + " search=" + binding.searchPill.getWidth() + "x" + binding.searchPill.getHeight()
+                + " vis=" + binding.searchPill.getVisibility()
+                + " alpha=" + binding.searchPill.getAlpha());
     }
 
     /** The top bar gains its surface + hairline once the current page has
@@ -1025,14 +1135,367 @@ public class MainActivity extends Activity implements IReporter {
     /** Theme toggle icon: sun when the effective theme is dark (tap to go
      *  light), moon when light (tap to go dark). */
     private void updateThemeIcon() {
-        boolean dark = ThemeManager.THEME_DARK.equals(ThemeManager.getThemeMode(this))
+        boolean dark = isDarkEffective();
+        binding.btnTheme.setImageResource(dark ? R.drawable.ic_sun : R.drawable.ic_moon);
+        binding.btnTheme.setContentDescription(getString(
+                dark ? R.string.theme_light : R.string.theme_dark));
+    }
+
+    /** Effective dark, honouring the Light/Dark/System choice. */
+    private boolean isDarkEffective() {
+        return ThemeManager.THEME_DARK.equals(ThemeManager.getThemeMode(this))
                 || (ThemeManager.THEME_SYSTEM.equals(ThemeManager.getThemeMode(this))
                 && (getResources().getConfiguration().uiMode
                 & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES);
-        binding.btnTheme.setImageResource(dark ? R.drawable.ic_sun : R.drawable.ic_moon);
-        binding.btnTheme.setContentDescription(getString(
-                dark ? R.string.theme_light : R.string.theme_dark));
+    }
+
+    /** Quick Light <-> Dark toggle; the full Light/Dark/System choice
+     *  lives in the Settings page's Theme Studio. */
+    private void toggleTheme() {
+        String mode = ThemeManager.getThemeMode(this);
+        String next = ThemeManager.THEME_DARK.equals(mode)
+                ? ThemeManager.THEME_LIGHT : ThemeManager.THEME_DARK;
+        ThemeManager.setThemeMode(this, next);
+        currentThemeMode = next;
+        recreate();
+    }
+
+    // ---- v2.2.0 replica: hero, quick toggles, bento, search, About -------
+
+    /** The hero card is the door to Screen 2 (About device). */
+    private void setupHero() {
+        binding.statusCard.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            showPage(PAGE_ABOUT, true);
+        });
+    }
+
+    /** The 4 circular quick toggles, wired to the real controls:
+     *  Modules = the KernelSU Modules switch; Autorun / Auto reboot =
+     *  the expert-gated switches (expert lock prompts first);
+     *  Dark theme = the live Light/Dark toggle. */
+    private void setupQuickToggles() {
+        binding.togModules.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            binding.switchModules.setChecked(!binding.switchModules.isChecked());
+            updateQuickToggles();
+        });
+        binding.togAutorun.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            if (!expertMode) {
+                showExpertLocked();
+                return;
+            }
+            binding.switchAutorun.setChecked(!binding.switchAutorun.isChecked());
+            updateQuickToggles();
+        });
+        binding.togDark.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            toggleTheme();
+        });
+        binding.togAutoReboot.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            if (!expertMode) {
+                showExpertLocked();
+                return;
+            }
+            binding.switchAutoReboot.setChecked(!binding.switchAutoReboot.isChecked());
+            updateQuickToggles();
+        });
+    }
+
+    /** Expert gate, as a dialog: the Tools lock badge says the same thing,
+     *  but a tap on a hero toggle cannot scroll the user there to read it. */
+    private void showExpertLocked() {
+        new AlertDialog.Builder(this, R.style.Theme_PrimeRoot_Dialog)
+                .setTitle(R.string.expert_locked_title)
+                .setMessage(R.string.expert_locked_body)
+                .setPositiveButton(R.string.expert_unlock, (d, w) -> showPage(PAGE_SETTINGS, true))
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    /** Paints the 4 toggle circles from the live switch/theme state.
+     *  Active: solid #6E9BFF fill, dark #0A1120 icon. Inactive: frosted
+     *  translucent fill, light #E2E8F0 icon. */
+    private void updateQuickToggles() {
+        setToggleVisual(binding.togModules, binding.switchModules.isChecked());
+        setToggleVisual(binding.togAutorun, binding.switchAutorun.isChecked());
+        setToggleVisual(binding.togDark, isDarkEffective());
+        setToggleVisual(binding.togAutoReboot, binding.switchAutoReboot.isChecked());
+    }
+
+    private void setToggleVisual(LinearLayout tog, boolean on) {
+        View circle = tog.getChildAt(0);
+        circle.setBackgroundResource(on
+                ? R.drawable.bg_circle_blue : R.drawable.bg_circle_frost);
+        android.widget.ImageView icon = (android.widget.ImageView) ((android.view.ViewGroup) circle).getChildAt(0);
+        icon.setImageTintList(ColorStateList.valueOf(
+                on ? 0xFF0A1120 : 0xFFE2E8F0));
+    }
+
+    /** The 2x2 bento grid: Root Manager opens the manager picker, the
+     *  other three open their pages. */
+    private void setupBentoCards() {
+        binding.cardRootManager.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            showSuManagerPopup();
+        });
+        binding.cardLiveLogs.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            showPage(PAGE_LOGS, true);
+        });
+        binding.cardAppearance.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            showPage(PAGE_SETTINGS, true);
+        });
+        binding.cardRecovery.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            showPage(PAGE_TOOLS, true);
+        });
+    }
+
+    /** The floating search pill + its inline quick-jump overlay. */
+    private void setupSearch() {
+        binding.searchPill.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            showSearch();
+        });
+        binding.searchOverlay.setOnClickListener(v -> hideSearch());
+        binding.searchClose.setOnClickListener(v -> hideSearch());
+        binding.searchInput.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int st, int c, int a) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int st, int b, int c) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+                renderSearchResults(s.toString());
+            }
+        });
+        binding.searchInput.setOnEditorActionListener((v, actionId, ev) -> {
+            hideSearch();
+            return true;
+        });
+    }
+
+    private void showSearch() {
+        binding.searchOverlay.setVisibility(View.VISIBLE);
+        binding.searchInput.setText("");
+        renderSearchResults("");
+        binding.searchInput.requestFocus();
+        android.view.inputmethod.InputMethodManager imm =
+                (android.view.inputmethod.InputMethodManager)
+                        getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) {
+            imm.showSoftInput(binding.searchInput,
+                    android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+        }
+    }
+
+    private void hideSearch() {
+        binding.searchOverlay.setVisibility(View.GONE);
+        android.view.inputmethod.InputMethodManager imm =
+                (android.view.inputmethod.InputMethodManager)
+                        getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) {
+            imm.hideSoftInputFromWindow(binding.searchInput.getWindowToken(), 0);
+        }
+        binding.searchInput.clearFocus();
+    }
+
+    /** Filters every tool, log, toggle and setting by the query and
+     *  rebuilds the quick-jump rows. Tapping a row runs its action. */
+    private void renderSearchResults(String query) {
+        String q = query.toLowerCase(Locale.ROOT).trim();
+        binding.searchResults.removeAllViews();
+        float md = getResources().getDisplayMetrics().density;
+        RootState.State st = RootState.state();
+        boolean patchLanded = st == RootState.State.ROOTED
+                || st == RootState.State.HOOKED_NO_ROOT;
+        String[][] items = {
+                {patchLanded ? "Reboot" : "Run Root",
+                        patchLanded ? "Restart the device" : "Run the temporary-root exploit",
+                        "run"},
+                {"Root Manager", "Choose KernelSU-Next, APatch or FolkPatch", "manager"},
+                {"Live Logs", "Full console, filter & export", "logs"},
+                {"Appearance", "Theme, wallpaper, blur & style", "appearance"},
+                {"Recovery & Expert", "Recovery, expert mode & options", "recovery"},
+                {"About device", "Hardware, kernel, battery & display", "about"},
+                {"Dark theme", "Switch between dark and light", "theme"},
+                {"Expert mode", "Unlock Autorun and Auto reboot", "expert"},
+                {"Share log", "Save the log to Downloads", "sharelog"},
+                {"Device info", "Full hardware & software report A–Z", "deviceinfo"},
+        };
+        int shown = 0;
+        for (String[] it : items) {
+            if (!q.isEmpty()
+                    && !it[0].toLowerCase(Locale.ROOT).contains(q)
+                    && !it[1].toLowerCase(Locale.ROOT).contains(q)) {
+                continue;
+            }
+            shown++;
+            android.widget.LinearLayout row = new android.widget.LinearLayout(this);
+            row.setOrientation(android.widget.LinearLayout.VERTICAL);
+            row.setBackgroundResource(android.R.drawable.list_selector_background);
+            row.setPadding(0, (int) (12 * md), 0, (int) (12 * md));
+            TextView title = new TextView(this);
+            title.setText(it[0]);
+            title.setTextColor(getColor(R.color.prime_text_primary));
+            title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
+            title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
+            row.addView(title);
+            TextView sub = new TextView(this);
+            sub.setText(it[1]);
+            sub.setTextColor(getColor(R.color.prime_text_secondary));
+            sub.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+            row.addView(sub);
+            final String action = it[2];
+            row.setOnClickListener(v2 -> {
+                v2.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                runSearchAction(action);
+            });
+            binding.searchResults.addView(row, new android.widget.LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        if (shown == 0) {
+            TextView empty = new TextView(this);
+            empty.setText(R.string.search_no_match);
+            empty.setTextColor(getColor(R.color.prime_text_muted));
+            empty.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
+            empty.setPadding(0, (int) (16 * md), 0, (int) (16 * md));
+            binding.searchResults.addView(empty);
+        }
+    }
+
+    private void runSearchAction(String action) {
+        hideSearch();
+        switch (action) {
+            case "run":
+                // The pill does the right thing for the current state:
+                // Run when idle, Reboot confirm once the patch landed.
+                if (!running) binding.btnRun.performClick();
+                break;
+            case "manager":
+                showSuManagerPopup();
+                break;
+            case "logs":
+                showPage(PAGE_LOGS, true);
+                break;
+            case "appearance":
+                showPage(PAGE_SETTINGS, true);
+                break;
+            case "recovery":
+                showPage(PAGE_TOOLS, true);
+                break;
+            case "about":
+                showPage(PAGE_ABOUT, true);
+                break;
+            case "theme":
+                toggleTheme();
+                break;
+            case "expert":
+                showPage(PAGE_SETTINGS, true);
+                break;
+            case "sharelog":
+                shareLog();
+                break;
+            case "deviceinfo":
+                showDeviceInfoSheet();
+                break;
+            default:
+                break;
+        }
+    }
+
+    /** Screen 2 (About device): back button + the two outbound rows. */
+    private void setupAboutPage() {
+        binding.btnAboutBack.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            showPage(PAGE_HOME, true);
+        });
+        binding.rowAboutSite.setOnClickListener(v -> openUrl("https://prime-web.netlify.app/"));
+        binding.rowAboutCommunity.setOnClickListener(v ->
+                openUrl("https://chat.whatsapp.com/C3wJph9WCIa9FL1CTqMo1n"));
+    }
+
+    /** Fills Screen 2 from the same public-API readers the Device Info
+     *  sheet uses — model, SoC + cores + max freq, RAM, storage total /
+     *  used + bar, display size + refresh + resolution, battery level /
+     *  status, kernel + ABI. A value that cannot be read shows "—",
+     *  never an invented number. */
+    private void fillAboutHardware() {
+        binding.aboutModel.setText(dash(android.os.Build.MODEL));
+        binding.aboutModelSub.setText(
+                dash(android.os.Build.DEVICE) + " · " + dash(android.os.Build.BOARD));
+        binding.aboutChipAndroid.setText("Android " + android.os.Build.VERSION.RELEASE);
+        binding.aboutChipManager.setText(suManagerLabel != null
+                ? suManagerLabel.toString() : getString(R.string.su_manager_required));
+        binding.aboutChipDev.setText("Prime Monir");
+
+        binding.hwCpuValue.setText(readCpuModel());
+        binding.hwCpuSub.setText(getString(R.string.hw_cores_format,
+                Runtime.getRuntime().availableProcessors()) + readMaxFreqSuffix());
+        binding.hwMemValue.setText(readTotalRam());
+        binding.hwMemSub.setText(R.string.hw_ram);
+
+        long totalBytes = storageBytes(true, true);
+        long freeBytes = storageBytes(true, false);
+        long usedBytes = Math.max(0, totalBytes - freeBytes);
+        binding.hwStorageValue.setText(formatBytes(totalBytes));
+        binding.hwStorageSub.setText(getString(R.string.hw_used_format, formatBytes(usedBytes)));
+        binding.hwStorageBar.setProgress(totalBytes > 0
+                ? (int) (usedBytes * 100 / totalBytes) : 0);
+
+        android.util.DisplayMetrics m = getResources().getDisplayMetrics();
+        double inches = Math.sqrt((double) m.widthPixels * m.widthPixels
+                + (double) m.heightPixels * m.heightPixels) / m.densityDpi;
+        String hz = readRefreshRate();
+        binding.hwDisplayValue.setText(String.format(Locale.ROOT, "%.2f\" · %s",
+                inches, "—".equals(hz) ? "—" : hz));
+        binding.hwDisplaySub.setText(m.widthPixels + " × " + m.heightPixels);
+
+        binding.hwBatteryValue.setText(readBatteryLevel());
+        binding.hwBatterySub.setText(readBatteryStatus());
+
+        String kernel = readKernelVersion();
+        binding.hwKernelValue.setText(kernel.isEmpty() ? "—" : kernel);
+        binding.hwKernelSub.setText(android.os.Build.SUPPORTED_ABIS.length > 0
+                ? android.os.Build.SUPPORTED_ABIS[0] : "—");
+    }
+
+    private static long storageBytes(boolean internal, boolean total) {
+        try {
+            java.io.File path = internal
+                    ? android.os.Environment.getDataDirectory()
+                    : android.os.Environment.getExternalStorageDirectory();
+            android.os.StatFs sf = new android.os.StatFs(path.getPath());
+            return total
+                    ? sf.getBlockSizeLong() * sf.getBlockCountLong()
+                    : sf.getBlockSizeLong() * sf.getAvailableBlocksLong();
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /** " · up to 2.05 GHz" from cpuinfo_max_freq, or "" when unreadable. */
+    private static String readMaxFreqSuffix() {
+        try (java.io.BufferedReader r = new java.io.BufferedReader(
+                new java.io.FileReader(
+                        "/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq"))) {
+            String line = r.readLine();
+            if (line == null) return "";
+            long khz = Long.parseLong(line.trim());
+            return " · up to " + String.format(Locale.ROOT, "%.2f GHz", khz / 1000000.0);
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     /** Home page device telemetry chips: Android, kernel, ABI. */
@@ -1149,7 +1612,7 @@ public class MainActivity extends Activity implements IReporter {
         });
         // The keyboard hides the pill so it never covers the search field.
         binding.logSearch.setOnFocusChangeListener((v, hasFocus) -> {
-            binding.navPill.setVisibility(hasFocus ? View.GONE : View.VISIBLE);
+            binding.searchPill.setVisibility(hasFocus ? View.GONE : View.VISIBLE);
         });
         binding.btnLogPause.setOnClickListener(v -> {
             logPaused = !logPaused;
@@ -1220,7 +1683,7 @@ public class MainActivity extends Activity implements IReporter {
         binding.swatchCobalt.setOnClickListener(v -> setAccent(AccentManager.ACCENT_COBALT));
         binding.swatchCrimson.setOnClickListener(v -> setAccent(AccentManager.ACCENT_CRIMSON));
         binding.themePreviewBtn.setOnClickListener(v -> {
-            showPage(FloatingNavView.TAB_HOME, true);
+            showPage(PAGE_HOME, true);
             binding.btnRun.requestFocus();
         });
         refreshThemeStudio();
@@ -1278,13 +1741,14 @@ public class MainActivity extends Activity implements IReporter {
         swatch.setBackground(ring);
     }
 
-    /** Applies the resolved accent everywhere it lives: Run + preview pills,
-     *  nav, progress bar, selected chips/segments, switches. Live — no
-     *  recreation, so the Theme Studio preview is genuinely live. */
+    /** Applies the resolved accent everywhere it lives: preview pill,
+     *  progress bar, selected chips/segments, switches. Live — no
+     *  recreation, so the Theme Studio preview is genuinely live.
+     *  (v2.2.0: the Run pill is always the white replica CTA — see
+     *  setRunButtonStyle — so it is no longer accent-tinted here.) */
     private void applyAccent() {
         updateRunButton();
         binding.progress.invalidate();
-        binding.navPill.refreshAccent();
         tintSwitch(binding.switchModules);
         tintSwitch(binding.switchAutorun);
         tintSwitch(binding.switchAutoReboot);
@@ -1941,8 +2405,12 @@ public class MainActivity extends Activity implements IReporter {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        if (currentPage != FloatingNavView.TAB_HOME) {
-            binding.navPill.setSelectedTab(FloatingNavView.TAB_HOME, true);
+        if (binding.searchOverlay.getVisibility() == View.VISIBLE) {
+            hideSearch();
+            return;
+        }
+        if (currentPage != PAGE_HOME) {
+            showPage(PAGE_HOME, true);
             return;
         }
         super.onBackPressed();
@@ -2120,18 +2588,22 @@ public class MainActivity extends Activity implements IReporter {
         boolean ok = suManagerPkg != null;
         binding.btnRun.setEnabled(ok);
         binding.btnRun.setText(R.string.run_exploit);
+        setBtnRunIcon(R.drawable.ic_play);
         setRunButtonStyle(ok);
+        updateHeroState();
     }
 
-    /** The Run button's two looks. Enabled: resolved accent fill, on-accent
-     *  text. Disabled: quiet surface, muted text. */
+    /** The Run/Reboot pill's two looks (v2.2.0 replica CTA). Enabled: pure
+     *  white pill, dark text — always, whatever the accent is (white text
+     *  on the white pill would vanish for the cobalt accent). Disabled:
+     *  quiet surface, muted text. */
     private void setRunButtonStyle(boolean enabled) {
         if (enabled) {
-            binding.btnRun.setTextColor(AccentManager.onAccentColor(this));
+            binding.btnRun.setTextColor(0xFF0B0E14);
             binding.btnRun.setBackgroundTintList(
-                    ColorStateList.valueOf(AccentManager.accentColor(this)));
+                    ColorStateList.valueOf(0xFFFFFFFF));
             binding.btnRun.setStrokeColor(
-                    ColorStateList.valueOf(AccentManager.accentColor(this)));
+                    ColorStateList.valueOf(0x00000000));
         } else {
             binding.btnRun.setTextColor(getColor(R.color.prime_text_muted));
             binding.btnRun.setBackgroundTintList(
@@ -2143,6 +2615,82 @@ public class MainActivity extends Activity implements IReporter {
         binding.themePreviewBtn.setTextColor(AccentManager.onAccentColor(this));
         binding.themePreviewBtn.setBackgroundTintList(
                 ColorStateList.valueOf(AccentManager.accentColor(this)));
+    }
+
+    /** The pill's leading icon (18dp): play for Run, reboot for Reboot. */
+    private void setBtnRunIcon(int resId) {
+        android.graphics.drawable.Drawable d = getDrawable(resId);
+        if (d == null) return;
+        float density = getResources().getDisplayMetrics().density;
+        int px = (int) (18 * density + 0.5f);
+        d.setBounds(0, 0, px, px);
+        binding.btnRun.setCompoundDrawables(d, null, null, null);
+    }
+
+    /** Hero captions + strip subtitle, derived from the live root state.
+     *  One place, so the hero can never disagree with the button. */
+    private void updateHeroState() {
+        RootState.State st = RootState.state();
+        if (running) {
+            binding.heroCapPatch.setText(R.string.hero_cap_patch_idle);
+            binding.heroCapSu.setText(R.string.hero_cap_su_idle);
+            binding.stripSub.setText(R.string.strip_sub_running);
+        } else if (st == RootState.State.ROOTED) {
+            binding.heroCapPatch.setText(R.string.hero_cap_patch_landed);
+            binding.heroCapSu.setText(R.string.hero_cap_su_active);
+            binding.stripSub.setText(R.string.strip_sub_rooted);
+        } else if (st == RootState.State.HOOKED_NO_ROOT || failedRun) {
+            binding.heroCapPatch.setText(failedRun && st != RootState.State.HOOKED_NO_ROOT
+                    ? R.string.hero_cap_patch_failed : R.string.hero_cap_patch_landed);
+            binding.heroCapSu.setText(R.string.hero_cap_su_reboot);
+            binding.stripSub.setText(failedRun && st != RootState.State.HOOKED_NO_ROOT
+                    ? R.string.strip_sub_failed : R.string.strip_sub_patch);
+        } else {
+            binding.heroCapPatch.setText(R.string.hero_cap_patch_idle);
+            binding.heroCapSu.setText(R.string.hero_cap_su_idle);
+            binding.stripSub.setText(R.string.strip_sub_idle);
+        }
+    }
+
+    /** Reboot, with confirmation: the white pill is the Reboot action
+     *  once the patch has landed. Reboot runs through su (the only
+     *  programmatic reboot this app can reach — Android offers no
+     *  reboot without root or the signature REBOOT permission, which
+     *  this app does not hold). No su grant: say so plainly instead of
+     *  pretending the reboot happened. */
+    private void confirmReboot() {
+        new AlertDialog.Builder(this, R.style.Theme_PrimeRoot_Dialog)
+                .setTitle(R.string.reboot_confirm_title)
+                .setMessage(R.string.reboot_confirm_body)
+                .setPositiveButton(R.string.progress_reboot, (d, w) -> doReboot())
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void doReboot() {
+        binding.btnRun.setEnabled(false);
+        binding.btnRun.setText(R.string.rebooting);
+        setBtnRunIcon(R.drawable.ic_reboot);
+        mExec.execute(() -> {
+            boolean ok = false;
+            Process p = null;
+            try {
+                p = new ProcessBuilder("su", "-c", "reboot").start();
+                ok = p.waitFor(10, java.util.concurrent.TimeUnit.SECONDS)
+                        && p.exitValue() == 0;
+            } catch (Exception e) {
+                Log.i(TAG, "reboot via su failed: " + e);
+            } finally {
+                if (!ok && p != null) p.destroy();
+            }
+            if (!ok) {
+                mMain.post(() -> {
+                    android.widget.Toast.makeText(this, R.string.reboot_failed,
+                            android.widget.Toast.LENGTH_LONG).show();
+                    updateRunButton();
+                });
+            }
+        });
     }
 
     /** The update chip: accent text, and tapping it opens the releases page. */
@@ -2760,15 +3308,17 @@ public class MainActivity extends Activity implements IReporter {
     private void setFailedState() {
         failedRun = true;
         binding.progress.setFailed(true);
-        binding.progress.setSeg1(seg1, getString(R.string.progress_failure));
-        binding.progress.setSeg2(1f, R.string.progress_reboot, 0xFFE57373);
+        setSeg1(seg1);
+        setSeg2(1f, R.string.progress_reboot, 0xFFE57373);
         binding.btnRun.setEnabled(false);
         binding.btnRun.setText(R.string.run_exploit);
+        setBtnRunIcon(R.drawable.ic_play);
         setRunButtonStyle(false);
         setStatus(false, false);
         binding.statusSub.setText(R.string.home_diagnosis_failed);
         binding.telemetrySu.setText(R.string.progress_no_su);
         updateLifecycle(seg1 >= 1f, false);
+        updateHeroState();
         stopStatusPulse();
     }
 
@@ -2777,24 +3327,32 @@ public class MainActivity extends Activity implements IReporter {
      * stages went differently, so it does: the patch stage really did reach 100% - winning the
      * /dev/df mutex is the proof of that - while the stage that brings root up never arrived.
      *
-     * <p>The button stays locked for the rest of the boot and {@code failedRun} records it: not as a
-     * penalty for a run that went wrong, but because that mutex is one-shot (see RootState), so a
-     * second run has nothing left to do but poll until it times out. Nothing here calls the device
-     * broken, either - a manager that binds su outside {@code D2Writer.SU_PATHS} reads exactly the
-     * same from here, and "reboot" is the right advice for that device too.
+     * <p>The white pill no longer offers a second run: that mutex is
+     * one-shot (see RootState), so a second run has nothing left to do
+     * but poll until it times out. What the pill offers instead is
+     * Reboot — the way back. Nothing here calls the device broken,
+     * either - a manager that binds su outside {@code D2Writer.SU_PATHS}
+     * reads exactly the same from here, and "reboot" is the right advice
+     * for that device too.
      */
     private void setHookedNoRootState() {
         failedRun = true;
         binding.progress.setFailed(false);
-        binding.progress.setSeg1(1f, getString(R.string.progress_percent, 100));
-        binding.progress.setSeg2(1f, R.string.progress_no_su, 0xFFE57373);
-        binding.btnRun.setEnabled(false);
+        setSeg1(1f);
+        setSeg2(1f, R.string.progress_no_su, 0xFFE57373);
+        // v2.2.0: the patch landed, so the white pill offers Reboot (the
+        // one-shot mutex makes a second run this boot pointless, but a
+        // reboot is exactly the way back). The old comment below still
+        // holds for a second RUN — the pill no longer offers one.
+        binding.btnRun.setEnabled(true);
         binding.btnRun.setText(R.string.progress_reboot);
-        setRunButtonStyle(false);
+        setBtnRunIcon(R.drawable.ic_reboot);
+        setRunButtonStyle(true);
         setStatus(false, false);
         binding.statusSub.setText(R.string.home_diagnosis_hooked);
         binding.telemetrySu.setText(R.string.progress_no_su);
         updateLifecycle(true, false);
+        updateHeroState();
         stopStatusPulse();
     }
 
@@ -2813,9 +3371,13 @@ public class MainActivity extends Activity implements IReporter {
         runArmed = false;
         // Not rooted does not mean runnable: the manager still has to be picked
         // and a failed run locks the button until reboot.
-        boolean ok = !rooted && canRun();
+        // v2.2.0: rooted means the white pill is the Reboot action (root
+        // disappears on reboot, so the pill offers the way to end the
+        // session); not rooted keeps the Run action.
+        boolean ok = rooted || (!rooted && canRun());
         binding.btnRun.setEnabled(ok);
-        binding.btnRun.setText(rooted ? R.string.rooted : R.string.run_exploit);
+        binding.btnRun.setText(rooted ? R.string.progress_reboot : R.string.run_exploit);
+        setBtnRunIcon(rooted ? R.drawable.ic_reboot : R.drawable.ic_play);
         setRunButtonStyle(ok);
         setStatus(rooted, rooted);
         if (rooted) {
@@ -2831,6 +3393,7 @@ public class MainActivity extends Activity implements IReporter {
             updateLifecycle(false, false);
             stopStatusPulse();
         }
+        updateHeroState();
     }
 
     /** Opens the SU manager that is actually selected - pre-3.2 this walked a
@@ -2912,7 +3475,7 @@ public class MainActivity extends Activity implements IReporter {
                 boolean rooted = runRc == 0 || RootState.state() == RootState.State.ROOTED;
                 if (rooted) {
                     setRootedState(true);
-                    binding.progress.setSeg2(1f, R.string.progress_verified, 0xFFFFFFFF);
+                    setSeg2(1f, R.string.progress_verified, 0xFFFFFFFF);
                 } else if (RootState.hooked()) {
                     // The hook is in and the payload ran; whatever stopped the chain sits downstream
                     // of the mutex - which is also why the button asks for a reboot instead of offering

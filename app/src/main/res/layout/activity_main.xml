@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PrimeRoot v2.0 APEX shell. Edge-to-edge: top app bar (status-bar
-     padded in code), 4-page host, detached floating pill nav, crash-proof
-     splash overlay. The single-scroll column is gone. -->
+<!-- PrimeRoot v2.2.0 — pixel-faithful replica shell.
+     BLANK-PROOF (see docs/PRIMEROOT_V2_2_NOTES.md): the Home page is
+     INLINED here as literal children — no <include> for Home, no
+     FrameLayout host. The page host is a plain vertical LinearLayout
+     holding the inlined Home ScrollView directly, so the first paint
+     cannot depend on include fallback, a host, or a showPage assert.
+     Other pages stay as includes (only Home is on the launch path).
+     The floating nav pill is gone: the bottom pill is now the jet-black
+     search pill (replica), and pages are reached from the bento cards,
+     the hero chevron, and search quick-jump. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/root"
@@ -18,7 +25,7 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- Sticky scroll-aware Top App Bar -->
+        <!-- Top Header Row: 30dp logo + "PrimeRoot" 30sp Bold. -->
         <FrameLayout
             android:id="@+id/topBar"
             android:layout_width="match_parent"
@@ -38,16 +45,18 @@
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="@dimen/topbar_height"
+                    android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingStart="20dp"
-                    android:paddingEnd="12dp">
+                    android:paddingStart="16dp"
+                    android:paddingTop="16dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="12dp">
 
                     <ImageView
                         android:id="@+id/mark"
-                        android:layout_width="@dimen/mark_size"
-                        android:layout_height="@dimen/mark_size"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
                         android:contentDescription="@string/app_name"
                         android:src="@drawable/prime_logo" />
 
@@ -66,7 +75,7 @@
                             android:text="@string/app_name"
                             android:textColor="@color/prime_text_primary"
                             android:textFontWeight="700"
-                            android:textSize="18sp" />
+                            android:textSize="30sp" />
 
                         <TextView
                             android:id="@+id/versionChip"
@@ -105,24 +114,1109 @@
             </LinearLayout>
         </FrameLayout>
 
-        <!-- 4-page host. v2.1.0 P0: every <include> carries EXPLICIT
-             layout params + visibility. The v2.0 bare includes relied on
-             LayoutInflater's include fallback for the whole first paint,
-             with no id and no params of their own — if that fallback ever
-             left a page GONE / zero-size, showPage() no-op'd on it and the
-             screen stayed blank with no repair path. -->
-        <FrameLayout
+        <!-- Page host: PLAIN LinearLayout (no FrameLayout, no host view).
+             The Home ScrollView below is literal — the launch page is
+             children of this shell, not an include. -->
+        <LinearLayout
             android:id="@+id/pageHost"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1">
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-            <include
-                layout="@layout/page_home"
+            <!-- ============ SCREEN 1 — MAIN DASHBOARD (inlined) ============ -->
+            <ScrollView
+                android:id="@+id/scrollHome"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:visibility="visible" />
+                android:fillViewport="true"
+                android:overScrollMode="ifContentScrolls">
 
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingStart="16dp"
+                    android:paddingTop="2dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="@dimen/page_bottom_padding">
+
+                    <!-- Hero Status & Quick-Toggle Card (tap -> About device) -->
+                    <FrameLayout
+                        android:id="@+id/statusCard"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_hero_navy"
+                        android:clickable="true"
+                        android:elevation="2dp"
+                        android:focusable="true">
+
+                        <!-- Decorative translucent sweeping arc ribbons, lower-right -->
+                        <View
+                            android:layout_width="280dp"
+                            android:layout_height="70dp"
+                            android:layout_gravity="bottom|end"
+                            android:layout_marginEnd="-90dp"
+                            android:layout_marginBottom="30dp"
+                            android:background="@drawable/bg_arc_stripe"
+                            android:rotation="-18" />
+                        <View
+                            android:layout_width="220dp"
+                            android:layout_height="48dp"
+                            android:layout_gravity="bottom|end"
+                            android:layout_marginEnd="-70dp"
+                            android:layout_marginBottom="6dp"
+                            android:background="@drawable/bg_arc_stripe"
+                            android:rotation="-18" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:padding="20dp">
+
+                            <!-- Top row: logo tile + live title/sub + chevron -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <FrameLayout
+                                    android:layout_width="56dp"
+                                    android:layout_height="56dp"
+                                    android:background="@drawable/bg_icon_tile">
+
+                                    <ImageView
+                                        android:layout_width="40dp"
+                                        android:layout_height="40dp"
+                                        android:layout_gravity="center"
+                                        android:contentDescription="@string/app_name"
+                                        android:src="@drawable/prime_logo" />
+                                </FrameLayout>
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="12dp"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:gravity="center_vertical"
+                                        android:orientation="horizontal">
+
+                                        <View
+                                            android:id="@+id/statusDot"
+                                            android:layout_width="10dp"
+                                            android:layout_height="10dp"
+                                            android:background="@drawable/bg_dot" />
+
+                                        <TextView
+                                            android:id="@+id/statusTitle"
+                                            android:layout_width="0dp"
+                                            android:layout_height="wrap_content"
+                                            android:layout_marginStart="8dp"
+                                            android:layout_weight="1"
+                                            android:ellipsize="end"
+                                            android:fontFamily="@font/plus_jakarta_sans"
+                                            android:singleLine="true"
+                                            android:text="@string/status_not_rooted"
+                                            android:textColor="#F2F4F8"
+                                            android:textFontWeight="700"
+                                            android:textSize="20sp" />
+
+                                        <TextView
+                                            android:id="@+id/verifiedChip"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:background="@drawable/bg_chip"
+                                            android:paddingStart="10dp"
+                                            android:paddingTop="4dp"
+                                            android:paddingEnd="10dp"
+                                            android:paddingBottom="4dp"
+                                            android:text="@string/status_verified"
+                                            android:textColor="@color/prime_gold_deep"
+                                            android:textFontWeight="700"
+                                            android:textSize="@dimen/text_caption"
+                                            android:visibility="gone" />
+                                    </LinearLayout>
+
+                                    <TextView
+                                        android:id="@+id/statusSub"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="4dp"
+                                        android:text="@string/hero_sub_default"
+                                        android:textColor="#9AA6B8"
+                                        android:textSize="13sp" />
+                                </LinearLayout>
+
+                                <ImageView
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
+                                    android:layout_marginStart="8dp"
+                                    android:contentDescription="@string/about_device_title"
+                                    android:src="@drawable/ic_chevron_right"
+                                    android:tint="#B0BAC9" />
+                            </LinearLayout>
+
+                            <!-- Middle row: dual metric progress bars -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="20dp"
+                                android:orientation="horizontal">
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:orientation="horizontal">
+
+                                        <TextView
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:text="@string/hero_patch_label"
+                                            android:textColor="#FFFFFF"
+                                            android:textFontWeight="700"
+                                            android:textSize="14sp" />
+
+                                        <TextView
+                                            android:id="@+id/telemetryPct"
+                                            android:layout_width="0dp"
+                                            android:layout_height="wrap_content"
+                                            android:layout_weight="1"
+                                            android:fontFamily="@font/plus_jakarta_sans"
+                                            android:gravity="end"
+                                            android:text="0%"
+                                            android:textColor="#FFFFFF"
+                                            android:textFontWeight="700"
+                                            android:textSize="14sp" />
+                                    </LinearLayout>
+
+                                    <ProgressBar
+                                        android:id="@+id/heroBarPatch"
+                                        style="?android:attr/progressBarStyleHorizontal"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="6dp"
+                                        android:layout_marginTop="8dp"
+                                        android:max="100"
+                                        android:progress="0"
+                                        android:progressDrawable="@drawable/bg_hero_bar" />
+
+                                    <TextView
+                                        android:id="@+id/heroCapPatch"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="6dp"
+                                        android:text="@string/hero_cap_patch_idle"
+                                        android:textColor="#9AA6B8"
+                                        android:textSize="12sp" />
+                                </LinearLayout>
+
+                                <View
+                                    android:layout_width="16dp"
+                                    android:layout_height="1dp" />
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+
+                                    <LinearLayout
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:orientation="horizontal">
+
+                                        <TextView
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:text="@string/hero_su_label"
+                                            android:textColor="#FFFFFF"
+                                            android:textFontWeight="700"
+                                            android:textSize="14sp" />
+
+                                        <TextView
+                                            android:id="@+id/telemetrySu"
+                                            android:layout_width="0dp"
+                                            android:layout_height="wrap_content"
+                                            android:layout_weight="1"
+                                            android:fontFamily="@font/plus_jakarta_sans"
+                                            android:gravity="end"
+                                            android:text="@string/progress_no_su"
+                                            android:textColor="#FFFFFF"
+                                            android:textFontWeight="700"
+                                            android:textSize="14sp" />
+                                    </LinearLayout>
+
+                                    <ProgressBar
+                                        android:id="@+id/heroBarSu"
+                                        style="?android:attr/progressBarStyleHorizontal"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="6dp"
+                                        android:layout_marginTop="8dp"
+                                        android:max="100"
+                                        android:progress="0"
+                                        android:progressDrawable="@drawable/bg_hero_bar" />
+
+                                    <TextView
+                                        android:id="@+id/heroCapSu"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="6dp"
+                                        android:text="@string/hero_cap_su_idle"
+                                        android:textColor="#9AA6B8"
+                                        android:textSize="12sp" />
+                                </LinearLayout>
+                            </LinearLayout>
+
+                            <!-- Bottom row: 4 circular quick toggles -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="22dp"
+                                android:orientation="horizontal">
+
+                                <LinearLayout
+                                    android:id="@+id/togModules"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:gravity="center_horizontal"
+                                    android:orientation="vertical">
+
+                                    <FrameLayout
+                                        android:layout_width="56dp"
+                                        android:layout_height="56dp"
+                                        android:background="@drawable/bg_circle_frost">
+
+                                        <ImageView
+                                            android:layout_width="24dp"
+                                            android:layout_height="24dp"
+                                            android:layout_gravity="center"
+                                            android:contentDescription="@string/toggle_modules"
+                                            android:src="@drawable/ic_lab"
+                                            android:tint="#E2E8F0" />
+                                    </FrameLayout>
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="8dp"
+                                        android:text="@string/toggle_modules"
+                                        android:textColor="#E2E8F0"
+                                        android:textSize="12sp" />
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:id="@+id/togAutorun"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:gravity="center_horizontal"
+                                    android:orientation="vertical">
+
+                                    <FrameLayout
+                                        android:layout_width="56dp"
+                                        android:layout_height="56dp"
+                                        android:background="@drawable/bg_circle_frost">
+
+                                        <ImageView
+                                            android:layout_width="24dp"
+                                            android:layout_height="24dp"
+                                            android:layout_gravity="center"
+                                            android:contentDescription="@string/toggle_autorun"
+                                            android:src="@drawable/ic_play_circle"
+                                            android:tint="#E2E8F0" />
+                                    </FrameLayout>
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="8dp"
+                                        android:text="@string/toggle_autorun"
+                                        android:textColor="#E2E8F0"
+                                        android:textSize="12sp" />
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:id="@+id/togDark"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:gravity="center_horizontal"
+                                    android:orientation="vertical">
+
+                                    <FrameLayout
+                                        android:layout_width="56dp"
+                                        android:layout_height="56dp"
+                                        android:background="@drawable/bg_circle_frost">
+
+                                        <ImageView
+                                            android:layout_width="24dp"
+                                            android:layout_height="24dp"
+                                            android:layout_gravity="center"
+                                            android:contentDescription="@string/toggle_dark"
+                                            android:src="@drawable/ic_moon"
+                                            android:tint="#E2E8F0" />
+                                    </FrameLayout>
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="8dp"
+                                        android:text="@string/toggle_dark"
+                                        android:textColor="#E2E8F0"
+                                        android:textSize="12sp" />
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:id="@+id/togAutoReboot"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:gravity="center_horizontal"
+                                    android:orientation="vertical">
+
+                                    <FrameLayout
+                                        android:layout_width="56dp"
+                                        android:layout_height="56dp"
+                                        android:background="@drawable/bg_circle_frost">
+
+                                        <ImageView
+                                            android:layout_width="24dp"
+                                            android:layout_height="24dp"
+                                            android:layout_gravity="center"
+                                            android:contentDescription="@string/toggle_reboot"
+                                            android:src="@drawable/ic_reboot"
+                                            android:tint="#E2E8F0" />
+                                    </FrameLayout>
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="8dp"
+                                        android:text="@string/toggle_reboot"
+                                        android:textColor="#E2E8F0"
+                                        android:textSize="12sp" />
+                                </LinearLayout>
+                            </LinearLayout>
+
+                            <!-- Kept (GONE): the two-segment progress view + lifecycle
+                                 strip + device chips still exist so every backend
+                                 call site keeps working; the visible bars above are
+                                 driven from the same setSeg1/setSeg2 state. -->
+                            <com.primemonir.primerroot.TwoStepProgressView
+                                android:id="@+id/progress"
+                                android:layout_width="match_parent"
+                                android:layout_height="54dp"
+                                android:visibility="gone" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:visibility="gone"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:id="@+id/lifecycleStep1"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:gravity="center"
+                                    android:text="@string/lifecycle_patch"
+                                    android:textColor="@color/prime_text_muted"
+                                    android:textFontWeight="600"
+                                    android:textSize="@dimen/text_caption" />
+
+                                <TextView
+                                    android:id="@+id/lifecycleStep2"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:gravity="center"
+                                    android:text="@string/lifecycle_reboot"
+                                    android:textColor="@color/prime_text_muted"
+                                    android:textFontWeight="600"
+                                    android:textSize="@dimen/text_caption" />
+
+                                <TextView
+                                    android:id="@+id/lifecycleStep3"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:gravity="center"
+                                    android:text="@string/lifecycle_su"
+                                    android:textColor="@color/prime_text_muted"
+                                    android:textFontWeight="600"
+                                    android:textSize="@dimen/text_caption" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:visibility="gone"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:id="@+id/chipAndroid"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:background="@drawable/bg_chip"
+                                    android:fontFamily="@font/jetbrains_mono"
+                                    android:gravity="center"
+                                    android:textColor="@color/prime_text_secondary"
+                                    android:textSize="@dimen/text_caption" />
+
+                                <TextView
+                                    android:id="@+id/chipKernel"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:background="@drawable/bg_chip"
+                                    android:fontFamily="@font/jetbrains_mono"
+                                    android:gravity="center"
+                                    android:textColor="@color/prime_text_secondary"
+                                    android:textSize="@dimen/text_caption" />
+
+                                <TextView
+                                    android:id="@+id/chipAbi"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:background="@drawable/bg_chip"
+                                    android:fontFamily="@font/jetbrains_mono"
+                                    android:gravity="center"
+                                    android:textColor="@color/prime_text_secondary"
+                                    android:textSize="@dimen/text_caption" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </FrameLayout>
+
+                    <!-- Middle Action Strip Card (REMIXER replica) -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_strip_midnight"
+                        android:elevation="2dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="18dp">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <LinearLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <ImageView
+                                    android:layout_width="22dp"
+                                    android:layout_height="22dp"
+                                    android:contentDescription="@string/app_name"
+                                    android:src="@drawable/prime_logo" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="8dp"
+                                    android:letterSpacing="0.12"
+                                    android:text="@string/strip_title"
+                                    android:textColor="#FFFFFF"
+                                    android:textFontWeight="700"
+                                    android:textSize="16sp" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/stripSub"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:maxLines="2"
+                                android:text="@string/strip_sub_idle"
+                                android:textColor="#9AA6B8"
+                                android:textSize="13sp" />
+                        </LinearLayout>
+
+                        <com.primemonir.primerroot.PillButton
+                            android:id="@+id/btnRun"
+                            android:layout_width="wrap_content"
+                            android:layout_height="44dp"
+                            android:layout_marginStart="12dp"
+                            android:drawablePadding="6dp"
+                            android:drawableStart="@drawable/ic_play"
+                            android:drawableTint="#0B0E14"
+                            android:paddingStart="18dp"
+                            android:paddingEnd="18dp"
+                            android:text="@string/run_exploit"
+                            android:textColor="#0B0E14"
+                            android:textFontWeight="700"
+                            android:textSize="15sp"
+                            app:cornerRadius="22dp"
+                            app:solidColor="#FFFFFF"
+                            app:strokeColor="#00000000"
+                            app:strokeWidth="0dp" />
+                    </LinearLayout>
+
+                    <!-- Open root manager (rooted only, as before) -->
+                    <com.primemonir.primerroot.PillButton
+                        android:id="@+id/btnOpenManager"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/button_height"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/open_su_manager"
+                        android:textColor="@color/prime_text_primary"
+                        android:textFontWeight="600"
+                        android:textSize="16sp"
+                        android:visibility="gone"
+                        app:cornerRadius="@dimen/radius_button"
+                        app:strokeColor="@color/prime_hairline"
+                        app:solidColor="@android:color/transparent" app:strokeWidth="1dp" />
+
+                    <!-- 2x2 Tinted Bento Feature Grid -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:orientation="horizontal">
+
+                        <!-- Card 1: Root Manager (Ocean Cobalt) -->
+                        <LinearLayout
+                            android:id="@+id/cardRootManager"
+                            android:layout_width="0dp"
+                            android:layout_height="176dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_bento_cobalt"
+                            android:clickable="true"
+                            android:elevation="2dp"
+                            android:focusable="true"
+                            android:orientation="vertical"
+                            android:padding="16dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <FrameLayout
+                                    android:layout_width="44dp"
+                                    android:layout_height="44dp"
+                                    android:background="@drawable/bg_ring">
+
+                                    <ImageView
+                                        android:layout_width="34dp"
+                                        android:layout_height="34dp"
+                                        android:layout_gravity="center"
+                                        android:src="@drawable/bg_circle"
+                                        android:tint="#1E5AA8" />
+
+                                    <ImageView
+                                        android:layout_width="20dp"
+                                        android:layout_height="20dp"
+                                        android:layout_gravity="center"
+                                        android:contentDescription="@string/bento_manager_title"
+                                        android:src="@drawable/ic_shield"
+                                        android:tint="#FFFFFF" />
+                                </FrameLayout>
+
+                                <View
+                                    android:layout_width="0dp"
+                                    android:layout_height="1dp"
+                                    android:layout_weight="1" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:background="@drawable/bg_chip_frost"
+                                    android:paddingStart="8dp"
+                                    android:paddingTop="4dp"
+                                    android:paddingEnd="8dp"
+                                    android:paddingBottom="4dp"
+                                    android:text="KSU-Next"
+                                    android:textColor="#FFFFFF"
+                                    android:textFontWeight="700"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+
+                            <!-- Mini 4-bar ascending signal graphic -->
+                            <LinearLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="26dp"
+                                android:layout_marginTop="12dp"
+                                android:gravity="bottom"
+                                android:orientation="horizontal">
+
+                                <View
+                                    android:layout_width="6dp"
+                                    android:layout_height="8dp"
+                                    android:background="@drawable/bg_mini_bar_blue" />
+                                <View
+                                    android:layout_width="6dp"
+                                    android:layout_height="14dp"
+                                    android:layout_marginStart="4dp"
+                                    android:background="@drawable/bg_mini_bar_blue" />
+                                <View
+                                    android:layout_width="6dp"
+                                    android:layout_height="20dp"
+                                    android:layout_marginStart="4dp"
+                                    android:background="@drawable/bg_mini_bar_blue" />
+                                <View
+                                    android:layout_width="6dp"
+                                    android:layout_height="26dp"
+                                    android:layout_marginStart="4dp"
+                                    android:background="@drawable/bg_mini_bar_blue" />
+                            </LinearLayout>
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="0dp"
+                                android:layout_weight="1" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/bento_manager_title"
+                                android:textColor="#FFFFFF"
+                                android:textFontWeight="700"
+                                android:textSize="16sp" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:maxLines="2"
+                                android:text="@string/bento_manager_sub"
+                                android:textColor="#A6B4C8"
+                                android:textSize="12.5sp" />
+                        </LinearLayout>
+
+                        <!-- Card 2: Live Logs (Deep Royal Indigo) -->
+                        <LinearLayout
+                            android:id="@+id/cardLiveLogs"
+                            android:layout_width="0dp"
+                            android:layout_height="176dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_bento_indigo"
+                            android:clickable="true"
+                            android:elevation="2dp"
+                            android:focusable="true"
+                            android:orientation="vertical"
+                            android:padding="16dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <FrameLayout
+                                    android:layout_width="44dp"
+                                    android:layout_height="44dp"
+                                    android:background="@drawable/bg_ring">
+
+                                    <ImageView
+                                        android:layout_width="34dp"
+                                        android:layout_height="34dp"
+                                        android:layout_gravity="center"
+                                        android:src="@drawable/bg_circle"
+                                        android:tint="#2A2FB0" />
+
+                                    <ImageView
+                                        android:layout_width="20dp"
+                                        android:layout_height="20dp"
+                                        android:layout_gravity="center"
+                                        android:contentDescription="@string/bento_logs_title"
+                                        android:src="@drawable/ic_terminal"
+                                        android:tint="#FFFFFF" />
+                                </FrameLayout>
+                            </LinearLayout>
+
+                            <!-- 2 glowing dots + 2 horizontal list bars -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="12dp"
+                                android:orientation="vertical">
+
+                                <LinearLayout
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="horizontal">
+
+                                    <View
+                                        android:layout_width="8dp"
+                                        android:layout_height="8dp"
+                                        android:background="@drawable/bg_circle"
+                                        android:backgroundTint="#6E9BFF" />
+                                    <View
+                                        android:layout_width="8dp"
+                                        android:layout_height="8dp"
+                                        android:layout_marginStart="6dp"
+                                        android:background="@drawable/bg_circle"
+                                        android:backgroundTint="#6E9BFF" />
+                                </LinearLayout>
+
+                                <View
+                                    android:layout_width="match_parent"
+                                    android:layout_height="6dp"
+                                    android:layout_marginTop="8dp"
+                                    android:background="@drawable/bg_mini_bar" />
+
+                                <View
+                                    android:layout_width="140dp"
+                                    android:layout_height="6dp"
+                                    android:layout_marginTop="6dp"
+                                    android:background="@drawable/bg_mini_bar" />
+                            </LinearLayout>
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="0dp"
+                                android:layout_weight="1" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/bento_logs_title"
+                                android:textColor="#FFFFFF"
+                                android:textFontWeight="700"
+                                android:textSize="16sp" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:maxLines="2"
+                                android:text="@string/bento_logs_sub"
+                                android:textColor="#A6B4C8"
+                                android:textSize="12.5sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
+
+                        <!-- Card 3: Appearance (Deep Ocean Teal) -->
+                        <LinearLayout
+                            android:id="@+id/cardAppearance"
+                            android:layout_width="0dp"
+                            android:layout_height="176dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_bento_teal"
+                            android:clickable="true"
+                            android:elevation="2dp"
+                            android:focusable="true"
+                            android:orientation="vertical"
+                            android:padding="16dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <FrameLayout
+                                    android:layout_width="44dp"
+                                    android:layout_height="44dp"
+                                    android:background="@drawable/bg_ring">
+
+                                    <ImageView
+                                        android:layout_width="34dp"
+                                        android:layout_height="34dp"
+                                        android:layout_gravity="center"
+                                        android:src="@drawable/bg_circle"
+                                        android:tint="#14707E" />
+
+                                    <ImageView
+                                        android:layout_width="20dp"
+                                        android:layout_height="20dp"
+                                        android:layout_gravity="center"
+                                        android:contentDescription="@string/bento_appearance_title"
+                                        android:src="@drawable/ic_image"
+                                        android:tint="#FFFFFF" />
+                                </FrameLayout>
+                            </LinearLayout>
+
+                            <!-- 2 horizontal mini slider tracks -->
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="12dp"
+                                android:orientation="vertical">
+
+                                <FrameLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="6dp">
+
+                                    <View
+                                        android:layout_width="match_parent"
+                                        android:layout_height="6dp"
+                                        android:background="@drawable/bg_mini_bar" />
+
+                                    <View
+                                        android:layout_width="96dp"
+                                        android:layout_height="6dp"
+                                        android:background="@drawable/bg_mini_bar_blue"
+                                        android:backgroundTint="#2AB7CA" />
+                                </FrameLayout>
+
+                                <FrameLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="6dp"
+                                    android:layout_marginTop="8dp">
+
+                                    <View
+                                        android:layout_width="match_parent"
+                                        android:layout_height="6dp"
+                                        android:background="@drawable/bg_mini_bar" />
+
+                                    <View
+                                        android:layout_width="64dp"
+                                        android:layout_height="6dp"
+                                        android:background="@drawable/bg_mini_bar_blue"
+                                        android:backgroundTint="#2AB7CA" />
+                                </FrameLayout>
+                            </LinearLayout>
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="0dp"
+                                android:layout_weight="1" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/bento_appearance_title"
+                                android:textColor="#FFFFFF"
+                                android:textFontWeight="700"
+                                android:textSize="16sp" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:maxLines="2"
+                                android:text="@string/bento_appearance_sub"
+                                android:textColor="#A6B4C8"
+                                android:textSize="12.5sp" />
+                        </LinearLayout>
+
+                        <!-- Card 4: Recovery & Expert (Deep Royal Violet) -->
+                        <LinearLayout
+                            android:id="@+id/cardRecovery"
+                            android:layout_width="0dp"
+                            android:layout_height="176dp"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_bento_violet"
+                            android:clickable="true"
+                            android:elevation="2dp"
+                            android:focusable="true"
+                            android:orientation="vertical"
+                            android:padding="16dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <FrameLayout
+                                    android:layout_width="44dp"
+                                    android:layout_height="44dp"
+                                    android:background="@drawable/bg_ring">
+
+                                    <ImageView
+                                        android:layout_width="34dp"
+                                        android:layout_height="34dp"
+                                        android:layout_gravity="center"
+                                        android:src="@drawable/bg_circle"
+                                        android:tint="#4A2DB0" />
+
+                                    <ImageView
+                                        android:layout_width="20dp"
+                                        android:layout_height="20dp"
+                                        android:layout_gravity="center"
+                                        android:contentDescription="@string/bento_recovery_title"
+                                        android:src="@drawable/ic_lock"
+                                        android:tint="#FFFFFF" />
+                                </FrameLayout>
+                            </LinearLayout>
+
+                            <!-- 3x2 grid of small translucent purple dots -->
+                            <LinearLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="12dp"
+                                android:orientation="vertical">
+
+                                <LinearLayout
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:orientation="horizontal">
+
+                                    <View
+                                        android:layout_width="8dp"
+                                        android:layout_height="8dp"
+                                        android:background="@drawable/bg_circle"
+                                        android:backgroundTint="#A78BFA" />
+                                    <View
+                                        android:layout_width="8dp"
+                                        android:layout_height="8dp"
+                                        android:layout_marginStart="6dp"
+                                        android:background="@drawable/bg_circle"
+                                        android:backgroundTint="#A78BFA" />
+                                    <View
+                                        android:layout_width="8dp"
+                                        android:layout_height="8dp"
+                                        android:layout_marginStart="6dp"
+                                        android:background="@drawable/bg_circle"
+                                        android:backgroundTint="#A78BFA" />
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="6dp"
+                                    android:orientation="horizontal">
+
+                                    <View
+                                        android:layout_width="8dp"
+                                        android:layout_height="8dp"
+                                        android:background="@drawable/bg_circle"
+                                        android:backgroundTint="#A78BFA" />
+                                    <View
+                                        android:layout_width="8dp"
+                                        android:layout_height="8dp"
+                                        android:layout_marginStart="6dp"
+                                        android:background="@drawable/bg_circle"
+                                        android:backgroundTint="#A78BFA" />
+                                    <View
+                                        android:layout_width="8dp"
+                                        android:layout_height="8dp"
+                                        android:layout_marginStart="6dp"
+                                        android:background="@drawable/bg_circle"
+                                        android:backgroundTint="#A78BFA" />
+                                </LinearLayout>
+                            </LinearLayout>
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="0dp"
+                                android:layout_weight="1" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/bento_recovery_title"
+                                android:textColor="#FFFFFF"
+                                android:textFontWeight="700"
+                                android:textSize="16sp" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:maxLines="2"
+                                android:text="@string/bento_recovery_sub"
+                                android:textColor="#A6B4C8"
+                                android:textSize="12.5sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Active Setup: root manager row (kept wired) -->
+                    <LinearLayout
+                        android:id="@+id/setupCard"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_hardware_card"
+                        android:elevation="2dp"
+                        android:orientation="vertical"
+                        android:padding="@dimen/card_padding">
+
+                        <LinearLayout
+                            android:id="@+id/rowSuManager"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/su_manager"
+                                    android:textColor="@color/prime_text_primary"
+                                    android:textFontWeight="600"
+                                    android:textSize="@dimen/text_body" />
+
+                                <TextView
+                                    android:id="@+id/managerState"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:fontFamily="@font/jetbrains_mono"
+                                    android:text="@string/su_manager_required"
+                                    android:textColor="@color/prime_text_secondary"
+                                    android:textSize="@dimen/text_caption" />
+                            </LinearLayout>
+
+                            <com.primemonir.primerroot.PillButton
+                                android:id="@+id/btnManager"
+                                android:layout_width="wrap_content"
+                                android:layout_height="40dp"
+                                android:paddingStart="20dp"
+                                android:paddingEnd="20dp"
+                                android:text="@string/select"
+                                android:textColor="@color/prime_text_primary"
+                                android:textFontWeight="600"
+                                android:textSize="14sp"
+                                app:cornerRadius="8dp"
+                                app:strokeColor="@color/prime_hairline"
+                                app:solidColor="@android:color/transparent" app:strokeWidth="1dp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+            </ScrollView>
+
+            <!-- Other pages stay as includes (only Home is on the launch path). -->
             <include
                 layout="@layout/page_tools"
                 android:layout_width="match_parent"
@@ -140,19 +1234,127 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:visibility="gone" />
-        </FrameLayout>
+
+            <include
+                layout="@layout/page_about"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone" />
+        </LinearLayout>
     </LinearLayout>
 
-    <!-- Detached floating morphing pill nav: 16dp above the gesture bar
-         (navigation-bar inset is added to the bottom margin in code). -->
-    <com.primemonir.primerroot.FloatingNavView
-        android:id="@+id/navPill"
+    <!-- Floating Bottom Search Pill (replica): jet-black capsule. -->
+    <LinearLayout
+        android:id="@+id/searchPill"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/nav_height"
+        android:layout_height="54dp"
         android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginStart="20dp"
-        android:layout_marginEnd="20dp"
-        android:layout_marginBottom="16dp" />
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_search_pill"
+        android:clickable="true"
+        android:elevation="8dp"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp">
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:contentDescription="@string/search_hint"
+            android:src="@drawable/ic_search"
+            android:tint="#6E9BFF" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:text="@string/search_hint"
+            android:textColor="#8A94A6"
+            android:textSize="15sp" />
+    </LinearLayout>
+
+    <!-- Search / quick-jump overlay (inline, no dialog window). -->
+    <FrameLayout
+        android:id="@+id/searchOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#CC101318"
+        android:clickable="true"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="72dp"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/bg_hardware_card"
+            android:clickable="true"
+            android:elevation="8dp"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@string/search_hint"
+                    android:src="@drawable/ic_search"
+                    android:tint="#6E9BFF" />
+
+                <EditText
+                    android:id="@+id/searchInput"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:hint="@string/search_hint"
+                    android:imeOptions="actionSearch"
+                    android:inputType="text"
+                    android:singleLine="true"
+                    android:textColor="@color/prime_text_primary"
+                    android:textColorHint="@color/prime_text_muted"
+                    android:textSize="16sp" />
+
+                <ImageButton
+                    android:id="@+id/searchClose"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/cancel"
+                    android:src="@drawable/ic_close"
+                    android:tint="@color/prime_text_secondary" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="12dp"
+                android:background="@color/prime_hairline" />
+
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="360dp"
+                android:layout_marginTop="4dp">
+
+                <LinearLayout
+                    android:id="@+id/searchResults"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </ScrollView>
+        </LinearLayout>
+    </FrameLayout>
 
     <!-- Crash-proof splash: dark obsidian, logo reveal (650ms), then gone.
          Shown on first creation only; instant under reduced motion. A hard

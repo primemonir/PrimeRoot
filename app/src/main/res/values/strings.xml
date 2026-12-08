@@ -44,7 +44,7 @@
     <string name="expert_locked">Turn on Expert mode in Settings to change this.</string>
 
     <!-- Run controls and progress -->
-    <string name="run_exploit">Run exploit</string>
+    <string name="run_exploit">Run Root</string>
     <string name="run_confirm">Run the exploit now?</string>
     <string name="run_confirm_body">This runs the temporary-root exploit. Root lasts until you reboot. Make sure a root manager is selected first.</string>
     <string name="running">Running</string>
@@ -243,6 +243,57 @@
     <string name="about_credits">Credits</string>
     <string name="about_changelog_body">2.1.0 — the blank-screen fix: the first paint is now asserted and watched, so the Home page and floating nav can never silently vanish again. New app logo (golden P + Android), a rewritten premium About, a full Device Info A–Z sheet, and a polish pass across Home, Tools, Logs and Settings. The exploit itself is unchanged.\n\n2.0.0 APEX — floating pill navigation, four dedicated pages, Theme Studio with four pro accents, custom wallpaper engine, live log console, and a new Root-P identity. The exploit itself is unchanged.</string>
     <string name="about_credits_body">PrimeRoot is built on the DirtyFrag root method by mitschud and contributors. Interface typefaces: Plus Jakarta Sans, JetBrains Mono, Noto Sans Bengali.</string>
+
+    <!-- v2.2.0 — Replica rebuild (pixel-faithful reference screens) -->
+    <string name="hero_sub_default">PrimeRoot v2.2.0 · KernelSU-Next</string>
+    <string name="hero_patch_label">Patch ›</string>
+    <string name="hero_su_label">SU Status ›</string>
+    <string name="hero_cap_patch_idle">Patch not applied</string>
+    <string name="hero_cap_patch_landed">Patch landed</string>
+    <string name="hero_cap_patch_failed">Patch failed</string>
+    <string name="hero_cap_su_idle">No su yet</string>
+    <string name="hero_cap_su_reboot">Reboot to apply</string>
+    <string name="hero_cap_su_active">KernelSU-Next</string>
+    <string name="toggle_modules">Modules</string>
+    <string name="toggle_autorun">Autorun</string>
+    <string name="toggle_dark">Dark theme</string>
+    <string name="toggle_reboot">Auto reboot</string>
+    <string name="strip_title">PRIMEROOT</string>
+    <string name="strip_sub_idle">Pick a root manager, then run temporary root.</string>
+    <string name="strip_sub_patch">The patch landed. Reboot device or trigger temporary root.</string>
+    <string name="strip_sub_rooted">Root is live. Reboot to end the session.</string>
+    <string name="strip_sub_failed">The exploit failed. Reboot and try again.</string>
+    <string name="strip_sub_running">The exploit is running. Do not close the app.</string>
+    <string name="rebooting">Rebooting…</string>
+    <string name="reboot_confirm_title">Reboot device?</string>
+    <string name="reboot_confirm_body">Root lasts until you reboot. The device will restart now.</string>
+    <string name="reboot_failed">Could not reboot from the app — hold the power button to reboot.</string>
+    <string name="bento_manager_title">Root Manager</string>
+    <string name="bento_manager_sub">KernelSU-Next, APatch, FolkPatch</string>
+    <string name="bento_logs_title">Live Logs</string>
+    <string name="bento_logs_sub">Full console, filter &amp; export</string>
+    <string name="bento_appearance_title">Appearance</string>
+    <string name="bento_appearance_sub">Theme, wallpaper, blur &amp; style</string>
+    <string name="bento_recovery_title">Recovery &amp; Expert</string>
+    <string name="bento_recovery_sub">Recovery, expert mode &amp; options</string>
+    <string name="search_hint">Search PrimeRoot</string>
+    <string name="search_no_match">Nothing matches that search.</string>
+    <string name="about_device_title">About device</string>
+    <string name="about_hardware">Hardware</string>
+    <string name="about_primerroot">About PrimeRoot</string>
+    <string name="hw_processor">Processor</string>
+    <string name="hw_memory">Memory</string>
+    <string name="hw_storage">Storage</string>
+    <string name="hw_display">Display</string>
+    <string name="hw_battery">Battery</string>
+    <string name="hw_kernel">Kernel</string>
+    <string name="hw_ram">RAM</string>
+    <string name="hw_used_format">%1$s used</string>
+    <string name="hw_cores_format">%1$d cores</string>
+    <string name="about_dev_sub2">Founder &amp; Developer, Bangladesh Prime Company of Industry</string>
+    <string name="about_community">Official Community</string>
+    <string name="about_community_name">AINCRAD MODS WhatsApp Group</string>
+    <string name="fallback_loading">PrimeRoot — loading…</string>
 
     <!-- Common -->
     <string name="ok">OK</string>

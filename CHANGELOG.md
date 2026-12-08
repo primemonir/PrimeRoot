@@ -1,5 +1,71 @@
 # Changelog
 
+## 2.2.0
+
+PrimeRoot 2.2.0 — the pixel-exact replica rebuild: the whole UI is rebuilt
+to match the two reference screens (Main Dashboard + About & Hardware),
+and the shell is rebuilt blank-proof per the v2.1.0 diagnosis.
+`versionCode` 5, `versionName` 2.2.0, package
+`com.primemonir.primerroot`. The exploit chain, kernel module, SELinux handling,
+ksud staging, Autorun / Auto reboot / Modules logic, the recovery (D2) writer
+and every backend behaviour are byte-identical to 2.1.0; only the interface
+changed. No backend, service, system, manifest, permission or signing change.
+
+### ⚠️ Install note — uninstall first
+CI builds this APK with a fresh throwaway keystore on every run (no
+`KEYSTORE` secret is set on the repo yet), so **v2.2.0 cannot install as
+an update over any older PrimeRoot** — Android rejects it with
+`INSTALL_FAILED_UPDATE_INCOMPATIBLE`. **Uninstall any older PrimeRoot
+first, then install v2.2.0.** The signing key rotates every CI run, so
+the same uninstall-first rule applies to every new CI APK until a
+stable `KEYSTORE` secret exists. (Diagnosis:
+`BLANKSCREEN_V21_DIAGNOSIS.md` §2 — the v2.1.0 APK was signed with a
+different key than v2.0.0 for exactly this reason.)
+
+### What changed
+
+- **Screen 1 — Main Dashboard (replica).** Dark navy hero card with live
+  root state, dual Patch / SU Status progress bars, 4 circular quick
+  toggles (Modules, Autorun, Dark theme, Auto reboot — all wired to the
+  real controls; Autorun / Auto reboot prompt for Expert unlock when
+  locked), REMIXER-style action strip with a pure white pill CTA
+  ("Run Root" when idle, "Reboot" once the patch has landed, with a
+  confirmation dialog; reboot runs through `su -c reboot` and says so
+  plainly if no su grant is available), and the 2×2 tinted bento grid
+  (Root Manager → manager picker, Live Logs → log console,
+  Appearance → Theme Studio & wallpaper, Recovery & Expert → Tools).
+  Floating jet-black bottom search pill opens an inline quick-jump
+  overlay filtering every tool, log, toggle and setting.
+- **Screen 2 — About & Hardware (replica).** Tapping the hero card opens
+  it: cobalt radial hero with concentric rings + device model, frosted
+  chips (Android version, active root manager, Prime Monir), and a
+  2-column Hardware bento grid with live values (Processor, Memory,
+  Storage with used bar, Display, Battery, Kernel) plus the Developer &
+  Community section (Prime Monir, prime-web.netlify.app, AINCRAD MODS
+  WhatsApp group). No licence text in-app, as before.
+- **Blank-proof shell (diagnosis §6).** The Home page is INLINED into
+  `activity_main.xml` as literal children — no `<include>` for Home, no
+  `FrameLayout` host, just a plain vertical `LinearLayout` holding the
+  Home ScrollView directly. Plus a second-chance post (new
+  measure/layout pass + decor invalidate), a last-resort plain-framework
+  fallback TextView that appears if Home is still height 0 at 2s, and
+  launch-time geometry logging to logcat (page/scroll/search-pill
+  width/height/alpha + Home child height) so the next field report
+  comes with numbers. The floating nav pill is gone; pages are reached
+  from the bento cards, the hero chevron and search.
+- **Design system.** Canvas #101318 (deep charcoal-slate), accent blue
+  #6E9BFF (fresh installs now default to the Cobalt accent; a stored
+  accent choice is honoured), Plus Jakarta Sans, muted subtitles
+  #9AA6B8, 28dp/26dp card radii, safe-area insets on both screens.
+  The hero/strip/bento cards are fixed dark tints in both themes (like
+  the log console), so the replica look survives Light mode on a clean
+  porcelain canvas.
+- **Sub-screens.** Live Logs keeps its terminal + filter chips + search
+  + pause + Copy All + export; Appearance keeps Light/Dark/System +
+  photo-picker wallpaper + Blur/Scrim sliders; Recovery & Expert keeps
+  the expert switch + Autorun + Auto reboot + Recovery row — all now on
+  the #101318 canvas.
+
 ## 2.1.0
 
 PrimeRoot 2.1.0 — the blank-screen fix, the new logo, a premium About, and a

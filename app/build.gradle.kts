@@ -24,14 +24,14 @@ android {
         // dfroot-android12-5.10.ko. See the 1.18 section of CHANGELOG.md.
         minSdk = 31
         targetSdk = 36
-        // 2.1.0 / 3, the blank-screen fix + new logo + premium About +
-        // Device Info A–Z. The Build workflow scrapes release
-        // notes by matching the tag against the CHANGELOG heading, so this version
-        // and `## 2.1.0` have to agree. The version pill, the log header
-        // ExploitRunner writes and everything else read these two lines through
+        // 2.2.0 / 5, the pixel-exact replica rebuild + blank-proof shell.
+        // The Build workflow scrapes release notes by matching the tag
+        // against the CHANGELOG heading, so this version and `## 2.2.0`
+        // have to agree. The version pill, the log header ExploitRunner
+        // writes and everything else read these two lines through
         // BuildConfig, so this is the only place the identity lives.
-        versionCode = 3
-        versionName = "2.1.0"
+        versionCode = 5
+        versionName = "2.2.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a")

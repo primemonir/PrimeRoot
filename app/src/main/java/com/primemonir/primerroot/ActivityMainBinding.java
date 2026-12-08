@@ -7,27 +7,33 @@ import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
 
 /**
- * Hand-written view binding for activity_main.xml + the four page layouts
+ * Hand-written view binding for activity_main.xml + the page layouts
  * (no viewbinding, no androidx). Every findViewById in one place, so a
  * renamed id fails here instead of somewhere in the middle of a run.
  *
- * <p>v2.0 APEX: the single-scroll column is gone. The four pages are the
- * ScrollViews themselves (scrollHome / scrollTools / scroll / scrollSettings);
- * the &lt;include&gt; tags carry no id so they do not override the page roots'
- * own ids. The settings gear (btnSettings) and the advanced-log switch are
- * gone: Settings lives on the nav pill, and the log is always on.
+ * <p>v2.2.0 replica: the Home page is INLINED in activity_main.xml (no
+ * &lt;include&gt;, no FrameLayout host) and the floating nav pill is gone —
+ * the bottom pill is now the jet-black search pill. Pages are reached
+ * from the bento cards, the hero chevron, and search quick-jump. The
+ * About &amp; Hardware page is a fifth page (scrollAbout).
+ *
+ * <p>Kept (GONE) inside the inlined Home so every backend call site
+ * keeps working: the TwoStepProgressView (progress), the lifecycle
+ * strip, and the device telemetry chips. The visible hero bars are
+ * plain ProgressBars driven from the same setSeg1/setSeg2 state.
  */
 public final class ActivityMainBinding {
     public final FrameLayout root;
     public final WallpaperView wallpaper;
 
-    // Shell: top bar, nav pill, splash.
+    // Shell: top bar, page host, search pill + overlay, splash.
     public final FrameLayout topBar;
     public final View topBarBg;
     public final View topBarHairline;
@@ -36,7 +42,12 @@ public final class ActivityMainBinding {
     public final TextView versionChip;
     public final ImageButton btnTheme;
     public final ImageButton btnDeviceInfo;
-    public final FloatingNavView navPill;
+    public final LinearLayout pageHost;
+    public final LinearLayout searchPill;
+    public final FrameLayout searchOverlay;
+    public final EditText searchInput;
+    public final LinearLayout searchResults;
+    public final ImageButton searchClose;
     public final FrameLayout splashOverlay;
     public final ImageView splashMark;
     public final ImageView splashBolt;
@@ -46,19 +57,25 @@ public final class ActivityMainBinding {
     public final ScrollView scrollTools;
     public final ScrollView scroll;
     public final ScrollView scrollSettings;
+    public final ScrollView scrollAbout;
 
     // Home: hero status card.
-    public final LinearLayout statusCard;
+    public final FrameLayout statusCard;
     public final View statusDot;
     public final TextView statusTitle;
     public final TextView statusSub;
     public final TextView verifiedChip;
     public final TextView telemetryPct;
     public final TextView telemetrySu;
+    public final ProgressBar heroBarPatch;
+    public final ProgressBar heroBarSu;
+    public final TextView heroCapPatch;
+    public final TextView heroCapSu;
     public final TwoStepProgressView progress;
     public final TextView lifecycleStep1;
     public final TextView lifecycleStep2;
     public final TextView lifecycleStep3;
+    public final TextView stripSub;
     public final PillButton btnRun;
     public final PillButton btnOpenManager;
     public final LinearLayout setupCard;
@@ -68,6 +85,38 @@ public final class ActivityMainBinding {
     public final TextView chipAndroid;
     public final TextView chipKernel;
     public final TextView chipAbi;
+    // Home: 4 circular quick toggles + 4 bento cards.
+    public final LinearLayout togModules;
+    public final LinearLayout togAutorun;
+    public final LinearLayout togDark;
+    public final LinearLayout togAutoReboot;
+    public final LinearLayout cardRootManager;
+    public final LinearLayout cardLiveLogs;
+    public final LinearLayout cardAppearance;
+    public final LinearLayout cardRecovery;
+
+    // About & Hardware page.
+    public final ImageButton btnAboutBack;
+    public final TextView aboutModel;
+    public final TextView aboutModelSub;
+    public final TextView aboutChipAndroid;
+    public final TextView aboutChipManager;
+    public final TextView aboutChipDev;
+    public final TextView hwCpuValue;
+    public final TextView hwCpuSub;
+    public final TextView hwMemValue;
+    public final TextView hwMemSub;
+    public final TextView hwStorageValue;
+    public final TextView hwStorageSub;
+    public final ProgressBar hwStorageBar;
+    public final TextView hwDisplayValue;
+    public final TextView hwDisplaySub;
+    public final TextView hwBatteryValue;
+    public final TextView hwBatterySub;
+    public final TextView hwKernelValue;
+    public final TextView hwKernelSub;
+    public final LinearLayout rowAboutSite;
+    public final LinearLayout rowAboutCommunity;
 
     // Tools: Kernel & Root Lab.
     public final LinearLayout optionsCard;
@@ -150,7 +199,12 @@ public final class ActivityMainBinding {
         versionChip = rootView.findViewById(R.id.versionChip);
         btnTheme = rootView.findViewById(R.id.btnTheme);
         btnDeviceInfo = rootView.findViewById(R.id.btnDeviceInfo);
-        navPill = rootView.findViewById(R.id.navPill);
+        pageHost = rootView.findViewById(R.id.pageHost);
+        searchPill = rootView.findViewById(R.id.searchPill);
+        searchOverlay = rootView.findViewById(R.id.searchOverlay);
+        searchInput = rootView.findViewById(R.id.searchInput);
+        searchResults = rootView.findViewById(R.id.searchResults);
+        searchClose = rootView.findViewById(R.id.searchClose);
         splashOverlay = rootView.findViewById(R.id.splashOverlay);
         splashMark = rootView.findViewById(R.id.splashMark);
         splashBolt = rootView.findViewById(R.id.splashBolt);
@@ -159,6 +213,7 @@ public final class ActivityMainBinding {
         scrollTools = rootView.findViewById(R.id.scrollTools);
         scroll = rootView.findViewById(R.id.scroll);
         scrollSettings = rootView.findViewById(R.id.scrollSettings);
+        scrollAbout = rootView.findViewById(R.id.scrollAbout);
 
         statusCard = rootView.findViewById(R.id.statusCard);
         statusDot = rootView.findViewById(R.id.statusDot);
@@ -167,10 +222,15 @@ public final class ActivityMainBinding {
         verifiedChip = rootView.findViewById(R.id.verifiedChip);
         telemetryPct = rootView.findViewById(R.id.telemetryPct);
         telemetrySu = rootView.findViewById(R.id.telemetrySu);
+        heroBarPatch = rootView.findViewById(R.id.heroBarPatch);
+        heroBarSu = rootView.findViewById(R.id.heroBarSu);
+        heroCapPatch = rootView.findViewById(R.id.heroCapPatch);
+        heroCapSu = rootView.findViewById(R.id.heroCapSu);
         progress = rootView.findViewById(R.id.progress);
         lifecycleStep1 = rootView.findViewById(R.id.lifecycleStep1);
         lifecycleStep2 = rootView.findViewById(R.id.lifecycleStep2);
         lifecycleStep3 = rootView.findViewById(R.id.lifecycleStep3);
+        stripSub = rootView.findViewById(R.id.stripSub);
         btnRun = rootView.findViewById(R.id.btnRun);
         btnOpenManager = rootView.findViewById(R.id.btnOpenManager);
         setupCard = rootView.findViewById(R.id.setupCard);
@@ -180,6 +240,36 @@ public final class ActivityMainBinding {
         chipAndroid = rootView.findViewById(R.id.chipAndroid);
         chipKernel = rootView.findViewById(R.id.chipKernel);
         chipAbi = rootView.findViewById(R.id.chipAbi);
+        togModules = rootView.findViewById(R.id.togModules);
+        togAutorun = rootView.findViewById(R.id.togAutorun);
+        togDark = rootView.findViewById(R.id.togDark);
+        togAutoReboot = rootView.findViewById(R.id.togAutoReboot);
+        cardRootManager = rootView.findViewById(R.id.cardRootManager);
+        cardLiveLogs = rootView.findViewById(R.id.cardLiveLogs);
+        cardAppearance = rootView.findViewById(R.id.cardAppearance);
+        cardRecovery = rootView.findViewById(R.id.cardRecovery);
+
+        btnAboutBack = rootView.findViewById(R.id.btnAboutBack);
+        aboutModel = rootView.findViewById(R.id.aboutModel);
+        aboutModelSub = rootView.findViewById(R.id.aboutModelSub);
+        aboutChipAndroid = rootView.findViewById(R.id.aboutChipAndroid);
+        aboutChipManager = rootView.findViewById(R.id.aboutChipManager);
+        aboutChipDev = rootView.findViewById(R.id.aboutChipDev);
+        hwCpuValue = rootView.findViewById(R.id.hwCpuValue);
+        hwCpuSub = rootView.findViewById(R.id.hwCpuSub);
+        hwMemValue = rootView.findViewById(R.id.hwMemValue);
+        hwMemSub = rootView.findViewById(R.id.hwMemSub);
+        hwStorageValue = rootView.findViewById(R.id.hwStorageValue);
+        hwStorageSub = rootView.findViewById(R.id.hwStorageSub);
+        hwStorageBar = rootView.findViewById(R.id.hwStorageBar);
+        hwDisplayValue = rootView.findViewById(R.id.hwDisplayValue);
+        hwDisplaySub = rootView.findViewById(R.id.hwDisplaySub);
+        hwBatteryValue = rootView.findViewById(R.id.hwBatteryValue);
+        hwBatterySub = rootView.findViewById(R.id.hwBatterySub);
+        hwKernelValue = rootView.findViewById(R.id.hwKernelValue);
+        hwKernelSub = rootView.findViewById(R.id.hwKernelSub);
+        rowAboutSite = rootView.findViewById(R.id.rowAboutSite);
+        rowAboutCommunity = rootView.findViewById(R.id.rowAboutCommunity);
 
         optionsCard = rootView.findViewById(R.id.optionsCard);
         modulesSubtitle = rootView.findViewById(R.id.modulesSubtitle);

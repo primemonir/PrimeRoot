@@ -18,7 +18,7 @@ import android.view.View;
  */
 public class TwoStepProgressView extends View {
 
-    private static final int BAR_H_DP = 4;
+    private static final int BAR_H_DP = 6;
     private static final int GAP_DP = 12;
     /** Colours the callers still pass for the right label: white means
      *  "normal", this red means "failure". The view resolves both through the

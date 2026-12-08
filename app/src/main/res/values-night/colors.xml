@@ -8,17 +8,17 @@
     <color name="prime_gold_deep">#D4AF37</color>
     <color name="prime_gold_soft">#332A12</color>
 
-    <!-- Surfaces (Obsidian Pro) -->
-    <color name="prime_paper">#080A0F</color>
-    <color name="prime_surface">#10141D</color>
-    <color name="prime_surface2">#171C28</color>
-    <color name="prime_surface3">#1E2433</color>
+    <!-- Surfaces (Obsidian Pro) — v2.2.0: deep charcoal-slate canvas #101318 -->
+    <color name="prime_paper">#101318</color>
+    <color name="prime_surface">#1A1E26</color>
+    <color name="prime_surface2">#22272F</color>
+    <color name="prime_surface3">#2A303C</color>
     <color name="prime_hairline">#14FFFFFF</color>
 
     <!-- Text -->
-    <color name="prime_text_primary">#F1F5F9</color>
-    <color name="prime_text_secondary">#94A3B8</color>
-    <color name="prime_text_muted">#64748B</color>
+    <color name="prime_text_primary">#F2F4F8</color>
+    <color name="prime_text_secondary">#9AA6B8</color>
+    <color name="prime_text_muted">#8A94A6</color>
 
     <!-- Semantic telemetry (accent-independent) -->
     <color name="prime_success">#10B981</color>
@@ -29,22 +29,28 @@
     <!-- Pro accent swatches (fills — same in both themes) -->
     <color name="prime_accent_gold">#D4AF37</color>
     <color name="prime_accent_emerald">#10B981</color>
-    <color name="prime_accent_cobalt">#3B82F6</color>
+    <color name="prime_accent_cobalt">#6E9BFF</color>
     <color name="prime_accent_crimson">#EF4444</color>
     <!-- Accent as text on dark surfaces (bright = the accent itself) -->
     <color name="prime_accent_text_gold">#D4AF37</color>
     <color name="prime_accent_text_emerald">#10B981</color>
-    <color name="prime_accent_text_cobalt">#3B82F6</color>
+    <color name="prime_accent_text_cobalt">#6E9BFF</color>
     <color name="prime_accent_text_crimson">#EF4444</color>
     <!-- Text/icon on solid accent fills -->
     <color name="prime_on_accent_dark">#0B1120</color>
     <color name="prime_on_accent_light">#FFFFFF</color>
 
     <!-- Console (dark terminal in both themes) -->
-    <color name="prime_console_bg">#06080C</color>
+    <color name="prime_console_bg">#0A0D13</color>
     <color name="prime_console_text">#D8E2E8</color>
     <color name="prime_console_muted">#7E8FA3</color>
 
-    <color name="prime_progress_track">#26344A</color>
-    <color name="prime_status_bar">#080A0F</color>
+    <!-- v2.2.0 replica accent: the blue of the reference screens -->
+    <color name="prime_blue">#6E9BFF</color>
+    <color name="prime_blue_soft">#8FB3FF</color>
+    <color name="prime_search_bg">#050608</color>
+    <color name="prime_toggle_icon_light">#E2E8F0</color>
+
+    <color name="prime_progress_track">#2E3A4D</color>
+    <color name="prime_status_bar">#101318</color>
 </resources>

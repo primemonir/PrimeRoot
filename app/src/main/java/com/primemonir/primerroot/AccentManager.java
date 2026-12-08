@@ -45,8 +45,11 @@ public final class AccentManager {
     }
 
     public static String getAccentKey(Context ctx) {
-        String key = prefs(ctx).getString(KEY_ACCENT, ACCENT_GOLD);
-        return isValid(key) ? key : ACCENT_GOLD;
+        // v2.2.0: fresh installs start on Cobalt (#6E9BFF, the replica
+        // blue). A stored choice is honoured — this only changes the
+        // default for users who never picked one.
+        String key = prefs(ctx).getString(KEY_ACCENT, ACCENT_COBALT);
+        return isValid(key) ? key : ACCENT_COBALT;
     }
 
     public static void setAccentKey(Context ctx, String key) {
