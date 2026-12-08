@@ -1,5 +1,58 @@
 # Changelog
 
+## 2.1.0
+
+PrimeRoot 2.1.0 — the blank-screen fix, the new logo, a premium About, and a
+full Device Info A–Z sheet. `versionCode` 3, `versionName` 2.1.0, package
+`com.primemonir.primerroot`. The exploit chain, kernel module, SELinux handling,
+ksud staging, Autorun / Auto reboot / Modules logic, the recovery (D2) writer
+and every backend behaviour are byte-identical to 2.0.0; only the interface
+changed. No backend, service, system, manifest, permission or signing change.
+
+### What changed
+
+- **P0 — blank screen fixed.** On 2.0.0 Prime's phone showed only the top bar:
+  no Home page, no hero card, no floating nav — the whole screen below the top
+  bar was bare window background (proven by pixel analysis of his screenshot:
+  zero non-background pixels below y≈320). Root cause, structural: the four
+  pages existed only as bare `<include>` tags with no layout params of their
+  own, and `showPage()` no-op'd for a page that already reported VISIBLE, so
+  a stalled first paint had no repair path and failed silently. Fixed three
+  ways: every `<include>` now carries explicit layout params + visibility;
+  `showPage()` unconditionally asserts the selected page (VISIBLE, opaque,
+  unshifted, stale animations cancelled) and re-asserts the nav pill; and a
+  `verifyFirstPaint()` watchdog runs after launch and on every resume —
+  if the page, the nav or the splash is ever wrong, the shell is forced
+  visible again and the failure is written to logcat. The splash overlay
+  also has a hard 1500ms fallback that forces it GONE even if its animator
+  chain ever stalls. Full trace in `docs/PRIMEROOT_V2_1_NOTES.md`.
+- **New logo.** Prime's golden-P + Android robot logo replaces the old Root-P
+  vector everywhere: launcher adaptive icon (new raster foreground on the
+  obsidian background, redrawn monochrome P + bolt silhouette), in-app header
+  mark, splash (112dp) and the About badge. The old `prime_mark.xml` and
+  `ic_launcher_foreground.xml` are deleted; the background stays solid
+  obsidian `#080A0F` (a colour, not art).
+- **Premium About, no licence in-app.** The Executive About is rewritten:
+  logo badge in a gold-ring frame, developer showcase for Prime Monir
+  (Moniruzzaman Monir — Founder & Developer, Bangladesh Prime Company of
+  Industry), new intro copy, correct row icons (globe / chat / terminal /
+  info) and right-pointing chevrons. No licence text is shown anywhere in
+  the app any more — the licence lives only in the repo README.
+- **Device Info A–Z.** The top-bar device icon (and the Tools row) now open a
+  scrolling sheet with everything the public Android APIs can say: brand,
+  manufacturer, model, device, product, hardware, board, bootloader,
+  fingerprint, build ID, Android version + codename + security patch, kernel,
+  all supported ABIs, A/B slot, uptime, CPU model + cores, RAM total/free,
+  internal + shared storage total/free, battery level/status/health/
+  temperature/voltage/technology, display size/density/refresh rate, and the
+  full sensor list. Safe public APIs only, no new permissions; an unreadable
+  value shows "—".
+- **Polish.** Header mark 32dp, hero + setup + About cards lift 2dp off the
+  canvas, device telemetry chips ellipsize on one line instead of wrapping,
+  primary CTA with a touch of tracking. Same tokens, same accents, no AI
+  slop; every polished view keeps its theme colours, non-zero size and real
+  attachment — the watchdog proves it on every launch.
+
 ## 2.0.0
 
 PrimeRoot 2.0.0 APEX — the flagship UI/UX redesign. `versionCode` 2, `versionName` 2.0.0,
