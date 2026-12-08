@@ -32,6 +32,14 @@ public final class ThemeManager {
     public static final String THEME_LIGHT = "light";
     public static final String THEME_DARK = "dark";
 
+    /** v2.2.1: one-time migration flag. Phones that already stored
+     *  "system" (Prime's included — his system theme is light, which is
+     *  why v2.2.0 booted white) are moved to "dark" exactly once on the
+     *  first v2.2.1 launch. A later EXPLICIT System choice in Theme
+     *  Studio is respected: the flag is already set, so the migration
+     *  never runs again. */
+    public static final String KEY_DARK_MIGRATED = "migrated_to_dark_default_v221";
+
     public static final String WALLPAPER_NONE = "none";
     public static final String WALLPAPER_GRID = "grid";
     public static final String WALLPAPER_RINGS = "rings";
@@ -53,7 +61,29 @@ public final class ThemeManager {
     }
 
     public static String getThemeMode(Context ctx) {
-        return prefs(ctx).getString(KEY_THEME, THEME_SYSTEM);
+        // v2.2.1: Dark is the default. v2.2.0 defaulted to SYSTEM and
+        // Prime's phone runs a light system theme, so the app booted
+        // white (light prime_paper) even though the dark #101318 canvas
+        // existed in values-night — it was just never selected.
+        return prefs(ctx).getString(KEY_THEME, THEME_DARK);
+    }
+
+    /** v2.2.1 one-time migration: a stored "system" becomes "dark".
+     *  Runs before the theme resolves (see {@link #wrap}), so the very
+     *  first v2.2.1 launch already paints dark. Idempotent: the flag is
+     *  set on the first pass whatever the stored value was, so an
+     *  explicit later choice is never overwritten. Safe to call from
+     *  attachBaseContext — apply() updates the in-memory prefs
+     *  synchronously, so the getThemeMode() right after it sees "dark". */
+    public static void migrateStoredSystemToDark(Context ctx) {
+        SharedPreferences sp = prefs(ctx);
+        if (sp.getBoolean(KEY_DARK_MIGRATED, false)) return;
+        SharedPreferences.Editor ed = sp.edit();
+        if (THEME_SYSTEM.equals(sp.getString(KEY_THEME, THEME_DARK))) {
+            ed.putString(KEY_THEME, THEME_DARK);
+        }
+        ed.putBoolean(KEY_DARK_MIGRATED, true);
+        ed.apply();
     }
 
     public static void setThemeMode(Context ctx, String mode) {
@@ -97,8 +127,11 @@ public final class ThemeManager {
     }
 
     /** Returns a context whose resources resolve to the chosen theme. Call
-     *  from attachBaseContext, before any view is inflated. */
+     *  from attachBaseContext, before any view is inflated. Runs the
+     *  v2.2.1 stored-"system" → "dark" migration first, so a phone that
+     *  already stored "system" paints dark on its first v2.2.1 launch. */
     public static Context wrap(Context base) {
+        migrateStoredSystemToDark(base);
         String mode = getThemeMode(base);
         if (THEME_SYSTEM.equals(mode)) return base;
         int night = THEME_DARK.equals(mode)

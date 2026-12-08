@@ -1,5 +1,94 @@
 # Changelog
 
+## 2.2.1
+
+PrimeRoot 2.2.1 — CRITICAL FIX for the v2.2.0 blank screen Prime
+reported from his phone on 2026-12-08 (screenshots 65162/65163/65164):
+the dashboard never mounted, the app booted white, and
+"PrimeRoot — loading…" bled over the search modal.
+`versionCode` 6, `versionName` 2.2.1, package
+`com.primemonir.primerroot`. Backend / exploit / kernel module /
+manifest / permissions / signing untouched — UI shell + theme only.
+Full forensics: `BLANKSCREEN_V22_DIAGNOSIS.md`,
+`docs/PRIMEROOT_V2_2_1_NOTES.md`.
+
+### ⚠️ Install note — uninstall first
+CI builds this APK with a fresh throwaway keystore on every run (no
+`KEYSTORE` secret is set on the repo yet), so **v2.2.1 cannot install as
+an update over any older PrimeRoot** — Android rejects it with
+`INSTALL_FAILED_UPDATE_INCOMPATIBLE`. **Uninstall any older PrimeRoot
+first, then install v2.2.1.**
+
+### Exact root cause (what was wrong in v2.2.0)
+- **Stuck "PrimeRoot — loading…" + bleed over the modal (PROVEN).**
+  `MainActivity.setupFallbackView()` added a plain TextView
+  (`R.string.fallback_loading`) via `binding.root.addView(tv, lp)` —
+  the LAST child of the root FrameLayout, i.e. the TOPMOST z-order,
+  above the search overlay. A 2s check showed it when
+  `scrollHome.getHeight() == 0 && currentPage == PAGE_HOME`.
+  `hideFallbackView()` was called ONLY from `verifyFirstPaint()`,
+  which runs via `root.post()` once at launch — BEFORE the 2s check.
+  So once shown at 2s, nothing ever hid it while foregrounded: it
+  drew over everything opened afterwards, including the search modal
+  (screenshot 65163, text overlapping "Recovery &amp; Expert").
+- **Light-mode boot (PROVEN).** `ThemeManager.getThemeMode()` defaulted
+  to `THEME_SYSTEM`; Prime's phone system theme is light, so white
+  `prime_paper` resolved. The dark `#101318` canvas existed in
+  `values-night` and was never selected.
+- **Old top bar (PROVEN).** `activity_main.xml` still had `versionChip`
+  ("Version 2.2.0") + `btnTheme` (moon) + `btnDeviceInfo` (phone),
+  wired in `onCreate`. The replica header was never applied.
+- **Dashboard never mounts / Home height 0 (LEADING HYPOTHESIS).**
+  The fallback firing proves `getHeight() == 0` at 2s. The ONLY view
+  that never rendered in v2.0/v2.1.0/v2.2.0 is the weight-sized one —
+  `pageHost` (`0dp` + `layout_weight="1"`) → `scrollHome`. Every
+  fixed/wrap_content view rendered. v2.2.0's "blank-proof" rebuild
+  never actually removed the weight chain. The framework-level
+  mechanism on this HiOS/Android 16 build is unproven from static
+  reading — the weight chain is the best fit for all the evidence.
+
+### What changed
+- **Fallback / loading gate DELETED completely** — `fallbackView`,
+  `setupFallbackView()`, `hideFallbackView()`, the 2s check and
+  `R.string.fallback_loading` are gone. The dashboard paints on
+  frame 1 with safe defaults (status "Not rooted", Patch 0%, SU
+  "Checking…", manager "KernelSU-Next") and hydrates asynchronously,
+  one probe at a time, each in try/catch — a failed probe shows a
+  compact inline "—" inside its own card and can never block or
+  crash the UI. Nothing may ever draw a "loading…" label over the
+  UI again.
+- **Weight-free shell.** The shell is now a `RelativeLayout`:
+  `topBar` `alignParentTop`, every page `layout_below="@id/topBar"` +
+  `alignParentBottom` — ZERO `layout_weight` on the launch path. The
+  `pageHost` weight-1 `LinearLayout` is deleted. (The only weights
+  left in the file are horizontal ones inside fixed-height rows and
+  spacers inside fixed-176dp bento cards — none of them can zero a
+  height.)
+- **Z-order fixed.** Layer 0: dark canvas (root background =
+  `prime_paper`, `#101318` in Dark). Layer 1: pages. Layer 2:
+  floating jet-black `#050608` search pill — HIDDEN while the search
+  modal is open. Layer 3 (topmost): search modal / sheets with an
+  `rgba(0,0,0,0.6)` scrim and 16dp elevation. Zero background text
+  can bleed through. In Dark the modal card is `#1A1E26` surface /
+  `#F2F4F8` text via the night resources.
+- **Dark by default + one-time migration.** Fresh installs default to
+  Dark. Phones that already stored `"system"` (Prime's included)
+  migrate stored `"system"` → `"dark"` exactly once on the first
+  v2.2.1 launch (flag `migrated_to_dark_default_v221`); a later
+  EXPLICIT System choice in Theme Studio is respected.
+- **Clean header (per 65047.jpg).** ONLY the 30dp PrimeRoot icon +
+  bold "PrimeRoot" title. `versionChip` / `btnTheme` / `btnDeviceInfo`
+  and their wiring are removed (`updateThemeIcon()` goes with them;
+  the hero Dark toggle keeps working via `toggleTheme()`).
+  Version stays reachable in About (`aboutVersion` — which now also
+  carries the "Update available" notice; tapping it opens the
+  releases page), theme via the hero toggle, device info via the
+  hero chevron / About page.
+- **Diagnostics kept + extended.** `logGeometry()` on launch/resume
+  now logs the theme mode, effective-dark, `shellWeight=none`, pill
+  geometry and overlay visibility — so the next field report comes
+  with numbers (`adb logcat -s primerroot`).
+
 ## 2.2.0
 
 PrimeRoot 2.2.0 — the pixel-exact replica rebuild: the whole UI is rebuilt

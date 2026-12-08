@@ -1,35 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PrimeRoot v2.2.0 — pixel-faithful replica shell.
-     BLANK-PROOF (see docs/PRIMEROOT_V2_2_NOTES.md): the Home page is
-     INLINED here as literal children — no <include> for Home, no
-     FrameLayout host. The page host is a plain vertical LinearLayout
-     holding the inlined Home ScrollView directly, so the first paint
-     cannot depend on include fallback, a host, or a showPage assert.
-     Other pages stay as includes (only Home is on the launch path).
-     The floating nav pill is gone: the bottom pill is now the jet-black
-     search pill (replica), and pages are reached from the bento cards,
-     the hero chevron, and search quick-jump. -->
+<!-- PrimeRoot v2.2.1 — CRITICAL FIX for the v2.2.0 blank screen
+     (see docs/PRIMEROOT_V2_2_1_NOTES.md + BLANKSCREEN_V22_DIAGNOSIS.md):
+     - The "PrimeRoot — loading…" fallback TextView is DELETED (it was added
+       as the last child of the root = topmost z-order, and once shown at 2s
+       nothing ever hid it, so it bled over the search modal).
+     - ZERO weight on the launch path: the shell is a RelativeLayout —
+       topBar alignParentTop, each page layout_below topBar +
+       alignParentBottom. The pageHost weight-1 LinearLayout is GONE.
+     - Z-order: Layer 0 dark canvas (root background = prime_paper, #101318
+       in Dark, now the default); Layer 1 pages; Layer 2 search pill
+       (hidden while the modal is open); Layer 3 search modal / sheets
+       with a rgba(0,0,0,0.6) scrim and high elevation.
+     - Header is ONLY the 30dp logo + bold "PrimeRoot" (per 65047.jpg):
+       versionChip / btnTheme / btnDeviceInfo are removed. Version lives
+       in About, theme via the hero Dark toggle, device info via the
+       hero chevron / About page.
+     The Home page stays INLINED here as literal children — no <include>
+     for Home. Other pages stay as includes (only Home is on the launch
+     path). The floating nav pill is gone: the bottom pill is the
+     jet-black search pill (replica), and pages are reached from the
+     bento cards, the hero chevron, and search quick-jump. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/prime_paper">
 
     <com.primemonir.primerroot.WallpaperView
         android:id="@+id/wallpaper"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <LinearLayout
+    <!-- v2.2.1: RelativeLayout shell — NO layout_weight anywhere on the
+         launch path. topBar pins to the top; every page sits below it
+         and stretches to the bottom. -->
+    <RelativeLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical">
+        android:layout_height="match_parent">
 
-        <!-- Top Header Row: 30dp logo + "PrimeRoot" 30sp Bold. -->
+        <!-- Top Header Row: 30dp logo + "PrimeRoot" 30sp Bold. Nothing else. -->
         <FrameLayout
             android:id="@+id/topBar"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            android:layout_alignParentTop="true">
 
             <View
                 android:id="@+id/topBarBg"
@@ -61,10 +76,9 @@
                         android:src="@drawable/prime_logo" />
 
                     <LinearLayout
-                        android:layout_width="0dp"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp"
-                        android:layout_weight="1"
                         android:orientation="vertical">
 
                         <TextView
@@ -76,33 +90,7 @@
                             android:textColor="@color/prime_text_primary"
                             android:textFontWeight="700"
                             android:textSize="30sp" />
-
-                        <TextView
-                            android:id="@+id/versionChip"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="1dp"
-                            android:textColor="@color/prime_text_muted"
-                            android:textSize="@dimen/text_caption" />
                     </LinearLayout>
-
-                    <ImageButton
-                        android:id="@+id/btnTheme"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:background="?android:attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="@string/theme_dark"
-                        android:src="@drawable/ic_moon"
-                        android:tint="@color/prime_text_secondary" />
-
-                    <ImageButton
-                        android:id="@+id/btnDeviceInfo"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:background="?android:attr/selectableItemBackgroundBorderless"
-                        android:contentDescription="@string/device_info"
-                        android:src="@drawable/ic_device"
-                        android:tint="@color/prime_text_secondary" />
                 </LinearLayout>
 
                 <View
@@ -114,21 +102,15 @@
             </LinearLayout>
         </FrameLayout>
 
-        <!-- Page host: PLAIN LinearLayout (no FrameLayout, no host view).
-             The Home ScrollView below is literal — the launch page is
-             children of this shell, not an include. -->
-        <LinearLayout
-            android:id="@+id/pageHost"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <!-- ============ SCREEN 1 — MAIN DASHBOARD (inlined) ============ -->
+        <!-- ============ SCREEN 1 — MAIN DASHBOARD (inlined) ============
+             v2.2.1: direct child of the RelativeLayout shell — below the
+             top bar, stretched to the bottom. NO weight, NO host. -->
             <ScrollView
                 android:id="@+id/scrollHome"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:layout_below="@id/topBar"
+                android:layout_alignParentBottom="true"
                 android:fillViewport="true"
                 android:overScrollMode="ifContentScrolls">
 
@@ -1216,32 +1198,41 @@
                 </LinearLayout>
             </ScrollView>
 
-            <!-- Other pages stay as includes (only Home is on the launch path). -->
-            <include
-                layout="@layout/page_tools"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:visibility="gone" />
+        <!-- Other pages stay as includes (only Home is on the launch path).
+             v2.2.1: same RelativeLayout pattern as Home — below the top
+             bar, stretched to the bottom, NO weight. -->
+        <include
+            layout="@layout/page_tools"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_below="@id/topBar"
+            android:layout_alignParentBottom="true"
+            android:visibility="gone" />
 
-            <include
-                layout="@layout/page_logs"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:visibility="gone" />
+        <include
+            layout="@layout/page_logs"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_below="@id/topBar"
+            android:layout_alignParentBottom="true"
+            android:visibility="gone" />
 
-            <include
-                layout="@layout/page_settings"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:visibility="gone" />
+        <include
+            layout="@layout/page_settings"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_below="@id/topBar"
+            android:layout_alignParentBottom="true"
+            android:visibility="gone" />
 
-            <include
-                layout="@layout/page_about"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:visibility="gone" />
-        </LinearLayout>
-    </LinearLayout>
+        <include
+            layout="@layout/page_about"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_below="@id/topBar"
+            android:layout_alignParentBottom="true"
+            android:visibility="gone" />
+    </RelativeLayout>
 
     <!-- Floating Bottom Search Pill (replica): jet-black capsule. -->
     <LinearLayout
@@ -1277,13 +1268,17 @@
             android:textSize="15sp" />
     </LinearLayout>
 
-    <!-- Search / quick-jump overlay (inline, no dialog window). -->
+    <!-- Search / quick-jump overlay (inline, no dialog window).
+         v2.2.1 z-order Layer 3 (topmost): rgba(0,0,0,0.6) scrim + high
+         elevation, so ZERO background text can ever bleed through.
+         The search pill (Layer 2) is hidden while this is open. -->
     <FrameLayout
         android:id="@+id/searchOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#CC101318"
+        android:background="#99000000"
         android:clickable="true"
+        android:elevation="16dp"
         android:visibility="gone">
 
         <LinearLayout
@@ -1294,7 +1289,7 @@
             android:layout_marginEnd="16dp"
             android:background="@drawable/bg_hardware_card"
             android:clickable="true"
-            android:elevation="8dp"
+            android:elevation="16dp"
             android:orientation="vertical"
             android:padding="16dp">
 

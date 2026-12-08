@@ -245,7 +245,7 @@
     <string name="about_credits_body">PrimeRoot is built on the DirtyFrag root method by mitschud and contributors. Interface typefaces: Plus Jakarta Sans, JetBrains Mono, Noto Sans Bengali.</string>
 
     <!-- v2.2.0 — Replica rebuild (pixel-faithful reference screens) -->
-    <string name="hero_sub_default">PrimeRoot v2.2.0 · KernelSU-Next</string>
+    <string name="hero_sub_default">PrimeRoot v2.2.1 · KernelSU-Next</string>
     <string name="hero_patch_label">Patch ›</string>
     <string name="hero_su_label">SU Status ›</string>
     <string name="hero_cap_patch_idle">Patch not applied</string>
@@ -293,7 +293,6 @@
     <string name="about_dev_sub2">Founder &amp; Developer, Bangladesh Prime Company of Industry</string>
     <string name="about_community">Official Community</string>
     <string name="about_community_name">AINCRAD MODS WhatsApp Group</string>
-    <string name="fallback_loading">PrimeRoot — loading…</string>
 
     <!-- Common -->
     <string name="ok">OK</string>

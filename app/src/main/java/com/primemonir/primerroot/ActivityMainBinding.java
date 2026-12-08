@@ -18,11 +18,14 @@ import android.widget.TextView;
  * (no viewbinding, no androidx). Every findViewById in one place, so a
  * renamed id fails here instead of somewhere in the middle of a run.
  *
- * <p>v2.2.0 replica: the Home page is INLINED in activity_main.xml (no
- * &lt;include&gt;, no FrameLayout host) and the floating nav pill is gone —
- * the bottom pill is now the jet-black search pill. Pages are reached
- * from the bento cards, the hero chevron, and search quick-jump. The
- * About &amp; Hardware page is a fifth page (scrollAbout).
+ * <p>v2.2.1 CRITICAL FIX: the header is ONLY the 30dp logo + bold
+ * "PrimeRoot" (versionChip / btnTheme / btnDeviceInfo are gone — version
+ * lives in About, theme via the hero Dark toggle, device info via the
+ * hero chevron / About page), and the pageHost weight-1 LinearLayout is
+ * GONE — the shell is a RelativeLayout (topBar alignParentTop, each
+ * page layout_below topBar + alignParentBottom), so there is ZERO
+ * layout_weight on the launch path. The "PrimeRoot — loading…" fallback
+ * is deleted entirely.
  *
  * <p>Kept (GONE) inside the inlined Home so every backend call site
  * keeps working: the TwoStepProgressView (progress), the lifecycle
@@ -33,16 +36,13 @@ public final class ActivityMainBinding {
     public final FrameLayout root;
     public final WallpaperView wallpaper;
 
-    // Shell: top bar, page host, search pill + overlay, splash.
+    // Shell: top bar, search pill + overlay, splash. (v2.2.1: no
+    // versionChip / btnTheme / btnDeviceInfo in the header, no pageHost.)
     public final FrameLayout topBar;
     public final View topBarBg;
     public final View topBarHairline;
     public final ImageView mark;
     public final TextView wordmark;
-    public final TextView versionChip;
-    public final ImageButton btnTheme;
-    public final ImageButton btnDeviceInfo;
-    public final LinearLayout pageHost;
     public final LinearLayout searchPill;
     public final FrameLayout searchOverlay;
     public final EditText searchInput;
@@ -196,10 +196,6 @@ public final class ActivityMainBinding {
         topBarHairline = rootView.findViewById(R.id.topBarHairline);
         mark = rootView.findViewById(R.id.mark);
         wordmark = rootView.findViewById(R.id.wordmark);
-        versionChip = rootView.findViewById(R.id.versionChip);
-        btnTheme = rootView.findViewById(R.id.btnTheme);
-        btnDeviceInfo = rootView.findViewById(R.id.btnDeviceInfo);
-        pageHost = rootView.findViewById(R.id.pageHost);
         searchPill = rootView.findViewById(R.id.searchPill);
         searchOverlay = rootView.findViewById(R.id.searchOverlay);
         searchInput = rootView.findViewById(R.id.searchInput);

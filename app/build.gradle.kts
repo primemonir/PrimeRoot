@@ -26,12 +26,12 @@ android {
         targetSdk = 36
         // 2.2.0 / 5, the pixel-exact replica rebuild + blank-proof shell.
         // The Build workflow scrapes release notes by matching the tag
-        // against the CHANGELOG heading, so this version and `## 2.2.0`
+        // against the CHANGELOG heading, so this version and `## 2.2.1`
         // have to agree. The version pill, the log header ExploitRunner
         // writes and everything else read these two lines through
         // BuildConfig, so this is the only place the identity lives.
-        versionCode = 5
-        versionName = "2.2.0"
+        versionCode = 6
+        versionName = "2.2.1"
 
         ndk {
             abiFilters += listOf("arm64-v8a")

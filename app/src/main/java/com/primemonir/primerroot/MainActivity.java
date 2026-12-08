@@ -104,10 +104,14 @@ public class MainActivity extends Activity implements IReporter {
     private static final long ROOT_WATCH_MS = 2000L;
     private boolean moduleRefresh;
 
-    /** v2.2.0 blank-proof last resort: a plain framework TextView added
-     *  as the last child of the root, shown only if Home is still height
-     *  0 two seconds after launch. Null until setupFallbackView runs. */
-    private TextView fallbackView;
+    // v2.2.1: the "PrimeRoot — loading…" fallback is DELETED, not moved.
+    // It was added as the LAST child of the root (topmost z-order), shown
+    // by a 2s check when Home was height 0, and hideFallbackView() only
+    // ever ran from verifyFirstPaint() BEFORE that check — so once shown
+    // it stayed forever and bled over the search modal (screenshot
+    // 65163). The dashboard now paints on frame 1 with safe defaults
+    // (XML: "Not rooted", Patch 0%, SU "Checking…", manager
+    // "KernelSU-Next") and hydrates asynchronously, probe by probe.
 
     /** Device-protected storage context: bootstrap.c reads its prefs from
      *  /data/user_de/0/com.primemonir.primerroot/, so every pref the exploit
@@ -488,26 +492,19 @@ public class MainActivity extends Activity implements IReporter {
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         Log.i(TAG, "version " + BuildConfig.VERSION_NAME);
-        // v2.2.0 blank-proof: the last-resort fallback view is installed
-        // before anything else can paint (see setupFallbackView).
-        setupFallbackView();
+        // v2.2.1: NO loading gate. The dashboard paints on frame 1 with
+        // the safe defaults already in the XML (status "Not rooted",
+        // Patch 0%, SU "Checking…", manager "KernelSU-Next"); the async
+        // probes below (root watch, recovery, update check, hardware)
+        // hydrate it probe by probe, each guarded so a failed probe can
+        // never block or crash the UI. There is no fallback view any more
+        // — nothing may ever draw a "loading…" label over the UI again.
 
-        // Header: version chip, theme toggle, device info. The settings gear
-        // is gone — Settings lives on the bento cards now.
-        binding.versionChip.setText(
-                getString(R.string.version_format, BuildConfig.VERSION_NAME));
-        binding.versionChip.setOnClickListener(v -> {
-            if (updateAvailable) openUrl("https://github.com/primemonir/PrimeRoot/releases");
-        });
-        binding.btnTheme.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-            toggleTheme();
-        });
-        binding.btnDeviceInfo.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-            showDeviceInfoSheet();
-        });
-        updateThemeIcon();
+        // Header (v2.2.1, per 65047.jpg): ONLY the 30dp logo + bold
+        // "PrimeRoot". No version chip, no theme button, no device-info
+        // button in the top bar. Version lives in About (setupAboutRows),
+        // theme via the hero Dark toggle, device info via the hero
+        // chevron / About page.
         binding.footer.setText(getString(R.string.version_format, BuildConfig.VERSION_NAME)
                 + " — Temporary root by Prime Monir.\nBuilt on DirtyFrag. "
                 + "Root lasts until reboot.");
@@ -550,9 +547,9 @@ public class MainActivity extends Activity implements IReporter {
         // v2.1.0 P0: verify the first paint actually landed (see
         // verifyFirstPaint) — never again assume it did.
         verifyFirstPaint();
-        // v2.2.0 blank-proof: one unconditional second-chance pass that
-        // forces a NEW measure/layout + decor invalidate (see
-        // secondChanceFirstPaint).
+        // v2.2.0 blank-proof, kept in v2.2.1: one unconditional
+        // second-chance pass that forces a NEW measure/layout + decor
+        // invalidate (see secondChanceFirstPaint).
         secondChanceFirstPaint();
 
         // Update check: when GitHub has a newer release, the version chip
@@ -845,7 +842,6 @@ public class MainActivity extends Activity implements IReporter {
         applyAccent();
         refreshThemeStudio();
         refreshWallpaperUI();
-        updateThemeIcon();
         updateQuickToggles();
         expertMode = createDeviceProtectedStorageContext()
                 .getSharedPreferences("primerroot", MODE_PRIVATE)
@@ -1020,7 +1016,11 @@ public class MainActivity extends Activity implements IReporter {
      *
      * <p>v2.2.0: the measured geometry is ALWAYS logged (not only on
      *  failure), so the next field report comes with numbers instead of
-     *  a bare screenshot. */
+     *  a bare screenshot.
+     *
+     * <p>v2.2.1: the fallback is gone — there is no "loading…" view left
+     *  to hide, so a healthy paint just returns. A bad paint is still
+     *  forced visible and logged. */
     private void verifyFirstPaint() {
         binding.root.post(() -> {
             logGeometry("verify");
@@ -1033,7 +1033,6 @@ public class MainActivity extends Activity implements IReporter {
             boolean searchBad = binding.searchPill.getVisibility() != View.VISIBLE
                     || binding.searchPill.getHeight() == 0;
             if (!splashStuck && !pageBad && !searchBad) {
-                hideFallbackView();
                 return;
             }
             Log.w(TAG, "first-paint watchdog: splashStuck=" + splashStuck
@@ -1065,52 +1064,28 @@ public class MainActivity extends Activity implements IReporter {
         });
     }
 
-    /** v2.2.0 blank-proof, last resort: a plain framework TextView (no
-     *  custom view, no drawable, no font, no elevation) added as the last
-     *  child of the root. It appears only if Home is still height 0 two
-     *  seconds after launch. If even it never appears, the failure is
-     *  window-level, not view-level — and that fact alone is worth more
-     *  than another blind fix. */
-    private void setupFallbackView() {
-        TextView tv = new TextView(this);
-        tv.setText(R.string.fallback_loading);
-        tv.setTextColor(getColor(R.color.prime_text_primary));
-        tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
-        tv.setGravity(android.view.Gravity.CENTER);
-        tv.setVisibility(View.GONE);
-        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
-                android.view.Gravity.CENTER);
-        binding.root.addView(tv, lp);
-        fallbackView = tv;
-        mMain.postDelayed(() -> {
-            if (binding.scrollHome.getHeight() == 0 && currentPage == PAGE_HOME) {
-                Log.w(TAG, "fallback view: Home still height 0 at 2s — showing plain fallback");
-                tv.setVisibility(View.VISIBLE);
-                logGeometry("fallback-shown");
-            }
-        }, 2000);
-    }
 
-    private void hideFallbackView() {
-        if (fallbackView != null) fallbackView.setVisibility(View.GONE);
-    }
-
-    /** v2.2.0 diagnostics: the launch geometry, in logcat, every launch —
+    /** v2.2.1 diagnostics: the launch geometry, in logcat, every launch —
      *  page/scroll/search-pill width/height/alpha plus the Home child's
-     *  height, so H-MEASURE vs H-DRAW is answerable from the next report. */
+     *  height, the theme mode, and the shell's weight state, so H-MEASURE
+     *  vs H-DRAW is answerable from the next report. The shell is
+     *  weight-free since v2.2.1 (RelativeLayout, no pageHost) — the log
+     *  line says so explicitly, so a future regression that reintroduces
+     *  a weight chain is visible in the very first logcat. */
     private void logGeometry(String why) {
         ScrollView home = binding.scrollHome;
         int childH = home.getChildCount() > 0 ? home.getChildAt(0).getHeight() : -1;
         Log.i(TAG, "geometry [" + why + "] version=" + BuildConfig.VERSION_NAME
-                + " pageHost=" + binding.pageHost.getWidth() + "x" + binding.pageHost.getHeight()
+                + " theme=" + ThemeManager.getThemeMode(this)
+                + " darkEffective=" + isDarkEffective()
+                + " shellWeight=none (v2.2.1 RelativeLayout, no pageHost)"
                 + " home=" + home.getWidth() + "x" + home.getHeight()
                 + " vis=" + home.getVisibility() + " alpha=" + home.getAlpha()
                 + " childH=" + childH
                 + " search=" + binding.searchPill.getWidth() + "x" + binding.searchPill.getHeight()
                 + " vis=" + binding.searchPill.getVisibility()
-                + " alpha=" + binding.searchPill.getAlpha());
+                + " alpha=" + binding.searchPill.getAlpha()
+                + " searchOverlayVis=" + binding.searchOverlay.getVisibility());
     }
 
     /** The top bar gains its surface + hairline once the current page has
@@ -1132,16 +1107,9 @@ public class MainActivity extends Activity implements IReporter {
         binding.topBarHairline.animate().alpha(target).setDuration(160).start();
     }
 
-    /** Theme toggle icon: sun when the effective theme is dark (tap to go
-     *  light), moon when light (tap to go dark). */
-    private void updateThemeIcon() {
-        boolean dark = isDarkEffective();
-        binding.btnTheme.setImageResource(dark ? R.drawable.ic_sun : R.drawable.ic_moon);
-        binding.btnTheme.setContentDescription(getString(
-                dark ? R.string.theme_light : R.string.theme_dark));
-    }
-
-    /** Effective dark, honouring the Light/Dark/System choice. */
+    /** Effective dark, honouring the Light/Dark/System choice. (Used by
+     *  the hero Dark toggle visual; the old top-bar theme button that
+     *  also used it is gone in v2.2.1.) */
     private boolean isDarkEffective() {
         return ThemeManager.THEME_DARK.equals(ThemeManager.getThemeMode(this))
                 || (ThemeManager.THEME_SYSTEM.equals(ThemeManager.getThemeMode(this))
@@ -1284,7 +1252,12 @@ public class MainActivity extends Activity implements IReporter {
         });
     }
 
+    /** v2.2.1 z-order: the search pill (Layer 2) is HIDDEN while the
+     *  modal is open — the modal (Layer 3, 0.6 scrim, elevation 16dp)
+     *  is the only thing on screen, so no background text or pill can
+     *  ever show through it. Restored in hideSearch(). */
     private void showSearch() {
+        binding.searchPill.setVisibility(View.GONE);
         binding.searchOverlay.setVisibility(View.VISIBLE);
         binding.searchInput.setText("");
         renderSearchResults("");
@@ -1300,6 +1273,10 @@ public class MainActivity extends Activity implements IReporter {
 
     private void hideSearch() {
         binding.searchOverlay.setVisibility(View.GONE);
+        // v2.2.1: the pill was hidden by showSearch() — bring it back.
+        // (showPage() also re-asserts it, but hideSearch must not rely
+        // on a page switch to restore the pill.)
+        binding.searchPill.setVisibility(View.VISIBLE);
         android.view.inputmethod.InputMethodManager imm =
                 (android.view.inputmethod.InputMethodManager)
                         getSystemService(Context.INPUT_METHOD_SERVICE);
@@ -1430,7 +1407,12 @@ public class MainActivity extends Activity implements IReporter {
      *  used + bar, display size + refresh + resolution, battery level /
      *  status, kernel + ABI. A value that cannot be read shows "—",
      *  never an invented number. */
+    /** v2.2.1: a failed probe NEVER blocks or crashes the UI — the whole
+     *  hydration is guarded, and on failure the hardware card shows "—"
+     *  inline instead of blanking anything. Each reader already returns
+     *  "—" on its own failure; this is the outer guard for the rest. */
     private void fillAboutHardware() {
+        try {
         binding.aboutModel.setText(dash(android.os.Build.MODEL));
         binding.aboutModelSub.setText(
                 dash(android.os.Build.DEVICE) + " · " + dash(android.os.Build.BOARD));
@@ -1468,6 +1450,15 @@ public class MainActivity extends Activity implements IReporter {
         binding.hwKernelValue.setText(kernel.isEmpty() ? "—" : kernel);
         binding.hwKernelSub.setText(android.os.Build.SUPPORTED_ABIS.length > 0
                 ? android.os.Build.SUPPORTED_ABIS[0] : "—");
+        } catch (Exception e) {
+            Log.w(TAG, "fillAboutHardware failed: " + e);
+            binding.hwCpuValue.setText("—");
+            binding.hwMemValue.setText("—");
+            binding.hwStorageValue.setText("—");
+            binding.hwDisplayValue.setText("—");
+            binding.hwBatteryValue.setText("—");
+            binding.hwKernelValue.setText("—");
+        }
     }
 
     private static long storageBytes(boolean internal, boolean total) {
@@ -1498,13 +1489,22 @@ public class MainActivity extends Activity implements IReporter {
         }
     }
 
-    /** Home page device telemetry chips: Android, kernel, ABI. */
+    /** Home page device telemetry chips: Android, kernel, ABI.
+     *  v2.2.1: guarded like fillAboutHardware — a failed probe shows
+     *  "—" inline, never blocks or crashes the UI. */
     private void updateDeviceChips() {
+        try {
         binding.chipAndroid.setText("Android " + android.os.Build.VERSION.RELEASE);
         String kernel = readKernelVersion();
         binding.chipKernel.setText(kernel.isEmpty() ? "Kernel —" : kernel);
         binding.chipAbi.setText(android.os.Build.SUPPORTED_ABIS.length > 0
                 ? android.os.Build.SUPPORTED_ABIS[0] : "—");
+        } catch (Exception e) {
+            Log.w(TAG, "updateDeviceChips failed: " + e);
+            binding.chipAndroid.setText("Android —");
+            binding.chipKernel.setText("Kernel —");
+            binding.chipAbi.setText("—");
+        }
     }
 
     private static String readKernelVersion() {
@@ -1946,6 +1946,12 @@ public class MainActivity extends Activity implements IReporter {
 
     private void setupAboutRows() {
         binding.aboutVersion.setText(getString(R.string.version_format, BuildConfig.VERSION_NAME));
+        // v2.2.1: the About version row is the update notice now (the
+        // header chip is gone) — tap it to open the releases page when
+        // an update is available.
+        binding.aboutVersion.setOnClickListener(v -> {
+            if (updateAvailable) openUrl("https://github.com/primemonir/PrimeRoot/releases");
+        });
         binding.aboutAbi.setText(android.os.Build.SUPPORTED_ABIS.length > 0
                 ? android.os.Build.SUPPORTED_ABIS[0] : "—");
         binding.rowAboutWebsite.setOnClickListener(v -> openUrl("https://prime-web.netlify.app/"));
@@ -2693,12 +2699,14 @@ public class MainActivity extends Activity implements IReporter {
         });
     }
 
-    /** The update chip: accent text, and tapping it opens the releases page. */
+    /** The update notice: accent text on the About version row (the
+     *  header version chip is gone in v2.2.1), and tapping that row
+     *  opens the releases page. */
     private void showUpdateAvailable() {
         if (updateAvailable) return;
         updateAvailable = true;
-        binding.versionChip.setText(R.string.update);
-        binding.versionChip.setTextColor(AccentManager.accentTextColor(this));
+        binding.aboutVersion.setText(R.string.update);
+        binding.aboutVersion.setTextColor(AccentManager.accentTextColor(this));
     }
 
     /** GitHub release check: the version chip turns gold when the latest
