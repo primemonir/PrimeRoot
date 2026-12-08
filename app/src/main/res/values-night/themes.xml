@@ -1,1 +1,29 @@
-<resources />
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PrimeRoot dark theme. -->
+<resources>
+    <style name="Theme.PrimeRoot" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/prime_paper</item>
+        <item name="android:statusBarColor">@color/prime_status_bar</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:navigationBarColor">@color/prime_paper</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:colorBackground">@color/prime_paper</item>
+        <item name="android:textColorPrimary">@color/prime_text_primary</item>
+        <item name="android:textColorSecondary">@color/prime_text_secondary</item>
+        <item name="android:fontFamily">@font/manrope</item>
+        <item name="android:colorPrimary">@color/prime_gold</item>
+        <item name="android:colorPrimaryDark">@color/prime_ink</item>
+        <item name="android:colorAccent">@color/prime_gold</item>
+        <item name="android:colorControlActivated">@color/prime_gold</item>
+        <item name="android:colorControlHighlight">#33C9A227</item>
+        <item name="android:windowSplashScreenBackground">@color/prime_paper</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+    </style>
+
+    <style name="Theme.PrimeRoot.Dialog" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@color/prime_surface</item>
+        <item name="android:textColorPrimary">@color/prime_text_primary</item>
+        <item name="android:fontFamily">@font/manrope</item>
+        <item name="android:colorAccent">@color/prime_gold</item>
+    </style>
+</resources>

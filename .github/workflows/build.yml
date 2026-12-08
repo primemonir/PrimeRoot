@@ -66,36 +66,43 @@ jobs:
       - name: Upload dfroot.ko
         uses: actions/upload-artifact@v7
         with:
-          name: df-lkm-${{ matrix.kmi }}
+          name: primerroot-lkm-${{ matrix.kmi }}
           path: out/dfroot-${{ matrix.kmi }}.ko
 
-  build-dfroot:
+  build-primerroot:
     needs: build-lkms
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
-      - name: Validate signing config
-        if: github.event_name != 'pull_request'
-        run: |
-          if [ "${{ secrets.KEYSTORE }}" = "" ]; then
-            echo "::error::Signing secrets not configured. KEYSTORE secret is required for release builds."
-            exit 1
-          fi
-
-      - name: Create keystore
-        if: github.event_name != 'pull_request'
+      - name: Signing keystore
         run: |
           # app/build.gradle.kts signs with app/keystore.jks (gitignored; the README
           # documents how to generate it), so the KEYSTORE secret has to be decoded
           # into app/, not into the repo root the upstream workflow used.
-          echo ${{ secrets.KEYSTORE }} | base64 --decode > app/keystore.jks
+          # With the secret set, a release carries the stable key and installs over
+          # released builds as an update. Without it, a throwaway keystore is
+          # generated so the build still succeeds — but that APK will NOT update
+          # over a released one. The keystore is needed on every event, not just
+          # releases: the debug build type uses the same signing config.
+          if [ "${{ secrets.KEYSTORE }}" != "" ] && [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo ${{ secrets.KEYSTORE }} | base64 --decode > app/keystore.jks
+            echo "Using KEYSTORE secret."
+          else
+            if [ "${{ github.event_name }}" != "pull_request" ]; then
+              echo "::warning::No KEYSTORE secret set — signing with a throwaway keystore. Add the secret for stable release signatures."
+            fi
+            keytool -genkeypair -v -keystore app/keystore.jks -alias primerroot \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass primerroot -keypass primerroot \
+              -dname "CN=PrimeRoot, OU=PrimeRoot, O=PrimeRoot, L=Dhaka, S=Dhaka, C=BD"
+          fi
           ls -l app/keystore.jks
 
-      - name: Download DF LKMs
+      - name: Download PrimeRoot LKMs
         uses: actions/download-artifact@v7
         with:
-          pattern: df-lkm-*
+          pattern: primerroot-lkm-*
           merge-multiple: true
           path: app/src/main/jni/ko/
 
@@ -106,7 +113,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      - name: Build DFRoot APK
+      - name: Build PrimeRoot APK
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             ./gradlew :app:assembleDebug
@@ -117,23 +124,23 @@ jobs:
       - name: Stage release asset
         if: startsWith(github.ref, 'refs/tags/')
         run: |
-          # app/build.gradle.kts always writes app/build/outputs/apk/release/dirtyfrag.apk,
-          # so the versioned asset name comes from the tag (v1.11 -> DirtyFrag-v1.11.apk).
-          cp app/build/outputs/apk/release/dirtyfrag.apk "DirtyFrag-${GITHUB_REF_NAME}.apk"
-          ls -l DirtyFrag-*.apk
+          # app/build.gradle.kts always writes app/build/outputs/apk/release/primerroot.apk,
+          # so the versioned asset name comes from the tag (v1.0.0 -> PrimeRoot-v1.0.0.apk).
+          cp app/build/outputs/apk/release/primerroot.apk "PrimeRoot-${GITHUB_REF_NAME}.apk"
+          ls -l PrimeRoot-*.apk
 
-      - name: Upload DFRoot APK
+      - name: Upload PrimeRoot APK
         uses: actions/upload-artifact@v7
         with:
-          name: DFRoot
+          name: PrimeRoot
           path: |
-            app/build/outputs/apk/release/dirtyfrag.apk
-            app/build/outputs/apk/debug/dirtyfrag.apk
+            app/build/outputs/apk/release/primerroot.apk
+            app/build/outputs/apk/debug/primerroot.apk
 
       - name: Build release notes from CHANGELOG
         if: startsWith(github.ref, 'refs/tags/')
         run: |
-          # Take just the section for this tag: v1.11 -> the "## 1.11" block.
+          # Take just the section for this tag: v1.0.0 -> the "## 1.0.0" block.
           VER="${GITHUB_REF_NAME#v}"
           awk -v ver="$VER" '/^## /{p = ($0 == "## " ver); next} p' CHANGELOG.md > RELEASE_NOTES.md
           wc -l RELEASE_NOTES.md
@@ -142,5 +149,5 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v1
         with:
-          files: DirtyFrag-*.apk
+          files: PrimeRoot-*.apk
           body_path: RELEASE_NOTES.md

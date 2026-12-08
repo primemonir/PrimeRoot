@@ -1,22 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">DirtyFrag</string>
+    <string name="app_name" translatable="false">PrimeRoot</string>
 
-    <!-- Toolbar and menu -->
-    <string name="menu">Menu</string>
-    <string name="update">Update</string>
-    <string name="update_available_description">Update available, open the release page</string>
-    <string name="open_github">Open GitHub Page</string>
-    <string name="reset_ui_layout">Reset UI Layout</string>
-    <string name="expert_mode">Expert Mode</string>
-    <string name="hide_card">Hide card</string>
+    <!-- Header / status -->
+    <string name="status_not_rooted">Not rooted</string>
+    <string name="status_rooted">Rooted</string>
+    <string name="status_running">Running…</string>
+    <string name="status_checking">Checking…</string>
+    <string name="status_sub_not_rooted">Your phone is not rooted yet. Pick a root manager below, then run the exploit.</string>
+    <string name="status_sub_rooted">Temporary root is active. It lasts until you reboot.</string>
+    <string name="status_sub_running">The exploit is running. Do not close the app.</string>
+    <string name="status_verified">Verified</string>
+    <string name="status_not_verified">Not verified</string>
+    <string name="version_format">Version %1$s</string>
 
-    <!-- Manager and settings cards -->
-    <string name="su_manager">SU Manager</string>
-    <string name="su_manager_required">Not selected - required</string>
+    <!-- Sections -->
+    <string name="section_setup">Setup</string>
+    <string name="section_options">Options</string>
+    <string name="section_log">Log</string>
+    <string name="log_empty">Nothing here yet. Run the exploit and the log will appear here.</string>
+    <string name="log_share">Share log</string>
+
+    <!-- Manager and options -->
+    <string name="su_manager">Root manager</string>
+    <string name="su_manager_required">Not selected — required</string>
     <string name="su_manager_selected">"%1$s  (%2$s)"</string>
     <string name="su_manager_not_found">No app with libksud.so found</string>
     <string name="select">Select</string>
+    <string name="manager_picker_title">Choose a root manager</string>
     <string name="autorun">Autorun</string>
     <string name="autorun_expert">Autorun (Expert)</string>
     <string name="autorun_description">Runs the exploit after boot</string>
@@ -24,18 +35,22 @@
     <string name="auto_reboot_expert">Auto reboot (Expert)</string>
     <string name="auto_reboot_description">Soft reboots after root</string>
     <string name="ksu_modules">KernelSU Modules</string>
-    <string name="modules_enabled">Enabled - Active at next reroot</string>
-    <string name="modules_disabled">Disabled - No Modules on reroot</string>
+    <string name="modules_enabled">Enabled — active at next reroot</string>
+    <string name="modules_disabled">Disabled — no modules on reroot</string>
     <string name="advanced_log">Show advanced log</string>
-    <string name="advanced_log_description">Shows full scrollable log</string>
+    <string name="advanced_log_description">Shows the full scrollable log</string>
+    <string name="expert_mode">Expert mode</string>
+    <string name="expert_mode_description">Unlocks Autorun and Auto reboot. Only change these if you know what they do.</string>
+    <string name="expert_locked">Turn on Expert mode in Settings to change this.</string>
 
     <!-- Run controls and progress -->
     <string name="run_exploit">Run exploit</string>
-    <string name="run_confirm">Are you sure</string>
+    <string name="run_confirm">Run the exploit now?</string>
+    <string name="run_confirm_body">This runs the temporary-root exploit. Root lasts until you reboot. Make sure a root manager is selected first.</string>
     <string name="running">Running</string>
     <string name="rooted">Rooted</string>
     <string name="manager">Manager</string>
-    <string name="open_su_manager">Open SU manager</string>
+    <string name="open_su_manager">Open root manager</string>
     <string name="open">Open</string>
     <string name="save_log">Save log to Downloads</string>
     <string name="progress_waiting">Waiting</string>
@@ -46,7 +61,49 @@
     <string name="progress_reboot">Reboot</string>
     <string name="progress_percent">%1$d%%</string>
 
-    <!-- Samsung download-mode submenu -->
+    <!-- Menu / update -->
+    <string name="menu">Menu</string>
+    <string name="update">Update</string>
+    <string name="update_available_description">Update available — open the release page</string>
+    <string name="open_github">Open GitHub page</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_system">System</string>
+    <string name="settings_wallpaper">Wallpaper</string>
+    <string name="settings_wallpaper_description">A subtle pattern behind the main screen.</string>
+    <string name="wallpaper_none">Plain</string>
+    <string name="wallpaper_grid">Grid</string>
+    <string name="wallpaper_rings">Rings</string>
+    <string name="wallpaper_dots">Dots</string>
+    <string name="settings_root">Root options</string>
+    <string name="settings_about">About</string>
+    <string name="about_developer">Developer</string>
+    <string name="about_developer_name">Prime Monir</string>
+    <string name="about_developer_sub">Moniruzzaman Monir</string>
+    <string name="about_website">Website</string>
+    <string name="about_whatsapp">WhatsApp group</string>
+    <string name="about_whatsapp_name">AINCRAD MODE</string>
+    <string name="about_telegram">Telegram</string>
+    <string name="about_youtube">YouTube</string>
+    <string name="about_source">Source code</string>
+    <string name="about_version">Version</string>
+    <string name="about_license">Licence</string>
+    <string name="about_license_name">GPL-2.0</string>
+    <string name="about_credit">Built on DirtyFrag (DFRoot) by mitschud and contributors. Temporary root via CVE-2026-43284. PrimeRoot is a rebrand — the exploit itself is unchanged.</string>
+    <string name="about_tagline">Temporary root, made simple.</string>
+
+    <!-- Common -->
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+
+    <!-- Samsung download-mode submenu (D2) — behaviour unchanged -->
     <string name="recovery">Recovery</string>
     <string name="recovery_description">Recovery mode: toggle download-mode authorisation</string>
     <string name="recovery_download">DL/Recovery</string>
@@ -58,8 +115,8 @@
     <string name="recovery_at_reroot">%1$s (at reroot)</string>
     <string name="recovery_no_gate">%1$s (no gate)</string>
     <string name="recovery_expert">%1$s (Expert)</string>
-    <string name="recovery_writing">Writing flag ...</string>
-    <string name="recovery_clearing">Clearing flag ...</string>
+    <string name="recovery_writing">Writing flag …</string>
+    <string name="recovery_clearing">Clearing flag …</string>
     <string name="recovery_not_gated">Not gated here</string>
     <string name="recovery_blocked">D2 Blocked</string>
     <string name="recovery_allowed">Allowed</string>
@@ -70,32 +127,4 @@
     <string name="recovery_no">No</string>
     <string name="recovery_on">On</string>
     <string name="recovery_off">Off</string>
-
-    <!-- On-screen log headings and common diagnostic messages -->
-    <string name="log_system">SYSTEM</string>
-    <string name="log_setup">SETUP</string>
-    <string name="log_patching">PATCHING</string>
-    <string name="log_init">INIT</string>
-    <string name="log_cleanup">CLEANUP</string>
-    <string name="log_success">EXPLOIT SUCCESS</string>
-    <string name="log_failure">EXPLOIT FAILED: %1$s</string>
-    <string name="log_app_version">app version: %1$s</string>
-    <string name="log_manufacturer">manufacturer: %1$s</string>
-    <string name="log_model">model: %1$s</string>
-    <string name="log_android_version">android version: %1$s</string>
-    <string name="log_security_patch">security patch: %1$s</string>
-    <string name="log_kernel_version">kernel version: %1$s</string>
-    <string name="log_already_hooked">already hooked, skipping</string>
-    <string name="log_buffer_off">ERROR: Developer Options → \'Log buffer size\' is set to Off.</string>
-    <string name="log_buffer_retry">Change it to any other value and retry.</string>
-    <string name="log_no_manager">no SU manager selected</string>
-    <string name="log_manager_removed">%1$s is no longer installed</string>
-    <string name="log_ksud_not_found">libksud.so not found in %1$s</string>
-    <string name="log_not_vulnerable">patch: DEVICE NOT VULNERABLE</string>
-    <string name="log_exception">exception: %1$s</string>
-    <string name="log_reason_prefs">READING PREFS FAILED</string>
-    <string name="log_reason_modules">DISABLE MODULES FAILED</string>
-    <string name="log_reason_ksud">KSUD NONZERO EXIT</string>
-    <string name="log_reason_check_logs">CHECK LOGCAT &amp; DMESG</string>
-    <string name="log_reason_patch">FAILED TO PATCH FILES</string>
 </resources>

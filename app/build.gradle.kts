@@ -3,11 +3,17 @@ plugins {
 }
 
 android {
-    namespace = "df.root"
-    compileSdk = 37
+    namespace = "com.primemonir.primerroot"
+    // 36, not upstream's 37: the API 37 platform is not published in the
+    // public SDK repository yet (verified 2026-12-08 — platform-37_r01.zip
+    // 404s and repository2-1.xml caps at android-36), so neither a local
+    // build nor the GitHub Actions build can fetch it. 36 is the latest
+    // available platform; nothing in the app calls an API above 31, so this
+    // costs nothing. Bump both lines to 37 when Google publishes the platform.
+    compileSdk = 36
 
     defaultConfig {
-        applicationId = "df.root"
+        applicationId = "com.primemonir.primerroot"
         // 31, not upstream's 32. The 32 came from upstream's initial commit and nothing here needs
         // it: nothing in the app calls an API above 31 (IpSecManager/UdpEncapsulationSocket are 28,
         // the device-protected storage context is 24, the two splash-screen theme attributes are 31,
@@ -17,13 +23,14 @@ android {
         // This widens who can INSTALL, not who can root - the module table still bottoms out at
         // dfroot-android12-5.10.ko. See the 1.18 section of CHANGELOG.md.
         minSdk = 31
-        targetSdk = 37
-        // 1.18 / 35, released as v1.18. The Build workflow scrapes release notes by matching the tag
-        // against the CHANGELOG heading, so this version and `## 1.18` have to agree. The version pill,
-        // the log header ExploitRunner writes and everything else read these two lines through
+        targetSdk = 36
+        // 1.0.0 / 1, the first PrimeRoot release. The Build workflow scrapes release
+        // notes by matching the tag against the CHANGELOG heading, so this version
+        // and `## 1.0.0` have to agree. The version pill, the log header
+        // ExploitRunner writes and everything else read these two lines through
         // BuildConfig, so this is the only place the identity lives.
-        versionCode = 35
-        versionName = "1.18"
+        versionCode = 1
+        versionName = "1.0.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
@@ -33,9 +40,9 @@ android {
     signingConfigs {
         create("keystore") {
             storeFile = file("keystore.jks")
-            storePassword = "dirtyfrag"
-            keyAlias = "dirtyfrag"
-            keyPassword = "dirtyfrag"
+            storePassword = "primerroot"
+            keyAlias = "primerroot"
+            keyPassword = "primerroot"
         }
     }
 
@@ -58,7 +65,7 @@ android {
 androidComponents {
     onVariants { variant ->
         variant.outputs.forEach { output ->
-            output.outputFileName.set("dirtyfrag.apk")
+            output.outputFileName.set("primerroot.apk")
         }
     }
 }
@@ -95,8 +102,8 @@ androidComponents {
 
 dependencies {
     // Deliberately empty. The whole UI is framework widgets plus the custom views in
-    // df.root (CardStackLayout, DraggableCardView, PillButton, OneUiSwitch,
-    // TwoStepProgressView, BottomFadeView). appcompat, material, constraintlayout and
-    // viewbinding used to sit here and pulled 40 androidx/material artifacts into the
-    // APK; the replacements are documented under "1.17" in CHANGELOG.md.
+    // com.primemonir.primerroot (PillButton, TwoStepProgressView, WallpaperView).
+    // appcompat, material, constraintlayout and viewbinding used to sit here and
+    // pulled 40 androidx/material artifacts into the APK; the replacements are
+    // documented under "1.17" in the upstream CHANGELOG.md.
 }

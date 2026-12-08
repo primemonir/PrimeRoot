@@ -1,8 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Spacing on a 4dp grid; corners 12–16dp; nothing is a stadium pill. -->
 <resources>
-    <!-- VIS4: the window the card stack keeps under the "Show advanced log"
-         card. The log panel and its fade are exactly this tall and the stack
-         keeps exactly this much room below the card, so the two can never
-         disagree - MainActivity feeds the same number to setLogGap(). -->
+    <dimen name="space_4">4dp</dimen>
+    <dimen name="space_8">8dp</dimen>
+    <dimen name="space_12">12dp</dimen>
+    <dimen name="space_16">16dp</dimen>
+    <dimen name="space_20">20dp</dimen>
+    <dimen name="space_24">24dp</dimen>
+    <dimen name="space_32">32dp</dimen>
+    <dimen name="radius_card">16dp</dimen>
+    <dimen name="radius_button">12dp</dimen>
+    <dimen name="radius_log">12dp</dimen>
+    <dimen name="text_display">28sp</dimen>
+    <dimen name="text_title">20sp</dimen>
+    <dimen name="text_section">13sp</dimen>
+    <dimen name="text_body">15sp</dimen>
+    <dimen name="text_caption">12.5sp</dimen>
+    <dimen name="text_log">12.5sp</dimen>
+    <dimen name="button_height">52dp</dimen>
+    <dimen name="card_padding">16dp</dimen>
+    <dimen name="mark_size">56dp</dimen>
+    <dimen name="icon_size">24dp</dimen>
     <dimen name="log_window_height">200dp</dimen>
 </resources>

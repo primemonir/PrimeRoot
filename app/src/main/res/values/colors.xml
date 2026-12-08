@@ -1,5 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- PrimeRoot palette — light theme.
+     Deep navy ink + brass gold on warm paper. No purple, no blue
+     gradients, no neon, no cyberpunk. -->
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <color name="prime_ink">#0E1B2E</color>
+    <color name="prime_gold">#C9A227</color>
+    <color name="prime_gold_deep">#8A6D1F</color>
+    <color name="prime_gold_soft">#F2E8C8</color>
+    <color name="prime_paper">#F7F5F0</color>
+    <color name="prime_surface">#FFFFFF</color>
+    <color name="prime_surface2">#EFEDE6</color>
+    <color name="prime_hairline">#E2DED2</color>
+    <color name="prime_text_primary">#0E1B2E</color>
+    <color name="prime_text_secondary">#33415C</color>
+    <color name="prime_text_muted">#6B7A90</color>
+    <color name="prime_success">#2E7D4F</color>
+    <color name="prime_danger">#B3372F</color>
+    <color name="prime_console_bg">#101820</color>
+    <color name="prime_console_text">#D8E2E8</color>
+    <color name="prime_console_muted">#7E8FA3</color>
+    <color name="prime_progress_track">#D8D4C8</color>
+    <color name="prime_status_bar">#F7F5F0</color>
 </resources>

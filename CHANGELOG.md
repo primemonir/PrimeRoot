@@ -1,5 +1,52 @@
 # Changelog
 
+## 1.0.0
+
+PrimeRoot 1.0.0 — the DirtyFrag 1.18 fork, rebranded. `versionCode` 1, `versionName` 1.0.0,
+package `com.primemonir.primerroot`. The exploit chain, kernel module, SELinux handling, ksud
+staging, Autorun / Auto reboot / Modules logic, the recovery (D2) writer and the FAQ behaviour are
+byte-identical to upstream 1.18; only the interface, the themes and the branding changed.
+
+### What changed
+
+- **New brand.** App name PrimeRoot, package `df.root` → `com.primemonir.primerroot`, new gold
+  "P + bolt in double rings" mark (from the Prime-Patch design language: deep navy ink, brass
+  gold, pale cool surfaces) replacing the grenade everywhere — launcher icon, in-app mark,
+  monochrome themed icon. The old grenade source (`tools/icon-source.png`) is gone.
+- **New screen.** One scrolling column — header, status, run, setup, options, log — instead of
+  the One UI-inspired card stack. No draggable cards, no hide badges, no toolbar pills, no KSU
+  morph: pick a manager → run the exploit → rooted status. The overflow menu is gone; its Expert
+  Mode switch lives in Settings, and the GitHub link lives in About.
+- **Premium themes, no AI slop.** Light and dark themes that follow the system, with a Light /
+  Dark / System switch in Settings (no appcompat — the night mode is applied by overriding
+  `uiMode` in `attachBaseContext`). Manrope for the UI, Fraunces for the wordmark and status
+  words, JetBrains Mono for the log. Deep navy `#0E1B2E` + brass gold `#C9A227` on warm paper
+  `#F7F5F0` (light) / ink navy `#0B1524` (dark). No purple, no blue gradients, no neon.
+- **Wallpapers.** Subtle grid / rings / dots patterns drawn behind the main screen
+  (`WallpaperView`), or plain. Theme + wallpaper apply across the whole app.
+- **Settings > About.** Developer Prime Monir (Moniruzzaman Monir), his websites
+  (prime-web.netlify.app, prime-monir.netlify.app), the AINCRAD MODE WhatsApp group, Telegram
+  (@Primemonir), YouTube (@pm-tech01), the source link, and the DirtyFrag / DFRoot credit.
+- **Log.** Dark console panel in both themes, JetBrains Mono, same line filtering and headers.
+  The finished log (and its share button) is always reachable once a run has finished; the
+  advanced-log switch still gates the live view during a run.
+- **Recovery.** The Odin pill is now a Recovery row in Options with the same dot and verdict;
+  tapping it opens the same dialog (four verdict rows + Recovery Writer + Autorun Writer).
+- **Update check.** The version line under the wordmark turns gold and reads "Update" when a
+  newer PrimeRoot release exists; it points at this repo's releases.
+- **Build.** GitHub Actions builds the release APK on every push/tag (`build-primerroot` job);
+  R8 stays on (`minifyEnabled`, `shrinkResources`, proguard keeps for the app package and the
+  `d2` harness). If no `KEYSTORE` secret is set, the workflow generates a throwaway keystore so
+  the build still succeeds — add the secret for a stable release signature.
+- **SDK.** `compileSdk` / `targetSdk` 37 → 36: the API 37 platform is not published in the
+  public SDK repository yet (verified 2026-12-08), so neither a local build nor the Actions
+  build can fetch it. Nothing in the app calls an API above 31. Bump both lines to 37 when
+  Google publishes the platform.
+- **Removed.** Simplified Chinese strings (the `values-b+zh+Hans` translation described the old
+  strings, so it is dropped rather than shipped stale), the One UI custom views
+  (`CardStackLayout`, `DraggableCardView`, `CardLayoutStore`, `OneUiSwitch`, `BottomFadeView`),
+  the Inter font.
+
 ## 1.18
 
 Based on upstream DFRoot 4.6 - 4.7, plus one commit cherry-picked from upstream master (`7a6513a6`,
