@@ -1,5 +1,55 @@
 # Changelog
 
+## 2.0.0
+
+PrimeRoot 2.0.0 APEX — the flagship UI/UX redesign. `versionCode` 2, `versionName` 2.0.0,
+package `com.primemonir.primerroot`. The exploit chain, kernel module, SELinux handling, ksud
+staging, Autorun / Auto reboot / Modules logic, the recovery (D2) writer and the FAQ behaviour are
+byte-identical to 1.0.0; only the interface changed. No backend, service, system, manifest,
+permission or signing change.
+
+### What changed
+
+- **Four pages, one shell.** The single-scroll column is gone. A sticky scroll-aware Top App
+  Bar (status-bar padded, theme toggle, Device & Kernel Info sheet) sits over a 4-page host —
+  Home (Command Center), Tools (Kernel & Root Lab), Logs (Live Diagnostic Console), Settings
+  (Theme Studio, Wallpaper Engine, Executive About) — switched by a detached floating morphing
+  pill nav (64dp capsule, 16dp above the gesture bar, spring dampingRatio 0.72 / stiffness 380,
+  CLOCK_TICK haptic, 220ms cross-fade + 8dp slide). Back goes to Home first, then out.
+- **Root-P identity.** The launcher icon and in-app mark are the prompt's Root-P geometry
+  (gold 5dp stroke P + bolt + 3 root-node circles, no rings/disc), on a solid obsidian
+  background; the monochrome themed icon is the same paths in black. Crash-proof splash:
+  dark `#080A0F` window background (no white cold-start flash) + 650ms Root-P reveal.
+- **Design tokens.** Obsidian Pro dark (`#080A0F` / `#10141D` / `#171C28` / `#1E2433`) and
+  Ceramic Studio light (`#F3F5F9` / `#FFFFFF` / `#EAEEF5`); 4 pro accents (Gold `#D4AF37`,
+  Emerald `#10B981`, Cobalt `#3B82F6`, Crimson `#EF4444`) resolved at runtime with WCAG AA
+  on-accent text; Plus Jakarta Sans (variable, bundled) for the UI with Noto Sans Bengali
+  fallback, JetBrains Mono for telemetry/log; radii 20/12/28/32dp; >=108dp bottom padding.
+- **Home Command Center.** Hero Root State Reactor Card with breathing status dot, 3-Step
+  Lifecycle Strip (Patch → Reboot → SU Active), dual-channel telemetry (progress % | SU state,
+  JetBrains Mono), and a 1–2 line diagnosis with the next action. The 54dp primary CTA stays
+  "Run exploit" with its two-tap confirm (there is no reboot action in the app to rename it
+  to); the manager + device telemetry chips sit in the setup strip below it.
+- **Tools Kernel & Root Lab.** Grouped cards — Core Setup (KernelSU Modules + live-state
+  pill), Expert Automation (Autorun / Auto reboot, locked behind an Expert badge + Unlock
+  button until Expert Mode is on in Settings), System Utilities (Recovery row, SU /
+  Environment Self-Check dialog, Device Info sheet).
+- **Logs Live Diagnostic Console.** The log is always on now (the advanced-log toggle is
+  gone); filter chips (ALL / INFO / OK / WARN / ERR), search, pause/resume, auto-scroll,
+  copy-all to clipboard, export to Downloads. The keyboard hides the pill nav.
+- **Settings Theme Studio + Wallpaper Engine.** Live Mini-Preview card, Light / Dark /
+  System segmented control, 4 accent swatches with a selection ring (live, no recreation).
+  Wallpaper engine: 5 ambient canvases (none / dots / grid / rings / wave — static draws,
+  no animation loop) plus a custom photo picker (ACTION_OPEN_DOCUMENT, downsampled to
+  ≤1440px, saved to filesDir/custom_wallpaper.jpg, blur + contrast scrim sliders, Reset).
+  Executive About: version + ABI, Developer Card (Prime Monir), Website / WhatsApp / Changelog
+  / Credits rows. Expert Mode lives here now, not in a separate activity.
+- **Motion & access.** Cubic-bezier `0.2,0,0,1`; enter 220ms / exit 160ms; every animation
+  respects reduced motion (springs jump to target, pulse becomes static, splash is instant).
+  TalkBack labels on the nav tabs and icon buttons; 360dp + 1.3x font scale layout holds.
+- **Docs.** `docs/PRIMEROOT_V2_AUDIT.md` (Phase 0 forensics) and
+  `docs/PRIMEROOT_V2_DESIGN_NOTES.md` (senior-architect decisions) ship in the repo.
+
 ## 1.0.0
 
 PrimeRoot 1.0.0 — the DirtyFrag 1.18 fork, rebranded. `versionCode` 1, `versionName` 1.0.0,

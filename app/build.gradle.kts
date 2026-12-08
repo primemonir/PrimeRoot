@@ -24,13 +24,13 @@ android {
         // dfroot-android12-5.10.ko. See the 1.18 section of CHANGELOG.md.
         minSdk = 31
         targetSdk = 36
-        // 1.0.0 / 1, the first PrimeRoot release. The Build workflow scrapes release
+        // 2.0.0 / 2, the APEX redesign. The Build workflow scrapes release
         // notes by matching the tag against the CHANGELOG heading, so this version
-        // and `## 1.0.0` have to agree. The version pill, the log header
+        // and `## 2.0.0` have to agree. The version pill, the log header
         // ExploitRunner writes and everything else read these two lines through
         // BuildConfig, so this is the only place the identity lives.
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "2.0.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
