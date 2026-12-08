@@ -69,13 +69,15 @@ public class PillButton extends TextView {
                 (int) (STROKE_DP * density + 0.5f));
         strokeColor = a.getColor(R.styleable.PillButton_strokeColor, DEFAULT_STROKE);
         radius = a.getDimension(R.styleable.PillButton_cornerRadius, RADIUS_DP * density);
+        int solidColor = a.getColor(R.styleable.PillButton_solidColor, -1);
         a.recycle();
 
         fill = new GradientDrawable();
         fill.setShape(GradientDrawable.RECTANGLE);
         fill.setCornerRadius(radius);
         fill.setColor(pendingTint != null
-                ? pendingTint.getColorForState(getDrawableState(), DEFAULT_FILL) : DEFAULT_FILL);
+                ? pendingTint.getColorForState(getDrawableState(), DEFAULT_FILL)
+                : (solidColor != -1 ? solidColor : DEFAULT_FILL));
         fill.setStroke(strokeWidth, strokeColor);
         super.setBackground(fill);
 

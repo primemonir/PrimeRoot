@@ -6,5 +6,9 @@
         <attr name="cornerRadius" format="dimension" />
         <attr name="strokeWidth" format="dimension" />
         <attr name="strokeColor" format="color" />
+        <!-- Optional explicit fill. Unset = the platform grey default (or the
+             backgroundTint, which still wins when present). v2.0 secondary
+             (ghost) buttons set this to transparent. -->
+        <attr name="solidColor" format="color" />
     </declare-styleable>
 </resources>

@@ -142,10 +142,10 @@ public class TwoStepProgressView extends View {
         float gap = GAP_DP * d;
         float half = (w - gap) / 2f;
 
-        // Bars. Red while failed, otherwise gold easing to the track colour
-        // once Verified settles.
+        // Bars. Red while failed, otherwise the resolved accent easing to
+        // the track colour once Verified settles.
         int track = resColor(R.color.prime_progress_track);
-        int fill = resColor(R.color.prime_gold);
+        int fill = AccentManager.accentColor(getContext());
         trackPaint.setColor(track);
         fillPaint.setColor(failed ? resColor(R.color.prime_danger)
                 : mixColor(fill, track, greyMix));

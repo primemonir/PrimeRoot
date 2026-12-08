@@ -20,6 +20,13 @@ public final class ThemeManager {
     public static final String PREFS_UI = "primerroot_ui";
     public static final String KEY_THEME = "theme_mode";
     public static final String KEY_WALLPAPER = "wallpaper_mode";
+    /** Custom photo wallpaper (filesDir/custom_wallpaper.jpg), set by the
+     *  Settings photo picker. Empty = no custom photo. */
+    public static final String KEY_CUSTOM_WALLPAPER = "custom_wallpaper";
+    /** Blur intensity 0..100 for the custom photo (RenderEffect, API 31+). */
+    public static final String KEY_WALLPAPER_BLUR = "wallpaper_blur";
+    /** Contrast scrim 20..85 (%) darkening the wallpaper under the cards. */
+    public static final String KEY_WALLPAPER_SCRIM = "wallpaper_scrim";
 
     public static final String THEME_SYSTEM = "system";
     public static final String THEME_LIGHT = "light";
@@ -29,6 +36,14 @@ public final class ThemeManager {
     public static final String WALLPAPER_GRID = "grid";
     public static final String WALLPAPER_RINGS = "rings";
     public static final String WALLPAPER_DOTS = "dots";
+    public static final String WALLPAPER_WAVE = "wave";
+    public static final String WALLPAPER_CUSTOM = "custom";
+
+    /** All ambient canvas modes, in the order the Settings picker shows them. */
+    public static final String[] WALLPAPER_MODES = {
+            WALLPAPER_NONE, WALLPAPER_DOTS, WALLPAPER_GRID,
+            WALLPAPER_RINGS, WALLPAPER_WAVE, WALLPAPER_CUSTOM
+    };
 
     private ThemeManager() {
     }
@@ -51,6 +66,34 @@ public final class ThemeManager {
 
     public static void setWallpaperMode(Context ctx, String mode) {
         prefs(ctx).edit().putString(KEY_WALLPAPER, mode).apply();
+    }
+
+    /** True when a custom photo has been picked and its file still exists. */
+    public static boolean hasCustomWallpaper(Context ctx) {
+        if (!prefs(ctx).getBoolean(KEY_CUSTOM_WALLPAPER, false)) return false;
+        return new java.io.File(ctx.getFilesDir(), "custom_wallpaper.jpg").exists();
+    }
+
+    public static void setCustomWallpaper(Context ctx, boolean on) {
+        prefs(ctx).edit().putBoolean(KEY_CUSTOM_WALLPAPER, on).apply();
+    }
+
+    public static int getWallpaperBlur(Context ctx) {
+        return prefs(ctx).getInt(KEY_WALLPAPER_BLUR, 0);
+    }
+
+    public static void setWallpaperBlur(Context ctx, int blur0to100) {
+        prefs(ctx).edit().putInt(KEY_WALLPAPER_BLUR,
+                Math.max(0, Math.min(100, blur0to100))).apply();
+    }
+
+    public static int getWallpaperScrim(Context ctx) {
+        return prefs(ctx).getInt(KEY_WALLPAPER_SCRIM, 45);
+    }
+
+    public static void setWallpaperScrim(Context ctx, int scrim20to85) {
+        prefs(ctx).edit().putInt(KEY_WALLPAPER_SCRIM,
+                Math.max(20, Math.min(85, scrim20to85))).apply();
     }
 
     /** Returns a context whose resources resolve to the chosen theme. Call

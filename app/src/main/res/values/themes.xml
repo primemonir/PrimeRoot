@@ -1,31 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PrimeRoot light theme. Manrope everywhere; Fraunces for the display
-     wordmark; JetBrains Mono for the log. -->
+<!-- PrimeRoot v2.0 APEX light theme (Ceramic Studio). Plus Jakarta Sans
+     everywhere; JetBrains Mono for the log. Edge-to-edge: transparent
+     status/navigation bars, content draws under the system bars and pads
+     itself from the insets. -->
 <resources>
     <style name="Theme.PrimeRoot" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/prime_paper</item>
-        <item name="android:statusBarColor">@color/prime_status_bar</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:navigationBarColor">@color/prime_paper</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:enforceNavigationBarContrast">false</item>
         <item name="android:colorBackground">@color/prime_paper</item>
         <item name="android:textColorPrimary">@color/prime_text_primary</item>
         <item name="android:textColorSecondary">@color/prime_text_secondary</item>
-        <item name="android:fontFamily">@font/manrope</item>
+        <item name="android:fontFamily">@font/plus_jakarta_sans</item>
         <item name="android:colorPrimary">@color/prime_gold_deep</item>
         <item name="android:colorPrimaryDark">@color/prime_ink</item>
         <item name="android:colorAccent">@color/prime_gold_deep</item>
         <item name="android:colorControlActivated">@color/prime_gold_deep</item>
-        <item name="android:colorControlHighlight">#1A8A6D1F</item>
-        <!-- System splash screen (API 31+). No icon shown, paper background. -->
-        <item name="android:windowSplashScreenBackground">@color/prime_paper</item>
+        <item name="android:colorControlHighlight">#1A8A6D00</item>
+        <!-- System splash screen (API 31+). Dark obsidian in BOTH themes:
+             no white cold-start flash. No icon shown. -->
+        <item name="android:windowSplashScreenBackground">#080A0F</item>
         <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
     </style>
 
     <style name="Theme.PrimeRoot.Dialog" parent="android:Theme.Material.Light.Dialog.Alert">
         <item name="android:windowBackground">@color/prime_surface</item>
         <item name="android:textColorPrimary">@color/prime_text_primary</item>
-        <item name="android:fontFamily">@font/manrope</item>
+        <item name="android:fontFamily">@font/plus_jakarta_sans</item>
         <item name="android:colorAccent">@color/prime_gold_deep</item>
     </style>
 </resources>

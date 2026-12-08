@@ -97,6 +97,111 @@
     <string name="about_credit">Built on DirtyFrag (DFRoot) by mitschud and contributors. Temporary root via CVE-2026-43284. PrimeRoot is a rebrand — the exploit itself is unchanged.</string>
     <string name="about_tagline">Temporary root, made simple.</string>
 
+    <!-- v2.0 APEX — Tools: modules row -->
+    <string name="modules">KernelSU Modules</string>
+    <string name="modules_desc">Load KernelSU modules on the next root</string>
+    <string name="modules_off">Off</string>
+
+    <!-- v2.0 APEX — Logs console -->
+    <string name="log_title">Log</string>
+    <string name="footer">PrimeRoot — Temporary root by Prime Monir.</string>
+
+    <!-- v2.0 APEX — Settings: About developer role -->
+    <string name="dev_role">Developer &amp; Founder</string>
+
+    <!-- v2.0 APEX — floating pill navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_tools">Tools</string>
+    <string name="nav_logs">Logs</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- v2.0 APEX — Home hero -->
+    <string name="status_patch_landed">Patch Landed</string>
+    <string name="status_reboot_pending">Reboot Pending</string>
+    <string name="status_idle">Idle</string>
+    <string name="lifecycle_patch">Patch</string>
+    <string name="lifecycle_reboot">Reboot</string>
+    <string name="lifecycle_su">SU Active</string>
+    <string name="telemetry_progress">Progress</string>
+    <string name="telemetry_su_state">SU state</string>
+    <string name="home_diagnosis_not_rooted">No root manager is active. Pick a manager, then run the exploit.</string>
+    <string name="home_diagnosis_no_manager">Pick a root manager first — the exploit needs one to stage its SU daemon.</string>
+    <string name="home_diagnosis_rooted">Root is live. It disappears on reboot — enjoy it while it lasts.</string>
+    <string name="home_diagnosis_hooked">The patch landed but no root appeared. Reboot and try again.</string>
+    <string name="home_diagnosis_failed">The exploit failed. Reboot and try again.</string>
+    <string name="home_diagnosis_running">The exploit is running. Do not close the app.</string>
+    <string name="device_android">Android</string>
+    <string name="device_kernel">Kernel</string>
+    <string name="device_abi">ABI</string>
+    <string name="device_slot">Slot</string>
+
+    <!-- v2.0 APEX — Tools -->
+    <string name="section_core_setup">Core Setup</string>
+    <string name="section_expert">Expert Automation</string>
+    <string name="section_system">System Utilities</string>
+    <string name="expert_unlock">Unlock Expert</string>
+    <string name="expert_locked_title">Expert Mode is off</string>
+    <string name="expert_locked_body">Autorun and Auto reboot are expert-only. Turn on Expert mode to change them.</string>
+    <string name="self_check">SU / Environment Self-Check</string>
+    <string name="self_check_state">Root state</string>
+    <string name="self_check_description">Verify the SU daemon and environment</string>
+    <string name="device_info">Device Info</string>
+    <string name="device_info_description">Android, kernel, ABI and slot</string>
+    <string name="device_info_title">Device &amp; Kernel Info</string>
+    <string name="device_model">Model</string>
+    <string name="device_android_version">Android version</string>
+    <string name="device_kernel_version">Kernel version</string>
+    <string name="device_abi_label">ABI</string>
+    <string name="device_slot_label">Slot</string>
+    <string name="device_security_patch">Security patch</string>
+    <string name="recovery_row_title">Recovery</string>
+
+    <!-- v2.0 APEX — Logs console -->
+    <string name="log_filter_all">ALL</string>
+    <string name="log_filter_info">INFO</string>
+    <string name="log_filter_ok">OK</string>
+    <string name="log_filter_warn">WARN</string>
+    <string name="log_filter_err">ERR</string>
+    <string name="log_search_hint">Search log…</string>
+    <string name="log_pause">Pause</string>
+    <string name="log_resume">Resume</string>
+    <string name="log_autoscroll">Auto-scroll</string>
+    <string name="log_copy_all">Copy All</string>
+    <string name="log_export">Export .txt</string>
+    <string name="log_copied">Log copied</string>
+    <string name="log_empty_title">No log yet</string>
+    <string name="log_empty_body">Run the exploit and the log will appear here.</string>
+    <string name="log_no_match">No lines match this filter.</string>
+    <string name="log_paused_note">Paused — new lines are still recorded</string>
+
+    <!-- v2.0 APEX — Settings: Theme Studio -->
+    <string name="theme_studio">Theme Studio</string>
+    <string name="theme_preview">Live Preview</string>
+    <string name="theme_preview_title">Rooted</string>
+    <string name="theme_preview_body">Temporary root is active. It lasts until you reboot.</string>
+    <string name="accent_gold">Champagne Gold</string>
+    <string name="accent_emerald">System Emerald</string>
+    <string name="accent_cobalt">Titanium Cobalt</string>
+    <string name="accent_crimson">Crimson Core</string>
+
+    <!-- v2.0 APEX — Settings: Wallpaper engine -->
+    <string name="wallpaper_engine">Background &amp; Wallpaper</string>
+    <string name="wallpaper_wave">Ambient Wave</string>
+    <string name="wallpaper_custom">Custom Photo</string>
+    <string name="wallpaper_pick">Choose a photo</string>
+    <string name="wallpaper_pick_description">Pick from your gallery — saved inside the app, kept across reboots.</string>
+    <string name="wallpaper_blur">Blur Intensity</string>
+    <string name="wallpaper_scrim">Contrast Dim</string>
+    <string name="wallpaper_reset">Reset background</string>
+    <string name="wallpaper_custom_empty">No photo chosen yet</string>
+
+    <!-- v2.0 APEX — Settings: About -->
+    <string name="about_tagline_v2">Temporary root, made simple.</string>
+    <string name="about_changelog">Changelog &amp; What\'s New</string>
+    <string name="about_credits">Open-Source &amp; UI Credits</string>
+    <string name="about_changelog_body">2.0.0 APEX — floating pill navigation, four dedicated pages, Theme Studio with four pro accents, custom wallpaper engine, live log console, and a new Root-P identity. The exploit itself is unchanged.</string>
+    <string name="about_credits_body">Built on DirtyFrag (DFRoot) by mitschud and contributors (GPL-2.0). Temporary root via CVE-2026-43284. UI: Plus Jakarta Sans, JetBrains Mono, Noto Sans Bengali. PrimeRoot is a rebrand — the exploit itself is unchanged.</string>
+
     <!-- Common -->
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
