@@ -1,5 +1,62 @@
 # Changelog
 
+## 2.2.2
+
+PrimeRoot 2.2.2 — CRITICAL FIX, second attempt at the blank dashboard
+Prime reported from his phone (v2.2.1 live test, screenshots 09:05 +
+09:17 on 2026-12-09): dark mode, clean header and the deleted loading
+gate all WORK, but the dashboard (hero card, Patch/SU bars, toggles,
+action strip, bento grid) still contributes ZERO pixels — the middle
+is uniformly `#101318`.
+`versionCode` 7, `versionName` 2.2.2, package
+`com.primemonir.primerroot`. Backend / exploit / kernel module /
+manifest / permissions / signing untouched — UI shell + diagnostics only.
+Full forensics: `BLANKSCREEN_V221_DIAGNOSIS.md`,
+`docs/PRIMEROOT_V2_2_2_NOTES.md`.
+
+### ⚠️ Install note — uninstall first
+CI builds this APK with a fresh throwaway keystore on every run (no
+`KEYSTORE` secret is set on the repo yet), so **v2.2.2 cannot install as
+an update over any older PrimeRoot** — Android rejects it with
+`INSTALL_FAILED_UPDATE_INCOMPATIBLE`. **Uninstall any older PrimeRoot
+first, then install v2.2.2.**
+
+### What v2.2.1 proved (the weight hypothesis is DEAD)
+v2.2.1 removed the weight chain completely (`pageHost` 0dp + weight 1
+deleted, `RelativeLayout` shell, zero weight on the launch path) — and
+the dashboard stayed blank in EXACTLY the same way. Two completely
+different shells, identical symptom. The weight chain was NOT the
+cause. Static reading has ruled out inflation failure, code hiding
+`scrollHome`, opaque overlays, binding mix-ups, and setup-method
+exceptions — the cause is something the shells share (the ScrollView +
+child subtree, the activity/window, or this device's framework), and
+it can no longer be found without numbers from the phone.
+
+### What changed in 2.2.2
+- **FLAT hierarchy (the shell is gone).** The root `FrameLayout` now
+  holds a FIXED-HEIGHT (100dp) top bar and ONE `ScrollView`
+  (`match_parent`, fixed 100dp top margin) with literal children —
+  NO `RelativeLayout`, NO below/align rules, NO weight, NO
+  `fillViewport` dependence on the launch path. The other pages are
+  direct root children with the same fixed top margin.
+- **SELF-DIAGNOSIS — no logcat needed.** A "canary" TextView sits at
+  the top of the ScrollView child (`CANARY-SCROLL v2.2.2`) and as a
+  direct root child mid-screen (`CANARY-ROOT v2.2.2`), so the next
+  screenshot alone discriminates ScrollView vs everything-below-
+  header. And if the Home child height is still 0 after 1s, a
+  diagnostic line is drawn ON the screen
+  (`home=WxH childH=… page=… theme=… card=… kids=…`). Just send a
+  screenshot — nothing else to run.
+- **`logGeometry` extended** to all 5 pages + root shell size +
+  hero `statusCard` size + Home child count.
+- v2.2.1 fixes KEPT: dark default + stored-"system"→"dark"
+  migration, clean header (logo + "PrimeRoot" only), no loading
+  gate, z-order (pill hidden while modal open, scrim + elevation,
+  dark modal).
+- NOT changed (next A/B candidate only if the flat hierarchy still
+  blanks and the on-screen numbers point that way): the ScaleFix
+  300dpi density lock.
+
 ## 2.2.1
 
 PrimeRoot 2.2.1 — CRITICAL FIX for the v2.2.0 blank screen Prime

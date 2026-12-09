@@ -24,14 +24,18 @@ android {
         // dfroot-android12-5.10.ko. See the 1.18 section of CHANGELOG.md.
         minSdk = 31
         targetSdk = 36
-        // 2.2.0 / 5, the pixel-exact replica rebuild + blank-proof shell.
+        // 2.2.2 / 7, the flat-hierarchy rebuild + self-diagnosis.
+        // The v2.2.1 live test DISPROVED the weight-chain hypothesis
+        // (weight-free RelativeLayout shell, identical blank), so this
+        // build drops the shell entirely and puts the numbers on the
+        // screen when the dashboard is still blank.
         // The Build workflow scrapes release notes by matching the tag
-        // against the CHANGELOG heading, so this version and `## 2.2.1`
+        // against the CHANGELOG heading, so this version and `## 2.2.2`
         // have to agree. The version pill, the log header ExploitRunner
         // writes and everything else read these two lines through
         // BuildConfig, so this is the only place the identity lives.
-        versionCode = 6
-        versionName = "2.2.1"
+        versionCode = 7
+        versionName = "2.2.2"
 
         ndk {
             abiFilters += listOf("arm64-v8a")

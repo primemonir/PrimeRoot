@@ -551,6 +551,10 @@ public class MainActivity extends Activity implements IReporter {
         // second-chance pass that forces a NEW measure/layout + decor
         // invalidate (see secondChanceFirstPaint).
         secondChanceFirstPaint();
+        // v2.2.2 self-diagnosis: if the Home child is still 0-height
+        // 1s after launch, the numbers go ON the screen (see
+        // showOnScreenDiagnosticIfBlank) — no logcat needed to read them.
+        showOnScreenDiagnosticIfBlank();
 
         // Update check: when GitHub has a newer release, the version chip
         // turns gold and reads "Update available"; tapping it opens the
@@ -1065,27 +1069,81 @@ public class MainActivity extends Activity implements IReporter {
     }
 
 
-    /** v2.2.1 diagnostics: the launch geometry, in logcat, every launch —
-     *  page/scroll/search-pill width/height/alpha plus the Home child's
-     *  height, the theme mode, and the shell's weight state, so H-MEASURE
-     *  vs H-DRAW is answerable from the next report. The shell is
-     *  weight-free since v2.2.1 (RelativeLayout, no pageHost) — the log
-     *  line says so explicitly, so a future regression that reintroduces
-     *  a weight chain is visible in the very first logcat. */
+    /** v2.2.2 diagnostics: the launch geometry, in logcat, every launch —
+     *  ALL FIVE pages (WxH/vis/alpha), the root shell size, the Home
+     *  child's height + child count, the hero statusCard size, the
+     *  search pill, and the theme mode — so H1 (ScrollView 0-height) vs
+     *  H2 (child 0-height) vs H3 (real size, not drawn) vs H4 (wrong
+     *  page blank) is answerable from the numbers alone. The shell is
+     *  flat since v2.2.2 (root FrameLayout, fixed 100dp header, no
+     *  RelativeLayout, no weight, no pageHost) — the log line says so
+     *  explicitly, so a future regression that reintroduces a weight
+     *  chain or a RelativeLayout shell is visible in the first logcat. */
     private void logGeometry(String why) {
         ScrollView home = binding.scrollHome;
         int childH = home.getChildCount() > 0 ? home.getChildAt(0).getHeight() : -1;
+        ScrollView[] pages = {binding.scrollHome, binding.scrollTools,
+                binding.scroll, binding.scrollSettings, binding.scrollAbout};
+        StringBuilder pg = new StringBuilder();
+        for (int i = 0; i < pages.length; i++) {
+            if (i > 0) pg.append(" ");
+            pg.append("p").append(i).append("=")
+                    .append(pages[i].getWidth()).append("x").append(pages[i].getHeight())
+                    .append("/v").append(pages[i].getVisibility())
+                    .append("/a").append(pages[i].getAlpha());
+        }
         Log.i(TAG, "geometry [" + why + "] version=" + BuildConfig.VERSION_NAME
                 + " theme=" + ThemeManager.getThemeMode(this)
                 + " darkEffective=" + isDarkEffective()
-                + " shellWeight=none (v2.2.1 RelativeLayout, no pageHost)"
+                + " shell=flat (v2.2.2 root FrameLayout, 100dp header, no RelativeLayout/weight/pageHost)"
+                + " root=" + binding.root.getWidth() + "x" + binding.root.getHeight()
                 + " home=" + home.getWidth() + "x" + home.getHeight()
                 + " vis=" + home.getVisibility() + " alpha=" + home.getAlpha()
-                + " childH=" + childH
+                + " childH=" + childH + " kids=" + home.getChildCount()
+                + " card=" + binding.statusCard.getWidth() + "x" + binding.statusCard.getHeight()
+                + " pages[" + pg + "]"
                 + " search=" + binding.searchPill.getWidth() + "x" + binding.searchPill.getHeight()
                 + " vis=" + binding.searchPill.getVisibility()
                 + " alpha=" + binding.searchPill.getAlpha()
                 + " searchOverlayVis=" + binding.searchOverlay.getVisibility());
+    }
+
+    /** v2.2.2 self-diagnosis — the field-readable half of the fix.
+     *  Prime cannot run logcat, so if the Home child is STILL 0-height
+     *  1 second after launch, a small diagnostic TextView is appended
+     *  to the root (topmost z-order, amber on dark, readable in any
+     *  screenshot) showing home/childH/page/theme/card/kids. When the
+     *  dashboard is healthy nothing is shown. Runs once per launch. */
+    private boolean onScreenDiagShown;
+
+    private void showOnScreenDiagnosticIfBlank() {
+        binding.root.postDelayed(() -> {
+            if (onScreenDiagShown) return;
+            ScrollView home = binding.scrollHome;
+            int childH = home.getChildCount() > 0 ? home.getChildAt(0).getHeight() : -1;
+            if (home.getHeight() != 0 && childH > 0) return;
+            onScreenDiagShown = true;
+            logGeometry("diag-blank");
+            android.widget.TextView diag = new android.widget.TextView(this);
+            diag.setText(getString(R.string.diag_title) + "\n"
+                    + getString(R.string.diag_body,
+                    home.getWidth() + "x" + home.getHeight(),
+                    childH, currentPage, ThemeManager.getThemeMode(this),
+                    binding.statusCard.getWidth() + "x" + binding.statusCard.getHeight(),
+                    home.getChildCount()));
+            diag.setTextColor(0xFFFFB020);
+            diag.setTextSize(12);
+            diag.setBackgroundColor(0xCC000000);
+            int pad = (int) (8 * getResources().getDisplayMetrics().density + 0.5f);
+            diag.setPadding(pad, pad, pad, pad);
+            android.widget.FrameLayout.LayoutParams lp =
+                    new android.widget.FrameLayout.LayoutParams(
+                            android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                            android.widget.FrameLayout.LayoutParams.WRAP_CONTENT);
+            lp.gravity = android.view.Gravity.TOP | android.view.Gravity.CENTER_HORIZONTAL;
+            lp.topMargin = (int) (108 * getResources().getDisplayMetrics().density + 0.5f);
+            binding.root.addView(diag, lp);
+        }, 1000);
     }
 
     /** The top bar gains its surface + hairline once the current page has

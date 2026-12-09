@@ -1,23 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PrimeRoot v2.2.1 — CRITICAL FIX for the v2.2.0 blank screen
-     (see docs/PRIMEROOT_V2_2_1_NOTES.md + BLANKSCREEN_V22_DIAGNOSIS.md):
-     - The "PrimeRoot — loading…" fallback TextView is DELETED (it was added
-       as the last child of the root = topmost z-order, and once shown at 2s
-       nothing ever hid it, so it bled over the search modal).
-     - ZERO weight on the launch path: the shell is a RelativeLayout —
-       topBar alignParentTop, each page layout_below topBar +
-       alignParentBottom. The pageHost weight-1 LinearLayout is GONE.
-     - Z-order: Layer 0 dark canvas (root background = prime_paper, #101318
-       in Dark, now the default); Layer 1 pages; Layer 2 search pill
-       (hidden while the modal is open); Layer 3 search modal / sheets
-       with a rgba(0,0,0,0.6) scrim and high elevation.
-     - Header is ONLY the 30dp logo + bold "PrimeRoot" (per 65047.jpg):
-       versionChip / btnTheme / btnDeviceInfo are removed. Version lives
-       in About, theme via the hero Dark toggle, device info via the
-       hero chevron / About page.
+<!-- PrimeRoot v2.2.2 — CRITICAL FIX: the v2.2.1 live test DISPROVED the
+     weight-chain hypothesis (see BLANKSCREEN_V221_DIAGNOSIS.md):
+     the weight-free RelativeLayout shell produced the IDENTICAL blank
+     dashboard, so the cause is NOT the shell — it is something the
+     shells share (ScrollView + child subtree, activity/window, or this
+     device's framework). This build therefore does two things:
+     1. FLAT HIERARCHY: the RelativeLayout shell is GONE. The root
+        FrameLayout holds a FIXED-HEIGHT (100dp) topBar and ONE
+        ScrollView (match_parent, marginTop=100dp) with literal
+        children — NO RelativeLayout, NO below/align rules, NO weight,
+        NO fillViewport dependence. The other pages are direct root
+        children with the same fixed top margin.
+     2. SELF-DIAGNOSIS: a "canary" TextView sits at the top of the
+        ScrollView child AND as a direct root child mid-screen, and if
+        the Home child height is still 0 after 1s a diagnostic TextView
+        is appended to the root showing home/childH/page/theme — so the
+        next screenshot alone reveals the cause, with no logcat needed.
+     v2.2.1 fixes KEPT: dark default + stored-"system"→"dark" migration,
+     clean header (logo + "PrimeRoot" only), no loading gate, z-order
+     (pill hidden while modal open, scrim + elevation, dark modal).
      The Home page stays INLINED here as literal children — no <include>
-     for Home. Other pages stay as includes (only Home is on the launch
-     path). The floating nav pill is gone: the bottom pill is the
+     for Home. The floating nav pill is gone: the bottom pill is the
      jet-black search pill (replica), and pages are reached from the
      bento cards, the hero chevron, and search quick-jump. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -32,19 +35,17 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- v2.2.1: RelativeLayout shell — NO layout_weight anywhere on the
-         launch path. topBar pins to the top; every page sits below it
-         and stretches to the bottom. -->
-    <RelativeLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent">
-
-        <!-- Top Header Row: 30dp logo + "PrimeRoot" 30sp Bold. Nothing else. -->
+    <!-- v2.2.2: FLAT hierarchy — NO RelativeLayout shell. The root
+         FrameLayout holds the top bar (FIXED 100dp: ~65dp content +
+         status-bar inset, with slack) and the pages below it
+         (match_parent + fixed 100dp top margin). Nothing on the launch
+         path uses below/align rules, weight, or fillViewport. -->
+    <!-- Top Header Row: 30dp logo + "PrimeRoot" 30sp Bold. Nothing else. -->
         <FrameLayout
             android:id="@+id/topBar"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_alignParentTop="true">
+            android:layout_height="100dp"
+            android:layout_gravity="top">
 
             <View
                 android:id="@+id/topBarBg"
@@ -103,15 +104,15 @@
         </FrameLayout>
 
         <!-- ============ SCREEN 1 — MAIN DASHBOARD (inlined) ============
-             v2.2.1: direct child of the RelativeLayout shell — below the
-             top bar, stretched to the bottom. NO weight, NO host. -->
+             v2.2.2: direct child of the root FrameLayout — match_parent
+             with a FIXED 100dp top margin (the header height). NO
+             RelativeLayout, NO below/align rules, NO weight, NO
+             fillViewport dependence. -->
             <ScrollView
                 android:id="@+id/scrollHome"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:layout_below="@id/topBar"
-                android:layout_alignParentBottom="true"
-                android:fillViewport="true"
+                android:layout_marginTop="100dp"
                 android:overScrollMode="ifContentScrolls">
 
                 <LinearLayout
@@ -122,6 +123,21 @@
                     android:paddingTop="2dp"
                     android:paddingEnd="16dp"
                     android:paddingBottom="@dimen/page_bottom_padding">
+
+                    <!-- v2.2.2 CANARY: plain TextView at the top of the
+                         ScrollView child. If this line is visible in the
+                         next screenshot, the ScrollView child HAS height
+                         and the blank (if any) is inside the dashboard
+                         content, not the ScrollView. -->
+                    <TextView
+                        android:id="@+id/canaryScroll"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="2dp"
+                        android:paddingBottom="2dp"
+                        android:text="@string/canary_scroll"
+                        android:textColor="@color/prime_text_muted"
+                        android:textSize="11sp" />
 
                     <!-- Hero Status & Quick-Toggle Card (tap -> About device) -->
                     <FrameLayout
@@ -1199,40 +1215,53 @@
             </ScrollView>
 
         <!-- Other pages stay as includes (only Home is on the launch path).
-             v2.2.1: same RelativeLayout pattern as Home — below the top
-             bar, stretched to the bottom, NO weight. -->
+             v2.2.2: direct children of the root FrameLayout, same fixed
+             100dp top margin as Home — NO RelativeLayout, NO weight. -->
         <include
             layout="@layout/page_tools"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_below="@id/topBar"
-            android:layout_alignParentBottom="true"
+            android:layout_marginTop="100dp"
             android:visibility="gone" />
 
         <include
             layout="@layout/page_logs"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_below="@id/topBar"
-            android:layout_alignParentBottom="true"
+            android:layout_marginTop="100dp"
             android:visibility="gone" />
 
         <include
             layout="@layout/page_settings"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_below="@id/topBar"
-            android:layout_alignParentBottom="true"
+            android:layout_marginTop="100dp"
             android:visibility="gone" />
 
         <include
             layout="@layout/page_about"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_below="@id/topBar"
-            android:layout_alignParentBottom="true"
+            android:layout_marginTop="100dp"
             android:visibility="gone" />
-    </RelativeLayout>
+
+    <!-- v2.2.2 CANARY-ROOT: plain TextView as a DIRECT child of the root
+         FrameLayout, mid-screen. It draws even if every page is blank:
+         - canaryRoot visible + canaryScroll missing  → ScrollView child
+           has no height / is not drawn (H2/H3).
+         - both missing → nothing below the header draws at all
+           (shell/window level).
+         - both visible → the ScrollView works; the blank (if any) is
+           inside the dashboard content itself.
+         Small and muted so it stays out of the way when all is well. -->
+    <TextView
+        android:id="@+id/canaryRoot"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:text="@string/canary_root"
+        android:textColor="@color/prime_text_muted"
+        android:textSize="11sp" />
 
     <!-- Floating Bottom Search Pill (replica): jet-black capsule. -->
     <LinearLayout

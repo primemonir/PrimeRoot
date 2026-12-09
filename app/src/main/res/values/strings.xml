@@ -277,6 +277,14 @@
     <string name="bento_recovery_title">Recovery &amp; Expert</string>
     <string name="bento_recovery_sub">Recovery, expert mode &amp; options</string>
     <string name="search_hint">Search PrimeRoot</string>
+    <!-- v2.2.2 self-diagnosis (see MainActivity.showOnScreenDiagnosticIfBlank):
+         the canaries tell the next screenshot whether the ScrollView
+         child and the root itself draw; the diagnostic line carries the
+         launch numbers when the Home child is still 0-height. -->
+    <string name="canary_scroll" translatable="false">CANARY-SCROLL v2.2.2</string>
+    <string name="canary_root" translatable="false">CANARY-ROOT v2.2.2</string>
+    <string name="diag_title" translatable="false">PRIMEROOT DIAG v2.2.2</string>
+    <string name="diag_body" translatable="false">home=%1$s childH=%2$d page=%3$d theme=%4$s card=%5$s kids=%6$d</string>
     <string name="search_no_match">Nothing matches that search.</string>
     <string name="about_device_title">About device</string>
     <string name="about_hardware">Hardware</string>
