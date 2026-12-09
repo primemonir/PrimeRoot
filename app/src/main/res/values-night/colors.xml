@@ -8,11 +8,12 @@
     <color name="prime_gold_deep">#D4AF37</color>
     <color name="prime_gold_soft">#332A12</color>
 
-    <!-- Surfaces (Obsidian Pro) — v2.2.0: deep charcoal-slate canvas #101318 -->
-    <color name="prime_paper">#101318</color>
+    <!-- Surfaces (Obsidian Pro) — v3.0: True Obsidian Dark #0C0F14 canvas,
+         frosted obsidian #161B26 floating nav -->
+    <color name="prime_paper">#0C0F14</color>
     <color name="prime_surface">#1A1E26</color>
     <color name="prime_surface2">#22272F</color>
-    <color name="prime_surface3">#2A303C</color>
+    <color name="prime_surface3">#161B26</color>
     <color name="prime_hairline">#14FFFFFF</color>
 
     <!-- Text -->
@@ -52,5 +53,5 @@
     <color name="prime_toggle_icon_light">#E2E8F0</color>
 
     <color name="prime_progress_track">#2E3A4D</color>
-    <color name="prime_status_bar">#101318</color>
+    <color name="prime_status_bar">#0C0F14</color>
 </resources>

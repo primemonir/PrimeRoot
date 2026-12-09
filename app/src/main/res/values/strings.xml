@@ -104,7 +104,6 @@
 
     <!-- v2.0 APEX — Logs console -->
     <string name="log_title">Log</string>
-    <string name="footer">PrimeRoot — Temporary root by Prime Monir.</string>
 
     <!-- v2.0 APEX — Settings: About developer role -->
     <string name="dev_role">Founder &amp; Developer</string>
@@ -211,7 +210,7 @@
     <string name="log_copy_all">Copy All</string>
     <string name="log_export">Export .txt</string>
     <string name="log_copied">Log copied</string>
-    <string name="log_empty_title">No log yet</string>
+    <string name="log_empty_title">&gt;_ Waiting for root &amp; system logs…</string>
     <string name="log_empty_body">Run the exploit and the log will appear here.</string>
     <string name="log_no_match">No lines match this filter.</string>
     <string name="log_paused_note">Paused — new lines are still recorded</string>
@@ -245,7 +244,7 @@
     <string name="about_credits_body">PrimeRoot is built on the DirtyFrag root method by mitschud and contributors. Interface typefaces: Plus Jakarta Sans, JetBrains Mono, Noto Sans Bengali.</string>
 
     <!-- v2.2.0 — Replica rebuild (pixel-faithful reference screens) -->
-    <string name="hero_sub_default">PrimeRoot v2.2.1 · KernelSU-Next</string>
+    <string name="hero_sub_default">PrimeRoot v3.0 · KernelSU-Next</string>
     <string name="hero_patch_label">Patch ›</string>
     <string name="hero_su_label">SU Status ›</string>
     <string name="hero_cap_patch_idle">Patch not applied</string>
@@ -276,16 +275,10 @@
     <string name="bento_appearance_sub">Theme, wallpaper, blur &amp; style</string>
     <string name="bento_recovery_title">Recovery &amp; Expert</string>
     <string name="bento_recovery_sub">Recovery, expert mode &amp; options</string>
-    <string name="search_hint">Search PrimeRoot</string>
     <!-- v2.2.2 self-diagnosis (see MainActivity.showOnScreenDiagnosticIfBlank):
          the canaries tell the next screenshot whether the ScrollView
          child and the root itself draw; the diagnostic line carries the
          launch numbers when the Home child is still 0-height. -->
-    <string name="canary_scroll" translatable="false">CANARY-SCROLL v2.2.2</string>
-    <string name="canary_root" translatable="false">CANARY-ROOT v2.2.2</string>
-    <string name="diag_title" translatable="false">PRIMEROOT DIAG v2.2.2</string>
-    <string name="diag_body" translatable="false">home=%1$s childH=%2$d page=%3$d theme=%4$s card=%5$s kids=%6$d</string>
-    <string name="search_no_match">Nothing matches that search.</string>
     <string name="about_device_title">About device</string>
     <string name="about_hardware">Hardware</string>
     <string name="about_primerroot">About PrimeRoot</string>
@@ -332,4 +325,15 @@
     <string name="recovery_no">No</string>
     <string name="recovery_on">On</string>
     <string name="recovery_off">Off</string>
+    <!-- v3.0 -->
+    <string name="wallpaper_pick_btn">Pick Photo</string>
+    <string name="copy_report">Copy Report</string>
+    <string name="report_copied">Report copied to clipboard</string>
+    <string name="about_telemetry">Full A–Z Telemetry</string>
+    <string name="about_telemetry_sub">Grouped hardware &amp; software report — tap to expand</string>
+    <string name="manager_active">Active</string>
+    <string name="manager_installed">Installed</string>
+    <string name="header_status_rooted">Rooted</string>
+    <string name="header_status_hooked">Patch landed</string>
+    <string name="header_status_idle">Not rooted</string>
 </resources>

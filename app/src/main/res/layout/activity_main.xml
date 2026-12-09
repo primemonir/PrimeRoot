@@ -1,28 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PrimeRoot v2.2.2 — CRITICAL FIX: the v2.2.1 live test DISPROVED the
-     weight-chain hypothesis (see BLANKSCREEN_V221_DIAGNOSIS.md):
-     the weight-free RelativeLayout shell produced the IDENTICAL blank
-     dashboard, so the cause is NOT the shell — it is something the
-     shells share (ScrollView + child subtree, activity/window, or this
-     device's framework). This build therefore does two things:
-     1. FLAT HIERARCHY: the RelativeLayout shell is GONE. The root
-        FrameLayout holds a FIXED-HEIGHT (100dp) topBar and ONE
-        ScrollView (match_parent, marginTop=100dp) with literal
-        children — NO RelativeLayout, NO below/align rules, NO weight,
-        NO fillViewport dependence. The other pages are direct root
-        children with the same fixed top margin.
-     2. SELF-DIAGNOSIS: a "canary" TextView sits at the top of the
-        ScrollView child AND as a direct root child mid-screen, and if
-        the Home child height is still 0 after 1s a diagnostic TextView
-        is appended to the root showing home/childH/page/theme — so the
-        next screenshot alone reveals the cause, with no logcat needed.
-     v2.2.1 fixes KEPT: dark default + stored-"system"→"dark" migration,
-     clean header (logo + "PrimeRoot" only), no loading gate, z-order
-     (pill hidden while modal open, scrim + elevation, dark modal).
-     The Home page stays INLINED here as literal children — no <include>
-     for Home. The floating nav pill is gone: the bottom pill is the
-     jet-black search pill (replica), and pages are reached from the
-     bento cards, the hero chevron, and search quick-jump. -->
+<!-- PrimeRoot v3.0 — ULTIMATE OVERHAUL & ANIMATION (see
+     docs/PRIMEROOT_V3_NOTES.md). v2.2.2 PROVED the dashboard renders:
+     the flat hierarchy FIXED the blank screen, the diag line was a
+     false positive (it measured the hidden Home page), and the
+     v2.2.2 self-diagnosis system did its job — so it is DELETED here.
+     FLAT HIERARCHY KEPT: root FrameLayout, FIXED-HEIGHT (88dp) slim
+     topBar, ONE ScrollView (match_parent, marginTop=88dp) with literal
+     children — NO RelativeLayout, NO below/align rules, NO weight,
+     NO fillViewport dependence on the launch path. The other pages
+     are direct root children with the same fixed top margin.
+     Bottom: the detached floating morphing pill nav (FloatingNavView)
+     replaces the search pill entirely — search is GONE. Header is
+     SLIM (Prime's order): 28dp logo + "PrimeRoot" + live status pill
+     + About icon, single row, frosted so it stays razor-sharp over
+     any wallpaper. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/root"
@@ -35,23 +26,25 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- v2.2.2: FLAT hierarchy — NO RelativeLayout shell. The root
-         FrameLayout holds the top bar (FIXED 100dp: ~65dp content +
+    <!-- v3.0: FLAT hierarchy KEPT — NO RelativeLayout shell. The root
+         FrameLayout holds the SLIM top bar (FIXED 88dp: 56dp content +
          status-bar inset, with slack) and the pages below it
-         (match_parent + fixed 100dp top margin). Nothing on the launch
+         (match_parent + fixed 88dp top margin). Nothing on the launch
          path uses below/align rules, weight, or fillViewport. -->
-    <!-- Top Header Row: 30dp logo + "PrimeRoot" 30sp Bold. Nothing else. -->
+    <!-- SLIM Top Header (Prime's order: small, smart, professional —
+         NOT big/thick): 28dp logo + "PrimeRoot" 22sp Bold + live status
+         pill + About icon, single row, frosted translucent. -->
         <FrameLayout
             android:id="@+id/topBar"
             android:layout_width="match_parent"
-            android:layout_height="100dp"
+            android:layout_height="88dp"
             android:layout_gravity="top">
 
             <View
                 android:id="@+id/topBarBg"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:alpha="0"
+                android:alpha="0.88"
                 android:background="@color/prime_surface" />
 
             <LinearLayout
@@ -65,14 +58,14 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingStart="16dp"
-                    android:paddingTop="16dp"
+                    android:paddingTop="8dp"
                     android:paddingEnd="12dp"
-                    android:paddingBottom="12dp">
+                    android:paddingBottom="8dp">
 
                     <ImageView
                         android:id="@+id/mark"
-                        android:layout_width="30dp"
-                        android:layout_height="30dp"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
                         android:contentDescription="@string/app_name"
                         android:src="@drawable/prime_logo" />
 
@@ -90,8 +83,37 @@
                             android:text="@string/app_name"
                             android:textColor="@color/prime_text_primary"
                             android:textFontWeight="700"
-                            android:textSize="30sp" />
+                            android:textSize="22sp" />
                     </LinearLayout>
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+
+                    <TextView
+                        android:id="@+id/headerStatusPill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_chip_frost"
+                        android:paddingStart="10dp"
+                        android:paddingTop="5dp"
+                        android:paddingEnd="10dp"
+                        android:paddingBottom="5dp"
+                        android:text="@string/header_status_idle"
+                        android:textColor="#F8FAFC"
+                        android:textFontWeight="700"
+                        android:textSize="12sp" />
+
+                    <ImageButton
+                        android:id="@+id/btnHeaderAbout"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_marginStart="4dp"
+                        android:background="?android:attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/about_device_title"
+                        android:src="@drawable/ic_info"
+                        android:tint="@color/prime_text_primary" />
                 </LinearLayout>
 
                 <View
@@ -104,15 +126,15 @@
         </FrameLayout>
 
         <!-- ============ SCREEN 1 — MAIN DASHBOARD (inlined) ============
-             v2.2.2: direct child of the root FrameLayout — match_parent
-             with a FIXED 100dp top margin (the header height). NO
+             v3.0: direct child of the root FrameLayout — match_parent
+             with a FIXED 88dp top margin (the header height). NO
              RelativeLayout, NO below/align rules, NO weight, NO
              fillViewport dependence. -->
             <ScrollView
                 android:id="@+id/scrollHome"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:layout_marginTop="100dp"
+                android:layout_marginTop="88dp"
                 android:overScrollMode="ifContentScrolls">
 
                 <LinearLayout
@@ -124,20 +146,6 @@
                     android:paddingEnd="16dp"
                     android:paddingBottom="@dimen/page_bottom_padding">
 
-                    <!-- v2.2.2 CANARY: plain TextView at the top of the
-                         ScrollView child. If this line is visible in the
-                         next screenshot, the ScrollView child HAS height
-                         and the blank (if any) is inside the dashboard
-                         content, not the ScrollView. -->
-                    <TextView
-                        android:id="@+id/canaryScroll"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:paddingTop="2dp"
-                        android:paddingBottom="2dp"
-                        android:text="@string/canary_scroll"
-                        android:textColor="@color/prime_text_muted"
-                        android:textSize="11sp" />
 
                     <!-- Hero Status & Quick-Toggle Card (tap -> About device) -->
                     <FrameLayout
@@ -151,6 +159,7 @@
 
                         <!-- Decorative translucent sweeping arc ribbons, lower-right -->
                         <View
+                            android:id="@+id/heroSheen1"
                             android:layout_width="280dp"
                             android:layout_height="70dp"
                             android:layout_gravity="bottom|end"
@@ -159,6 +168,7 @@
                             android:background="@drawable/bg_arc_stripe"
                             android:rotation="-18" />
                         <View
+                            android:id="@+id/heroSheen2"
                             android:layout_width="220dp"
                             android:layout_height="48dp"
                             android:layout_gravity="bottom|end"
@@ -250,6 +260,16 @@
                                         android:text="@string/hero_sub_default"
                                         android:textColor="#9AA6B8"
                                         android:textSize="13sp" />
+
+                                    <TextView
+                                        android:id="@+id/heroVersionLine"
+                                        android:layout_width="match_parent"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="2dp"
+                                        android:fontFamily="@font/jetbrains_mono"
+                                        android:text="@string/hero_sub_default"
+                                        android:textColor="#6E7B8F"
+                                        android:textSize="11sp" />
                                 </LinearLayout>
 
                                 <ImageView
@@ -706,7 +726,8 @@
                         <LinearLayout
                             android:id="@+id/cardRootManager"
                             android:layout_width="0dp"
-                            android:layout_height="176dp"
+                            android:layout_height="wrap_content"
+                            android:minHeight="178dp"
                             android:layout_marginEnd="6dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_bento_cobalt"
@@ -818,7 +839,8 @@
                         <LinearLayout
                             android:id="@+id/cardLiveLogs"
                             android:layout_width="0dp"
-                            android:layout_height="176dp"
+                            android:layout_height="wrap_content"
+                            android:minHeight="178dp"
                             android:layout_marginStart="6dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_bento_indigo"
@@ -928,7 +950,8 @@
                         <LinearLayout
                             android:id="@+id/cardAppearance"
                             android:layout_width="0dp"
-                            android:layout_height="176dp"
+                            android:layout_height="wrap_content"
+                            android:minHeight="178dp"
                             android:layout_marginEnd="6dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_bento_teal"
@@ -1034,7 +1057,8 @@
                         <LinearLayout
                             android:id="@+id/cardRecovery"
                             android:layout_width="0dp"
-                            android:layout_height="176dp"
+                            android:layout_height="wrap_content"
+                            android:minHeight="178dp"
                             android:layout_marginStart="6dp"
                             android:layout_weight="1"
                             android:background="@drawable/bg_bento_violet"
@@ -1153,232 +1177,54 @@
                         </LinearLayout>
                     </LinearLayout>
 
-                    <!-- Active Setup: root manager row (kept wired) -->
-                    <LinearLayout
-                        android:id="@+id/setupCard"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:background="@drawable/bg_hardware_card"
-                        android:elevation="2dp"
-                        android:orientation="vertical"
-                        android:padding="@dimen/card_padding">
-
-                        <LinearLayout
-                            android:id="@+id/rowSuManager"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/su_manager"
-                                    android:textColor="@color/prime_text_primary"
-                                    android:textFontWeight="600"
-                                    android:textSize="@dimen/text_body" />
-
-                                <TextView
-                                    android:id="@+id/managerState"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:fontFamily="@font/jetbrains_mono"
-                                    android:text="@string/su_manager_required"
-                                    android:textColor="@color/prime_text_secondary"
-                                    android:textSize="@dimen/text_caption" />
-                            </LinearLayout>
-
-                            <com.primemonir.primerroot.PillButton
-                                android:id="@+id/btnManager"
-                                android:layout_width="wrap_content"
-                                android:layout_height="40dp"
-                                android:paddingStart="20dp"
-                                android:paddingEnd="20dp"
-                                android:text="@string/select"
-                                android:textColor="@color/prime_text_primary"
-                                android:textFontWeight="600"
-                                android:textSize="14sp"
-                                app:cornerRadius="8dp"
-                                app:strokeColor="@color/prime_hairline"
-                                app:solidColor="@android:color/transparent" app:strokeWidth="1dp" />
-                        </LinearLayout>
-                    </LinearLayout>
                 </LinearLayout>
             </ScrollView>
 
         <!-- Other pages stay as includes (only Home is on the launch path).
-             v2.2.2: direct children of the root FrameLayout, same fixed
-             100dp top margin as Home — NO RelativeLayout, NO weight. -->
+             v3.0: direct children of the root FrameLayout, same fixed
+             88dp top margin as Home — NO RelativeLayout, NO weight. -->
         <include
             layout="@layout/page_tools"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_marginTop="100dp"
+            android:layout_marginTop="88dp"
             android:visibility="gone" />
 
         <include
             layout="@layout/page_logs"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_marginTop="100dp"
+            android:layout_marginTop="88dp"
             android:visibility="gone" />
 
         <include
             layout="@layout/page_settings"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_marginTop="100dp"
+            android:layout_marginTop="88dp"
             android:visibility="gone" />
 
         <include
             layout="@layout/page_about"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_marginTop="100dp"
+            android:layout_marginTop="88dp"
             android:visibility="gone" />
 
-    <!-- v2.2.2 CANARY-ROOT: plain TextView as a DIRECT child of the root
-         FrameLayout, mid-screen. It draws even if every page is blank:
-         - canaryRoot visible + canaryScroll missing  → ScrollView child
-           has no height / is not drawn (H2/H3).
-         - both missing → nothing below the header draws at all
-           (shell/window level).
-         - both visible → the ScrollView works; the blank (if any) is
-           inside the dashboard content itself.
-         Small and muted so it stays out of the way when all is well. -->
-    <TextView
-        android:id="@+id/canaryRoot"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:text="@string/canary_root"
-        android:textColor="@color/prime_text_muted"
-        android:textSize="11sp" />
 
-    <!-- Floating Bottom Search Pill (replica): jet-black capsule. -->
-    <LinearLayout
-        android:id="@+id/searchPill"
+    <!-- v3.0: detached floating morphing pill bottom nav — 16dp above
+         the navigation bar, 64dp tall, 32dp capsule, frosted obsidian /
+         white, 1dp specular hairline, soft drop shadow. 4 tabs:
+         Home · Tools · Logs · Settings. Replaces the search pill. -->
+    <com.primemonir.primerroot.FloatingNavView
+        android:id="@+id/floatingNav"
         android:layout_width="match_parent"
-        android:layout_height="54dp"
+        android:layout_height="64dp"
         android:layout_gravity="bottom|center_horizontal"
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
-        android:layout_marginBottom="12dp"
-        android:background="@drawable/bg_search_pill"
-        android:clickable="true"
-        android:elevation="8dp"
-        android:focusable="true"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp">
+        android:layout_marginBottom="16dp" />
 
-        <ImageView
-            android:layout_width="20dp"
-            android:layout_height="20dp"
-            android:contentDescription="@string/search_hint"
-            android:src="@drawable/ic_search"
-            android:tint="#6E9BFF" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:text="@string/search_hint"
-            android:textColor="#8A94A6"
-            android:textSize="15sp" />
-    </LinearLayout>
-
-    <!-- Search / quick-jump overlay (inline, no dialog window).
-         v2.2.1 z-order Layer 3 (topmost): rgba(0,0,0,0.6) scrim + high
-         elevation, so ZERO background text can ever bleed through.
-         The search pill (Layer 2) is hidden while this is open. -->
-    <FrameLayout
-        android:id="@+id/searchOverlay"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="#99000000"
-        android:clickable="true"
-        android:elevation="16dp"
-        android:visibility="gone">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="72dp"
-            android:layout_marginEnd="16dp"
-            android:background="@drawable/bg_hardware_card"
-            android:clickable="true"
-            android:elevation="16dp"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:contentDescription="@string/search_hint"
-                    android:src="@drawable/ic_search"
-                    android:tint="#6E9BFF" />
-
-                <EditText
-                    android:id="@+id/searchInput"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
-                    android:background="@null"
-                    android:hint="@string/search_hint"
-                    android:imeOptions="actionSearch"
-                    android:inputType="text"
-                    android:singleLine="true"
-                    android:textColor="@color/prime_text_primary"
-                    android:textColorHint="@color/prime_text_muted"
-                    android:textSize="16sp" />
-
-                <ImageButton
-                    android:id="@+id/searchClose"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="?android:attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/cancel"
-                    android:src="@drawable/ic_close"
-                    android:tint="@color/prime_text_secondary" />
-            </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="12dp"
-                android:background="@color/prime_hairline" />
-
-            <ScrollView
-                android:layout_width="match_parent"
-                android:layout_height="360dp"
-                android:layout_marginTop="4dp">
-
-                <LinearLayout
-                    android:id="@+id/searchResults"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical" />
-            </ScrollView>
-        </LinearLayout>
-    </FrameLayout>
 
     <!-- Crash-proof splash: dark obsidian, logo reveal (650ms), then gone.
          Shown on first creation only; instant under reduced motion. A hard

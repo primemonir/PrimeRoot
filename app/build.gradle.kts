@@ -24,18 +24,17 @@ android {
         // dfroot-android12-5.10.ko. See the 1.18 section of CHANGELOG.md.
         minSdk = 31
         targetSdk = 36
-        // 2.2.2 / 7, the flat-hierarchy rebuild + self-diagnosis.
-        // The v2.2.1 live test DISPROVED the weight-chain hypothesis
-        // (weight-free RelativeLayout shell, identical blank), so this
-        // build drops the shell entirely and puts the numbers on the
-        // screen when the dashboard is still blank.
+        // 3.0.0 / 8, the ULTIMATE OVERHAUL & ANIMATION build (Prime's
+        // order, 2026-12-09): debug/canary/search deleted, floating
+        // morphing pill nav, spring motion everywhere, bottom sheets,
+        // True Obsidian Dark default, multi-source SoC detector.
         // The Build workflow scrapes release notes by matching the tag
-        // against the CHANGELOG heading, so this version and `## 2.2.2`
+        // against the CHANGELOG heading, so this version and `## 3.0.0`
         // have to agree. The version pill, the log header ExploitRunner
         // writes and everything else read these two lines through
         // BuildConfig, so this is the only place the identity lives.
-        versionCode = 7
-        versionName = "2.2.2"
+        versionCode = 8
+        versionName = "3.0.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a")

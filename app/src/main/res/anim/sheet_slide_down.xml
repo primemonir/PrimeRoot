@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v3.0 — bottom sheet slide-down (dismiss): 280ms, accelerate. -->
+<translate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="280"
+    android:fromYDelta="0%"
+    android:toYDelta="100%"
+    android:interpolator="@android:anim/accelerate_interpolator" />

@@ -1,5 +1,88 @@
 # Changelog
 
+## 3.0.0
+
+PrimeRoot 3.0.0 — ULTIMATE OVERHAUL & ANIMATION (Prime's order,
+2026-12-09, from his 9 screenshots of v2.2.2 on his TECNO KM5).
+`versionCode` 8, `versionName` 3.0.0, package
+`com.primemonir.primerroot`. Backend / exploit / kernel module /
+manifest / permissions / signing untouched — UI + motion only.
+Full notes: `docs/PRIMEROOT_V3_NOTES.md`.
+
+### ⚠️ Install note — uninstall first
+CI builds this APK with a fresh throwaway keystore on every run (no
+`KEYSTORE` secret is set on the repo yet), so **v3.0.0 cannot install as
+an update over any older PrimeRoot** — Android rejects it with
+`INSTALL_FAILED_UPDATE_INCOMPATIBLE`. **Uninstall any older PrimeRoot
+first, then install v3.0.0.**
+
+### What v2.2.2 proved (from the 9 screenshots)
+The dashboard RENDERS — hero, toggles, action strip, bento grid all
+visible. The flat hierarchy FIXED the blank screen. The DIAG line
+(`home=0x0 childH=0 page=3 theme=system`) was a FALSE POSITIVE: it
+measured the Home ScrollView while page 3 was current, when Home is
+hidden (GONE) so 0x0 is expected; both canaries were VISIBLE, proving
+the ScrollView draws. The screenshots also showed: theme `system` with
+a LIGHT UI (Prime re-picked System; his system theme is light), the
+gold wallpaper making header text unreadable, the accent ring
+overlapping "System Emerald", clipped wallpaper chips, a broken
+KernelSU Modules row, the stock "Choose a root manager" dialog, a
+tiny Logs box with colliding version text, and Processor "—".
+
+### Step 1 — Deleted
+100% of debug/canary overlays (DIAG, CANARY-ROOT, CANARY-SCROLL,
+helper methods, call sites); the bottom "Search PrimeRoot" bar +
+search modal entirely; the duplicate white "Root manager / Select"
+card below the Home bento grid.
+
+### Step 2 — Theme
+Default True Obsidian Dark `#0C0F14` on fresh install, plus a second
+one-time stored-"system"→"dark" migration (v3.0 flag) for phones that
+drifted back to System. Custom wallpaper gets a contrast scrim and the
+slim header is a frosted translucent bar with `#F8FAFC` text. Every
+accent element (sliders, toggles, nav pill, buttons) binds to the
+selected accent swatch live.
+
+### Step 3 — Nav
+The search bar is replaced by a detached hovering Floating Morphing
+Pill Bottom Nav (16dp above the nav bar, 64dp, 32dp capsule, frosted
+obsidian `#161B26` / white, hairline border, drop shadow). 4 tabs:
+Home · Tools · Logs · Settings. Active tab springs open
+(dampingRatio 0.72, stiffness 380) with icon bounce + label,
+CLOCK_TICK haptic; ≥108dp bottom padding on every page.
+
+### Step 4 — Motion (View stack, no Compose)
+Page transitions (crossfade + 18dp slide + 0.97→1.0 scale, 260ms
+FastOutSlowIn); staggered card entrance (24dp→0, 45ms stagger);
+animated hero bars (0→live, 700ms decelerate); status-dot breathing
+glow (2200ms infinite reverse); slow-drifting hero sheen; spring
+press 0.96 (dampingRatio 0.65, stiffness 450) + haptics on every
+interactive element; moon/sun 180° rotation on theme toggle; ALL
+sheets/dialogs as spring slide-up modal bottom sheets (280ms) — zero
+stock AlertDialogs. All motion respects Animator Duration Scale = 0.
+
+### Step 5 — Surgical fixes
+SLIM professional sticky header (28dp logo + "PrimeRoot" + live
+status pill + About icon, single row, 88dp); hero 28dp radius with
+"PrimeRoot v3.0 · KernelSU-Next" line + dual animated bars; action
+strip 26dp; bento 26dp, minHeight 178dp, wrapContentHeight (zero text
+clips); Root Manager bottom sheet (option cards with icon badge,
+name, monospace package, Installed/Active pill, checkmark); About
+Device full-screen with 44dp back + Copy Report, single-line frosted
+pills, multi-source SoC detector (never "—"), expandable Full A–Z
+Telemetry grouped cards; Tools KernelSU Modules row fixed (title
+16sp maxLines=1, pill below title, switch alone on the right); Logs
+full-height terminal (`#080B10`, 20dp radius, ">_ Waiting for root &
+system logs…"), frosted filter bar, floating version text removed;
+Settings accent ring only around the 44dp circle, wallpaper chips in
+a horizontal scroll (zero wrap/clip), single "Pick Photo" button +
+thumbnail, accent-tinted sliders.
+
+### Step 6 — Verified
+Repo-wide grep: zero `CANARY-ROOT` / `CANARY-SCROLL` /
+`PRIMEROOT DIAG` / `Search PrimeRoot`. CI green; APK verified
+(package, versionCode 8, versionName 3.0.0, apksigner).
+
 ## 2.2.2
 
 PrimeRoot 2.2.2 — CRITICAL FIX, second attempt at the blank dashboard

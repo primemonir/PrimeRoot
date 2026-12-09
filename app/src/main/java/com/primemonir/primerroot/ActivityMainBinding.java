@@ -36,18 +36,16 @@ public final class ActivityMainBinding {
     public final FrameLayout root;
     public final WallpaperView wallpaper;
 
-    // Shell: top bar, search pill + overlay, splash. (v2.2.1: no
-    // versionChip / btnTheme / btnDeviceInfo in the header, no pageHost.)
+    // Shell: slim top bar (v3.0: 28dp logo + wordmark + live status pill
+    // + About icon), floating morphing pill nav, splash. Search is GONE.
     public final FrameLayout topBar;
     public final View topBarBg;
     public final View topBarHairline;
     public final ImageView mark;
     public final TextView wordmark;
-    public final LinearLayout searchPill;
-    public final FrameLayout searchOverlay;
-    public final EditText searchInput;
-    public final LinearLayout searchResults;
-    public final ImageButton searchClose;
+    public final TextView headerStatusPill;
+    public final ImageButton btnHeaderAbout;
+    public final FloatingNavView floatingNav;
     public final FrameLayout splashOverlay;
     public final ImageView splashMark;
     public final ImageView splashBolt;
@@ -67,6 +65,9 @@ public final class ActivityMainBinding {
     public final TextView verifiedChip;
     public final TextView telemetryPct;
     public final TextView telemetrySu;
+    public final TextView heroVersionLine;
+    public final View heroSheen1;
+    public final View heroSheen2;
     public final ProgressBar heroBarPatch;
     public final ProgressBar heroBarSu;
     public final TextView heroCapPatch;
@@ -78,10 +79,6 @@ public final class ActivityMainBinding {
     public final TextView stripSub;
     public final PillButton btnRun;
     public final PillButton btnOpenManager;
-    public final LinearLayout setupCard;
-    public final LinearLayout rowSuManager;
-    public final TextView managerState;
-    public final PillButton btnManager;
     public final TextView chipAndroid;
     public final TextView chipKernel;
     public final TextView chipAbi;
@@ -97,6 +94,10 @@ public final class ActivityMainBinding {
 
     // About & Hardware page.
     public final ImageButton btnAboutBack;
+    public final PillButton btnCopyReport;
+    public final LinearLayout aboutTelemetryRow;
+    public final LinearLayout aboutTelemetryBox;
+    public final ImageView aboutTelemetryChevron;
     public final TextView aboutModel;
     public final TextView aboutModelSub;
     public final TextView aboutChipAndroid;
@@ -154,7 +155,6 @@ public final class ActivityMainBinding {
     public final Switch switchLogAutoscroll;
     public final ImageButton btnLogCopy;
     public final ImageButton btnLogExport;
-    public final TextView footer;
 
     // Settings: Theme Studio, Wallpaper Engine, About.
     public final LinearLayout themePreviewCard;
@@ -174,6 +174,7 @@ public final class ActivityMainBinding {
     public final TextView wpRings;
     public final TextView wpWave;
     public final TextView wpCustom;
+    public final ImageView wallpaperThumb;
     public final PillButton btnPickWallpaper;
     public final TextView wallpaperCustomState;
     public final SeekBar sliderBlur;
@@ -196,11 +197,9 @@ public final class ActivityMainBinding {
         topBarHairline = rootView.findViewById(R.id.topBarHairline);
         mark = rootView.findViewById(R.id.mark);
         wordmark = rootView.findViewById(R.id.wordmark);
-        searchPill = rootView.findViewById(R.id.searchPill);
-        searchOverlay = rootView.findViewById(R.id.searchOverlay);
-        searchInput = rootView.findViewById(R.id.searchInput);
-        searchResults = rootView.findViewById(R.id.searchResults);
-        searchClose = rootView.findViewById(R.id.searchClose);
+        headerStatusPill = rootView.findViewById(R.id.headerStatusPill);
+        btnHeaderAbout = rootView.findViewById(R.id.btnHeaderAbout);
+        floatingNav = rootView.findViewById(R.id.floatingNav);
         splashOverlay = rootView.findViewById(R.id.splashOverlay);
         splashMark = rootView.findViewById(R.id.splashMark);
         splashBolt = rootView.findViewById(R.id.splashBolt);
@@ -218,6 +217,9 @@ public final class ActivityMainBinding {
         verifiedChip = rootView.findViewById(R.id.verifiedChip);
         telemetryPct = rootView.findViewById(R.id.telemetryPct);
         telemetrySu = rootView.findViewById(R.id.telemetrySu);
+        heroVersionLine = rootView.findViewById(R.id.heroVersionLine);
+        heroSheen1 = rootView.findViewById(R.id.heroSheen1);
+        heroSheen2 = rootView.findViewById(R.id.heroSheen2);
         heroBarPatch = rootView.findViewById(R.id.heroBarPatch);
         heroBarSu = rootView.findViewById(R.id.heroBarSu);
         heroCapPatch = rootView.findViewById(R.id.heroCapPatch);
@@ -229,10 +231,6 @@ public final class ActivityMainBinding {
         stripSub = rootView.findViewById(R.id.stripSub);
         btnRun = rootView.findViewById(R.id.btnRun);
         btnOpenManager = rootView.findViewById(R.id.btnOpenManager);
-        setupCard = rootView.findViewById(R.id.setupCard);
-        rowSuManager = rootView.findViewById(R.id.rowSuManager);
-        managerState = rootView.findViewById(R.id.managerState);
-        btnManager = rootView.findViewById(R.id.btnManager);
         chipAndroid = rootView.findViewById(R.id.chipAndroid);
         chipKernel = rootView.findViewById(R.id.chipKernel);
         chipAbi = rootView.findViewById(R.id.chipAbi);
@@ -246,6 +244,10 @@ public final class ActivityMainBinding {
         cardRecovery = rootView.findViewById(R.id.cardRecovery);
 
         btnAboutBack = rootView.findViewById(R.id.btnAboutBack);
+        btnCopyReport = rootView.findViewById(R.id.btnCopyReport);
+        aboutTelemetryRow = rootView.findViewById(R.id.aboutTelemetryRow);
+        aboutTelemetryBox = rootView.findViewById(R.id.aboutTelemetryBox);
+        aboutTelemetryChevron = rootView.findViewById(R.id.aboutTelemetryChevron);
         aboutModel = rootView.findViewById(R.id.aboutModel);
         aboutModelSub = rootView.findViewById(R.id.aboutModelSub);
         aboutChipAndroid = rootView.findViewById(R.id.aboutChipAndroid);
@@ -301,7 +303,6 @@ public final class ActivityMainBinding {
         switchLogAutoscroll = rootView.findViewById(R.id.switchLogAutoscroll);
         btnLogCopy = rootView.findViewById(R.id.btnLogCopy);
         btnLogExport = rootView.findViewById(R.id.btnLogExport);
-        footer = rootView.findViewById(R.id.footer);
 
         themePreviewCard = rootView.findViewById(R.id.themePreviewCard);
         themePreviewTitle = rootView.findViewById(R.id.themePreviewTitle);
@@ -320,6 +321,7 @@ public final class ActivityMainBinding {
         wpRings = rootView.findViewById(R.id.wpRings);
         wpWave = rootView.findViewById(R.id.wpWave);
         wpCustom = rootView.findViewById(R.id.wpCustom);
+        wallpaperThumb = rootView.findViewById(R.id.wallpaperThumb);
         btnPickWallpaper = rootView.findViewById(R.id.btnPickWallpaper);
         wallpaperCustomState = rootView.findViewById(R.id.wallpaperCustomState);
         sliderBlur = rootView.findViewById(R.id.sliderBlur);

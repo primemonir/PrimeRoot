@@ -4,6 +4,7 @@
      #101318 canvas, 44dp circular back button, #1A1E26 24dp bento cards,
      #6E9BFF accent. No licence text in-app (licence lives only in README). -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/scrollAbout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -46,6 +47,25 @@
                 android:textColor="@color/prime_text_primary"
                 android:textFontWeight="600"
                 android:textSize="22sp" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <com.primemonir.primerroot.PillButton
+                android:id="@+id/btnCopyReport"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:text="@string/copy_report"
+                android:textColor="@color/prime_text_primary"
+                android:textFontWeight="600"
+                android:textSize="13sp"
+                app:cornerRadius="8dp"
+                app:strokeColor="@color/prime_hairline"
+                app:solidColor="@android:color/transparent" app:strokeWidth="1dp" />
         </LinearLayout>
 
         <!-- Cobalt Radial Hero Identity Card -->
@@ -136,8 +156,12 @@
 
                     <TextView
                         android:id="@+id/aboutChipAndroid"
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:gravity="center"
+                        android:singleLine="true"
                         android:background="@drawable/bg_chip_frost"
                         android:paddingStart="12dp"
                         android:paddingTop="8dp"
@@ -149,9 +173,13 @@
 
                     <TextView
                         android:id="@+id/aboutChipManager"
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:gravity="center"
+                        android:singleLine="true"
                         android:background="@drawable/bg_chip_frost"
                         android:paddingStart="12dp"
                         android:paddingTop="8dp"
@@ -163,9 +191,13 @@
 
                     <TextView
                         android:id="@+id/aboutChipDev"
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:gravity="center"
+                        android:singleLine="true"
                         android:background="@drawable/bg_chip_frost"
                         android:paddingStart="12dp"
                         android:paddingTop="8dp"
@@ -579,6 +611,61 @@
                     android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
+
+        <!-- Full A–Z Telemetry (v3.0): expandable grouped cards -->
+        <LinearLayout
+            android:id="@+id/aboutTelemetryRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_hardware_card"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="16dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/about_telemetry"
+                    android:textColor="@color/prime_text_primary"
+                    android:textFontWeight="700"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="@string/about_telemetry_sub"
+                    android:textColor="@color/prime_text_secondary"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/aboutTelemetryChevron"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:contentDescription="@string/about_telemetry"
+                android:src="@drawable/ic_chevron_down"
+                android:tint="@color/prime_text_muted" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/aboutTelemetryBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_hardware_card"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:visibility="gone" />
 
         <!-- Developer & Community Bento Section -->
         <TextView

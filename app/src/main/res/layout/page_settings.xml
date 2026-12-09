@@ -150,18 +150,25 @@
                     android:gravity="center_horizontal"
                     android:orientation="vertical">
 
-                    <View
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="@drawable/bg_swatch_gold" />
+                    <FrameLayout
+                        android:layout_width="54dp"
+                        android:layout_height="54dp">
+
+                        <View
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_swatch_gold" />
+                    </FrameLayout>
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="8dp"
+                        android:maxLines="2"
+                        android:textSize="11sp"
                         android:text="@string/accent_gold"
-                        android:textColor="@color/prime_text_secondary"
-                        android:textSize="@dimen/text_caption" />
+                        android:textColor="@color/prime_text_secondary" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -172,18 +179,25 @@
                     android:gravity="center_horizontal"
                     android:orientation="vertical">
 
-                    <View
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="@drawable/bg_swatch_emerald" />
+                    <FrameLayout
+                        android:layout_width="54dp"
+                        android:layout_height="54dp">
+
+                        <View
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_swatch_emerald" />
+                    </FrameLayout>
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="8dp"
+                        android:maxLines="2"
+                        android:textSize="11sp"
                         android:text="@string/accent_emerald"
-                        android:textColor="@color/prime_text_secondary"
-                        android:textSize="@dimen/text_caption" />
+                        android:textColor="@color/prime_text_secondary" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -194,18 +208,25 @@
                     android:gravity="center_horizontal"
                     android:orientation="vertical">
 
-                    <View
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="@drawable/bg_swatch_cobalt" />
+                    <FrameLayout
+                        android:layout_width="54dp"
+                        android:layout_height="54dp">
+
+                        <View
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_swatch_cobalt" />
+                    </FrameLayout>
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="8dp"
+                        android:maxLines="2"
+                        android:textSize="11sp"
                         android:text="@string/accent_cobalt"
-                        android:textColor="@color/prime_text_secondary"
-                        android:textSize="@dimen/text_caption" />
+                        android:textColor="@color/prime_text_secondary" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -216,18 +237,25 @@
                     android:gravity="center_horizontal"
                     android:orientation="vertical">
 
-                    <View
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="@drawable/bg_swatch_crimson" />
+                    <FrameLayout
+                        android:layout_width="54dp"
+                        android:layout_height="54dp">
+
+                        <View
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_swatch_crimson" />
+                    </FrameLayout>
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
+                        android:layout_marginTop="8dp"
+                        android:maxLines="2"
+                        android:textSize="11sp"
                         android:text="@string/accent_crimson"
-                        android:textColor="@color/prime_text_secondary"
-                        android:textSize="@dimen/text_caption" />
+                        android:textColor="@color/prime_text_secondary" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
@@ -251,20 +279,30 @@
                 android:textFontWeight="700"
                 android:textSize="@dimen/text_section" />
 
-            <LinearLayout
+            <!-- v3.0: horizontal scroll — chips never wrap or clip
+                 ("Amb/ient", "Custom/Photo" are gone). -->
+            <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:orientation="horizontal">
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
 
                 <TextView
                     android:id="@+id/wpNone"
-                    android:layout_width="0dp"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="8dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
                     android:background="@drawable/bg_chip_selected"
                     android:gravity="center"
+                    android:maxLines="1"
+                    android:singleLine="true"
                     android:text="@string/wallpaper_none"
                     android:textColor="@color/prime_on_accent_dark"
                     android:textFontWeight="700"
@@ -272,12 +310,15 @@
 
                 <TextView
                     android:id="@+id/wpDots"
-                    android:layout_width="0dp"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="8dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
                     android:background="@drawable/bg_chip"
                     android:gravity="center"
+                    android:maxLines="1"
+                    android:singleLine="true"
                     android:text="@string/wallpaper_dots"
                     android:textColor="@color/prime_text_secondary"
                     android:textFontWeight="700"
@@ -285,12 +326,15 @@
 
                 <TextView
                     android:id="@+id/wpGrid"
-                    android:layout_width="0dp"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="8dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
                     android:background="@drawable/bg_chip"
                     android:gravity="center"
+                    android:maxLines="1"
+                    android:singleLine="true"
                     android:text="@string/wallpaper_grid"
                     android:textColor="@color/prime_text_secondary"
                     android:textFontWeight="700"
@@ -298,12 +342,15 @@
 
                 <TextView
                     android:id="@+id/wpRings"
-                    android:layout_width="0dp"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="8dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
                     android:background="@drawable/bg_chip"
                     android:gravity="center"
+                    android:maxLines="1"
+                    android:singleLine="true"
                     android:text="@string/wallpaper_rings"
                     android:textColor="@color/prime_text_secondary"
                     android:textFontWeight="700"
@@ -311,12 +358,15 @@
 
                 <TextView
                     android:id="@+id/wpWave"
-                    android:layout_width="0dp"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="8dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
                     android:background="@drawable/bg_chip"
                     android:gravity="center"
+                    android:maxLines="1"
+                    android:singleLine="true"
                     android:text="@string/wallpaper_wave"
                     android:textColor="@color/prime_text_secondary"
                     android:textFontWeight="700"
@@ -324,16 +374,20 @@
 
                 <TextView
                     android:id="@+id/wpCustom"
-                    android:layout_width="0dp"
-                    android:layout_height="36dp"
-                    android:layout_weight="1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
                     android:background="@drawable/bg_chip"
                     android:gravity="center"
+                    android:maxLines="1"
+                    android:singleLine="true"
                     android:text="@string/wallpaper_custom"
                     android:textColor="@color/prime_text_secondary"
                     android:textFontWeight="700"
                     android:textSize="@dimen/text_caption" />
-            </LinearLayout>
+                </LinearLayout>
+            </HorizontalScrollView>
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -341,6 +395,17 @@
                 android:layout_marginTop="12dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/wallpaperThumb"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="10dp"
+                    android:background="@drawable/bg_chip"
+                    android:contentDescription="@string/wallpaper_custom"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/ic_image"
+                    android:tint="@color/prime_text_muted" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -372,7 +437,7 @@
                     android:layout_height="40dp"
                     android:paddingStart="18dp"
                     android:paddingEnd="18dp"
-                    android:text="@string/wallpaper_pick"
+                    android:text="@string/wallpaper_pick_btn"
                     android:textColor="@color/prime_text_primary"
                     android:textFontWeight="600"
                     android:textSize="13sp"

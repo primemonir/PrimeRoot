@@ -86,6 +86,11 @@ public final class SpringAnimator {
         return new SpringAnimator(ctx, 300f, 0.85f);
     }
 
+    /** Press preset (v3.0): dampingRatio 0.65, stiffness 450. */
+    public static SpringAnimator press(Context ctx) {
+        return new SpringAnimator(ctx, 450f, 0.65f);
+    }
+
     /** Animate {@code value} from its current position to {@code target}. */
     public void animateTo(float from, float to, Listener l) {
         cancel();

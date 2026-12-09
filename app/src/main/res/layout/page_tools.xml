@@ -36,6 +36,9 @@
                 android:textFontWeight="700"
                 android:textSize="@dimen/text_section" />
 
+            <!-- v3.0: title 16sp maxLines=1 + status pill BELOW the title;
+                 the right side holds ONLY the switch — no more mid-row
+                 wrapping ("KernelS / U Modul / es"). -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -50,37 +53,39 @@
                     android:orientation="vertical">
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
                         android:text="@string/modules"
                         android:textColor="@color/prime_text_primary"
                         android:textFontWeight="600"
-                        android:textSize="@dimen/text_body" />
+                        android:textSize="16sp" />
+
+                    <TextView
+                        android:id="@+id/modulesPill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_chip"
+                        android:paddingStart="10dp"
+                        android:paddingTop="4dp"
+                        android:paddingEnd="10dp"
+                        android:paddingBottom="4dp"
+                        android:text="@string/modules_off"
+                        android:textColor="@color/prime_text_secondary"
+                        android:textFontWeight="700"
+                        android:textSize="@dimen/text_caption" />
 
                     <TextView
                         android:id="@+id/modulesSubtitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
+                        android:layout_marginTop="4dp"
                         android:text="@string/modules_desc"
                         android:textColor="@color/prime_text_secondary"
                         android:textSize="@dimen/text_caption" />
                 </LinearLayout>
-
-                <TextView
-                    android:id="@+id/modulesPill"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="10dp"
-                    android:background="@drawable/bg_chip"
-                    android:paddingStart="10dp"
-                    android:paddingTop="4dp"
-                    android:paddingEnd="10dp"
-                    android:paddingBottom="4dp"
-                    android:text="@string/modules_off"
-                    android:textColor="@color/prime_text_secondary"
-                    android:textFontWeight="700"
-                    android:textSize="@dimen/text_caption" />
 
                 <Switch
                     android:id="@+id/switchModules"

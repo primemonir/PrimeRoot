@@ -40,6 +40,15 @@ public final class ThemeManager {
      *  never runs again. */
     public static final String KEY_DARK_MIGRATED = "migrated_to_dark_default_v221";
 
+    /** v3.0: the v2.2.2 screenshots still read theme=system with a LIGHT
+     *  UI — Prime re-picked System in Theme Studio (or the v2.2.1 flag
+     *  was set while "system" was re-stored afterwards), so the old
+     *  migration no longer fires. This second one-time pass moves any
+     *  stored "system" to "dark" once more, so v3.0 launches dark even
+     *  for a phone that drifted back to System. An EXPLICIT System
+     *  choice made AFTER this pass is still respected. */
+    public static final String KEY_DARK_MIGRATED_V30 = "migrated_to_dark_default_v300";
+
     public static final String WALLPAPER_NONE = "none";
     public static final String WALLPAPER_GRID = "grid";
     public static final String WALLPAPER_RINGS = "rings";
@@ -83,6 +92,18 @@ public final class ThemeManager {
             ed.putString(KEY_THEME, THEME_DARK);
         }
         ed.putBoolean(KEY_DARK_MIGRATED, true);
+        ed.apply();
+    }
+
+    /** v3.0 second pass: same move, new flag — see KEY_DARK_MIGRATED_V30. */
+    public static void migrateStoredSystemToDarkV30(Context ctx) {
+        SharedPreferences sp = prefs(ctx);
+        if (sp.getBoolean(KEY_DARK_MIGRATED_V30, false)) return;
+        SharedPreferences.Editor ed = sp.edit();
+        if (THEME_SYSTEM.equals(sp.getString(KEY_THEME, THEME_DARK))) {
+            ed.putString(KEY_THEME, THEME_DARK);
+        }
+        ed.putBoolean(KEY_DARK_MIGRATED_V30, true);
         ed.apply();
     }
 
@@ -132,6 +153,7 @@ public final class ThemeManager {
      *  already stored "system" paints dark on its first v2.2.1 launch. */
     public static Context wrap(Context base) {
         migrateStoredSystemToDark(base);
+        migrateStoredSystemToDarkV30(base);
         String mode = getThemeMode(base);
         if (THEME_SYSTEM.equals(mode)) return base;
         int night = THEME_DARK.equals(mode)

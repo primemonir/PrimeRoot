@@ -107,6 +107,7 @@ public class FloatingNavView extends LinearLayout {
         }
         if (animate && prev != index) {
             tabs[index].performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            tabs[index].bounceIcon();
         }
         if (listener != null && prev != index) listener.onTabSelected(index);
     }
@@ -162,6 +163,20 @@ public class FloatingNavView extends LinearLayout {
                     LayoutParams.WRAP_CONTENT, pillH, Gravity.CENTER);
             addView(pill, pillLp);
             setOnClickListener(v -> setSelectedTab(index, true));
+        }
+
+        /** Icon bounce on selection: scale 1.0→1.15→1.0. */
+        void bounceIcon() {
+            if (MotionPrefs.reducedMotion(getContext())) return;
+            android.animation.ValueAnimator bounce =
+                    android.animation.ValueAnimator.ofFloat(1f, 1.15f, 1f);
+            bounce.setDuration(300);
+            bounce.addUpdateListener(a -> {
+                float s = (float) a.getAnimatedValue();
+                icon.setScaleX(s);
+                icon.setScaleY(s);
+            });
+            bounce.start();
         }
 
         void setSelectedState(boolean sel, boolean animate) {
