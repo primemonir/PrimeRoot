@@ -1,5 +1,122 @@
 # Changelog
 
+## 6.0.0
+
+PrimeRoot 6.0.0 — SOVEREIGN (Prime's order, 2026-12-09). `versionName`
+6.0.0, `versionCode` continues 8 + `GITHUB_RUN_NUMBER`. Backend /
+exploit / kernel module / manifest / permissions / package ID
+untouched — v5.0/v5.1's Run→Logs→Launch, liquid dock, signing and
+sticky sheets are preserved exactly; this release is the flagship
+visual + interaction overhaul on top of them. Full notes:
+`docs/PRIMEROOT_V6_NOTES.md`.
+
+### Install note — in-place update over v5.1.0
+The 4 `PRIMEROOT_*` release secrets are set on the repo (verified
+2026-12-09), so CI signs this APK with the permanent key — **v6.0.0
+installs as an in-place update over the permanently-signed v5.1.0
+(code 20)**. If a throwaway-signed PrimeRoot is still installed,
+uninstall it first (Android rejects a signer change with
+`INSTALL_FAILED_UPDATE_INCOMPATIBLE`).
+
+### What changed
+- **Default theme is now SYSTEM** (`ThemeManager.getThemeMode` default
+  `dark` → `system`; the v2.2.1/v3.0 migrations that rewrote a stored
+  "system" to "dark" are deleted). Fresh installs mirror the OS
+  Dark/Light; an explicit Light/Dark override in Settings is still
+  respected.
+- **§1a Home bleed fixed:** only the active tab is ever VISIBLE
+  (others GONE) and the second-chance first-paint pass now settles
+  the *current* page — the old code forced Home visible on every
+  resume, which painted Home behind Settings/Tools/Logs. The root
+  canvas is the opaque themed `#07090E` / `#F2F5FA` surface.
+- **§1b Slim home-only header:** the status-bar inset is measured
+  ONCE (`applyHeroSafeArea`); the header is a 44dp content row and
+  pages sit at statusBar + 44dp + 8dp (was 48dp + 10dp + a second
+  inset padding). The PrimeRoot brand header (26dp squircle logo +
+  18sp wordmark, live status pill, 32dp "i" button) shows ONLY on
+  Home; Tools / Live Logs / Settings get a minimal 22sp bold title +
+  one contextual action (Self-Check / Export / Reset); About keeps
+  its own compact 44dp bar.
+- **§1c Contrast / truncation / double-dot:** "Not Rooted" / "Root
+  Active" sits on its own top row (maxLines=1) with the Patch Landed
+  badge in the metadata row; the middle strip now reads in full
+  "Patch landed — tap Run or reboot to activate." The Run pill is
+  always luminous white `#F8FAFC` with `#090C12` text/icon in BOTH
+  themes (the icon is tinted explicitly — `ic_play`'s triangle is
+  white-filled and `ic_bolt`/`ic_reboot` are black, so an untinted
+  drawable was invisible on the white pill). The Reboot Device pill
+  is a bordered dark-glass pill in dark mode (`#171C28`, 1dp
+  `#2A3244`, `#E2E8F0` icon/text) — same treatment on the Tools
+  Reboot tile. Logs has ONE pulsing emerald dot next to LIVE STREAM
+  (the bullet in `log_live_stream` is gone).
+- **§2 Luxury background + living hero:** dark canvas is Obsidian
+  Atelier (`#07090E` + a `#111B33` 38% top radial aura fading by 45%
+  height, drawn by `WallpaperView` even in Plain mode); light canvas
+  is Porcelain Studio (`#F2F5FA` + 70% white zenith glow, white cards
+  with 1dp `#E2E8F0` borders). The Hero Card is alive:
+  `HeroAmbientView` (3 drifting orbs — sapphire `#1D4ED8`, gold
+  `#D4AF37` / emerald `#10B981` when rooted — 14s/11s/9s sine cycles,
+  cached radial bitmaps, 4% dot grid, diagonal specular sweep;
+  frozen under reduced motion, runs only while Home is current) +
+  travelling light pulses on the Patch/SU bars + 52dp glass quick
+  toggles with 0.93f→1.0f spring press, active accent glow halo and
+  a 180° morph on the Theme toggle. Light mode frames the hero as a
+  Deep Titanium-Sapphire Jewel (1.5dp inner highlight, 16dp soft
+  shadow).
+- **§3 Logs pro terminal:** connected animated pipeline stepper
+  (Init — Patch — Verify SU — Launch) on a continuous 2dp track with
+  an animated accent fill (emerald at done), recessed 26dp pending
+  nodes (`#1A2233`, 1dp `#334155`, `#94A3B8`), glowing active node
+  with pulse halo, emerald ✓ for completed, JetBrains Mono elapsed
+  timer. Filter pills are one 34dp horizontally scrollable bar; the
+  big Search box is a compact 🔍 icon that expands the field on tap;
+  Auto-scroll is a pill (the Switch is gone). The terminal card is
+  `#0B0F18` with a visible 1dp top-lit border (`#2A354D`→`#161D2C`)
+  in dark mode, a `#101624` header strip, single pulsing dot, and a
+  blinking terminal cursor in the empty state.
+- **§4 Settings executive rebuild:** the broken empty LIVE PREVIEW
+  box is DELETED — replaced by a compact 56dp Accent & Surface
+  Swatch Strip (live canvas / card / accent tiles + mono
+  "Theme · Accent · Wallpaper" line) plus live feedback across the
+  actual screen. Four grouped sections (11sp tracked labels outside
+  20dp cards, hairline dividers, 20dp tinted icon badges): APPEARANCE
+  (3-segment sliding pill selector with animated indicator, System
+  default; 4 accent swatches, 50dp circle + 3dp ring; 3×2 wallpaper
+  grid; Custom Wallpaper panel only when Custom Photo is selected,
+  with 6dp sliders + mono value badges), ROOT & EXECUTION (Default
+  Root Manager row opening the manager sheet, Auto-Open Manager on
+  Success toggle — default ON, preserves the v5.0 auto-launch —
+  Expert Mode with lock/unlock icon), EXPERIENCE & HAPTICS (Tactile
+  Haptics, Reduced Motion — manual override alongside the system
+  animator scale), ABOUT & BRAND (PrimeRoot v6.0, Lead Developer:
+  Prime Monir, About Device / Website / Community / What's New rows).
+- **§5 About Device Hardware Passport:** the flat blue card is gone —
+  a sculpted Obsidian-Titanium card (`#0D121E→#131B2E`, 26dp radius,
+  gold specular top rim) with live animated concentric radar rings
+  (`RadarRingsView`, 12s loop, orbiting gold blip), PRIMEROOT •
+  HARDWARE PASSPORT eyebrow + v6.0 metallic pill, 28sp model, mono
+  spec line (DEVICE · ABI · Android version), 56dp emblem, and 3
+  single-line frosted pills (Android 15, KSU-Next, Prime Monir).
+- **§6 Performance discipline:** every custom Canvas animation uses
+  cached bitmaps/brushes (drawn once per size change, never per
+  frame); ambient views run only on their page and freeze under
+  reduced motion; 240ms shared-axis tab transitions; 300ms reactive
+  theme transitions (no `Activity.recreate()` for accent/wallpaper).
+- **Haptics:** all `performHapticFeedback` calls now route through
+  `MotionPrefs.haptic()` — the Tactile Haptics toggle genuinely
+  silences them; `MotionPrefs` also carries the Reduced Motion user
+  preference (user pref OR animator scale 0).
+
+### Verification (§7 gate)
+- Local: aapt2 resource compile + link clean (R.java generated);
+  javac over all sources clean (UTF-8). Caught and fixed locally:
+  `android:softWrap` is not a real attribute (removed — the chips
+  already had maxLines=1 + ellipsize), and a duplicate `toggleIcon()`.
+- CI: build + all 8 LKM jobs must go green; APK verified by
+  `aapt2 dump badging` (6.0.0, code 8 + run number) and `apksigner
+  verify --print-certs` against the permanent cert SHA-256
+  `B9DA9F1F37677E838F57B71A01ACC59C7F36F4804165FD4DE60F32790330B24E`.
+
 ## 5.1.0
 
 PrimeRoot 5.1.0 — TITANIUM POLISH (Prime's order, 2026-12-09, Phase 2

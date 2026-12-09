@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v6.0 SOVEREIGN — Logs terminal header strip: subtle tinted band
+     (#101624) inside the console card, so the LIVE STREAM row reads as
+     a real terminal title bar. Same in both themes — the console is
+     dark in both. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#101624" />
+    <corners android:radius="8dp" />
+</shape>

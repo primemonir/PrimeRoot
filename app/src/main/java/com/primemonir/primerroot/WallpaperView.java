@@ -30,6 +30,13 @@ import java.io.File;
  */
 public class WallpaperView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** v6.0 SOVEREIGN luxury canvas: a top radial ambient aura drawn
+     *  under every pattern — Obsidian Atelier (#111B33 at 38% fading to
+     *  transparent by ~45% height) in dark mode, a soft white zenith
+     *  highlight (70%) in light mode. The gradient is built once per
+     *  size change (drawWithCache discipline) and never per frame. */
+    private final Paint auraPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private android.graphics.RadialGradient auraGradient;
     private String mode = ThemeManager.WALLPAPER_NONE;
     private Bitmap customPhoto;
     private int blur;
@@ -91,10 +98,39 @@ public class WallpaperView extends View {
     }
 
     @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        buildAura(w, h);
+    }
+
+    /** The ambient aura for the current theme, cached until the size
+     *  changes. Centre at the top edge, radius half the height, so the
+     *  glow has faded cleanly to transparent by ~45% of the screen. */
+    private void buildAura(int w, int h) {
+        if (w <= 0 || h <= 0) {
+            auraGradient = null;
+            return;
+        }
+        boolean dark = (getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        int core = dark ? 0x61111B33 : 0xB3FFFFFF; // 38% / 70% alpha
+        auraGradient = new android.graphics.RadialGradient(
+                w / 2f, 0f, h * 0.5f,
+                new int[]{core, 0x00000000},
+                new float[]{0f, 1f}, Shader.TileMode.CLAMP);
+        auraPaint.setShader(auraGradient);
+    }
+
+    @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
         int w = getWidth(), h = getHeight();
         if (w <= 0 || h <= 0) return;
+        // The luxury canvas aura is the base layer in every mode — even
+        // Plain, which used to be a flat sheet.
+        if (auraGradient == null) buildAura(w, h);
+        if (auraGradient != null) canvas.drawRect(0, 0, w, h, auraPaint);
         if (customPhoto != null) {
             drawPhoto(canvas, w, h);
             drawScrim(canvas, w, h);

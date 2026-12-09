@@ -9,8 +9,9 @@
     <color name="prime_gold_deep">#8A6D00</color>
     <color name="prime_gold_soft">#F5EBCD</color>
 
-    <!-- Surfaces (Ceramic Studio) -->
-    <color name="prime_paper">#F4F6FA</color>
+    <!-- Surfaces (Ceramic Studio) — v6.0 Porcelain Studio: crisp cool
+         pearl canvas with a soft zenith highlight drawn by WallpaperView. -->
+    <color name="prime_paper">#F2F5FA</color>
     <color name="prime_surface">#FFFFFF</color>
     <color name="prime_surface2">#EAEEF5</color>
     <color name="prime_surface3">#FFFFFF</color>

@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PrimeRoot v2.0 APEX — Page 4: Settings (Theme Studio, Wallpaper
-     Engine, Executive About). -->
+<!-- PrimeRoot v6.0 SOVEREIGN — Page 4: Settings, executive Apple /
+     Linear / Nothing OS style. The broken empty LIVE PREVIEW box is
+     GONE: every pick gives immediate live feedback across the actual
+     screen, plus a compact 56dp Accent &amp; Surface Swatch Strip.
+     Sections are 11sp tracked uppercase labels outside clean 20dp
+     grouped cards, 1dp hairline dividers between rows, 20dp tinted
+     icon badges on the left of every row. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/scrollSettings"
@@ -15,14 +20,25 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingStart="20dp"
-        android:paddingTop="12dp"
+        android:paddingTop="8dp"
         android:paddingEnd="20dp"
         android:paddingBottom="@dimen/page_bottom_padding">
 
-        <!-- Theme Studio -->
+        <!-- Section 1 — APPEARANCE -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:letterSpacing="0.08"
+            android:text="@string/settings_section_appearance"
+            android:textAllCaps="true"
+            android:textColor="@color/prime_text_muted"
+            android:textFontWeight="700"
+            android:textSize="@dimen/text_section" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:background="@drawable/bg_card"
             android:orientation="vertical"
             android:padding="@dimen/card_padding">
@@ -30,143 +46,129 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:letterSpacing="0.08"
-                android:text="@string/theme_studio"
-                android:textAllCaps="true"
-                android:textColor="@color/prime_text_muted"
-                android:textFontWeight="700"
-                android:textSize="@dimen/text_section" />
+                android:text="@string/settings_theme_mode"
+                android:textColor="@color/prime_text_primary"
+                android:textFontWeight="600"
+                android:textSize="@dimen/text_body" />
 
-            <!-- Live Mini-Preview -->
-            <LinearLayout
-                android:id="@+id/themePreviewCard"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_preview"
-                android:orientation="vertical"
-                android:padding="14dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:letterSpacing="0.08"
-                    android:text="@string/theme_preview"
-                    android:textAllCaps="true"
-                    android:textColor="@color/prime_text_muted"
-                    android:textFontWeight="700"
-                    android:textSize="@dimen/text_section" />
-
-                <!-- v5.1 Part 1c: live miniature — renders the real
-                     wallpaper / photo + blur + scrim, re-painted on
-                     every accent, wallpaper or slider pick. -->
-                <FrameLayout
-                    android:id="@+id/themePreviewCanvas"
-                    android:layout_width="match_parent"
-                    android:layout_height="132dp"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_preview"
-                    android:clipToOutline="true">
-
-                    <com.primemonir.primerroot.WallpaperView
-                        android:id="@+id/themePreviewWallpaper"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent" />
-                </FrameLayout>
-
-                <TextView
-                    android:id="@+id/themePreviewMeta"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:fontFamily="@font/jetbrains_mono"
-                    android:textColor="@color/prime_text_secondary"
-                    android:textSize="11sp" />
-
-                <TextView
-                    android:id="@+id/themePreviewTitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:fontFamily="@font/plus_jakarta_sans"
-                    android:text="@string/theme_preview_title"
-                    android:textColor="@color/prime_text_primary"
-                    android:textFontWeight="700"
-                    android:textSize="16sp" />
-
-                <TextView
-                    android:id="@+id/themePreviewBody"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/theme_preview_body"
-                    android:textColor="@color/prime_text_secondary"
-                    android:textSize="@dimen/text_caption" />
-
-                <com.primemonir.primerroot.PillButton
-                    android:id="@+id/themePreviewBtn"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:layout_marginTop="10dp"
-                    android:backgroundTint="@color/prime_accent_gold"
-                    android:paddingStart="18dp"
-                    android:paddingEnd="18dp"
-                    android:text="@string/run_exploit"
-                    android:textColor="@color/prime_on_accent_dark"
-                    android:textFontWeight="700"
-                    android:textSize="13sp"
-                    app:cornerRadius="8dp" />
-            </LinearLayout>
-
-            <!-- Light / Dark / System segmented control -->
-            <LinearLayout
+            <!-- Theme Mode: 3-segment sliding pill — the accent
+                 indicator slides under the selected segment (code). -->
+            <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_chip">
+
+                <View
+                    android:id="@+id/segIndicator"
+                    android:layout_width="0dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="center_vertical|start"
+                    android:layout_marginStart="4dp"
+                    android:background="@drawable/bg_segment_selected" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="horizontal"
+                    android:padding="4dp">
+
+                    <TextView
+                        android:id="@+id/segThemeLight"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:text="@string/theme_light"
+                        android:textColor="@color/prime_text_secondary"
+                        android:textFontWeight="700"
+                        android:textSize="@dimen/text_body" />
+
+                    <TextView
+                        android:id="@+id/segThemeDark"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:text="@string/theme_dark"
+                        android:textColor="@color/prime_text_secondary"
+                        android:textFontWeight="700"
+                        android:textSize="@dimen/text_body" />
+
+                    <TextView
+                        android:id="@+id/segThemeSystem"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:text="@string/theme_system"
+                        android:textColor="@color/prime_text_secondary"
+                        android:textFontWeight="700"
+                        android:textSize="@dimen/text_body" />
+                </LinearLayout>
+            </FrameLayout>
+
+            <!-- Compact 56dp Accent & Surface Swatch Strip: live canvas /
+                 card / accent tiles + a mono summary of the live theme. -->
+            <LinearLayout
+                android:id="@+id/accentStrip"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
                 android:layout_marginTop="12dp"
                 android:background="@drawable/bg_chip"
+                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="4dp">
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp">
+
+                <View
+                    android:id="@+id/stripTileCanvas"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:background="@drawable/bg_chip" />
+
+                <View
+                    android:id="@+id/stripTileCard"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_chip" />
+
+                <View
+                    android:id="@+id/stripTileAccent"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_circle" />
 
                 <TextView
-                    android:id="@+id/segThemeLight"
+                    android:id="@+id/stripMeta"
                     android:layout_width="0dp"
-                    android:layout_height="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
                     android:layout_weight="1"
-                    android:background="@drawable/bg_segment_selected"
-                    android:gravity="center"
-                    android:text="@string/theme_light"
-                    android:textColor="@color/prime_on_accent_dark"
-                    android:textFontWeight="700"
-                    android:textSize="@dimen/text_body" />
-
-                <TextView
-                    android:id="@+id/segThemeDark"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:text="@string/theme_dark"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/jetbrains_mono"
+                    android:maxLines="2"
                     android:textColor="@color/prime_text_secondary"
-                    android:textFontWeight="700"
-                    android:textSize="@dimen/text_body" />
-
-                <TextView
-                    android:id="@+id/segThemeSystem"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:text="@string/theme_system"
-                    android:textColor="@color/prime_text_secondary"
-                    android:textFontWeight="700"
-                    android:textSize="@dimen/text_body" />
+                    android:textSize="11sp" />
             </LinearLayout>
 
-            <!-- 4 pro accents -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/settings_accent"
+                android:textColor="@color/prime_text_primary"
+                android:textFontWeight="600"
+                android:textSize="@dimen/text_body" />
+
+            <!-- 4 pro accents: 50dp circle + 3dp ring, generous gap
+                 above the labels — zero overlap. -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="8dp"
                 android:orientation="horizontal">
 
                 <LinearLayout
@@ -178,12 +180,12 @@
                     android:orientation="vertical">
 
                     <FrameLayout
-                        android:layout_width="54dp"
-                        android:layout_height="54dp">
+                        android:layout_width="56dp"
+                        android:layout_height="56dp">
 
                         <View
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
+                            android:layout_width="50dp"
+                            android:layout_height="50dp"
                             android:layout_gravity="center"
                             android:background="@drawable/bg_swatch_gold" />
                     </FrameLayout>
@@ -191,7 +193,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="10dp"
                         android:maxLines="2"
                         android:textSize="11sp"
                         android:text="@string/accent_gold"
@@ -207,12 +209,12 @@
                     android:orientation="vertical">
 
                     <FrameLayout
-                        android:layout_width="54dp"
-                        android:layout_height="54dp">
+                        android:layout_width="56dp"
+                        android:layout_height="56dp">
 
                         <View
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
+                            android:layout_width="50dp"
+                            android:layout_height="50dp"
                             android:layout_gravity="center"
                             android:background="@drawable/bg_swatch_emerald" />
                     </FrameLayout>
@@ -220,7 +222,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="10dp"
                         android:maxLines="2"
                         android:textSize="11sp"
                         android:text="@string/accent_emerald"
@@ -236,12 +238,12 @@
                     android:orientation="vertical">
 
                     <FrameLayout
-                        android:layout_width="54dp"
-                        android:layout_height="54dp">
+                        android:layout_width="56dp"
+                        android:layout_height="56dp">
 
                         <View
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
+                            android:layout_width="50dp"
+                            android:layout_height="50dp"
                             android:layout_gravity="center"
                             android:background="@drawable/bg_swatch_cobalt" />
                     </FrameLayout>
@@ -249,7 +251,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="10dp"
                         android:maxLines="2"
                         android:textSize="11sp"
                         android:text="@string/accent_cobalt"
@@ -265,12 +267,12 @@
                     android:orientation="vertical">
 
                     <FrameLayout
-                        android:layout_width="54dp"
-                        android:layout_height="54dp">
+                        android:layout_width="56dp"
+                        android:layout_height="56dp">
 
                         <View
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
+                            android:layout_width="50dp"
+                            android:layout_height="50dp"
                             android:layout_gravity="center"
                             android:background="@drawable/bg_swatch_crimson" />
                     </FrameLayout>
@@ -278,41 +280,28 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="10dp"
                         android:maxLines="2"
                         android:textSize="11sp"
                         android:text="@string/accent_crimson"
                         android:textColor="@color/prime_text_secondary" />
                 </LinearLayout>
             </LinearLayout>
-        </LinearLayout>
-
-        <!-- Wallpaper Engine -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="@dimen/card_padding">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:letterSpacing="0.08"
-                android:text="@string/wallpaper_engine"
-                android:textAllCaps="true"
-                android:textColor="@color/prime_text_muted"
-                android:textFontWeight="700"
-                android:textSize="@dimen/text_section" />
+                android:layout_marginTop="16dp"
+                android:text="@string/settings_background"
+                android:textColor="@color/prime_text_primary"
+                android:textFontWeight="600"
+                android:textSize="@dimen/text_body" />
 
-            <!-- v5.1: 3x2 equal-width grid — every chip fully
-                 visible, no scroll, no wrap, no clip ("Ambient" and
-                 "Custom Photo" included). -->
+            <!-- Background Style: 3×2 equal-width pill grid. -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="8dp"
                 android:orientation="vertical">
 
                 <LinearLayout
@@ -435,130 +424,332 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <!-- Custom Wallpaper: collapsible inline panel, only when
+                 Custom Photo is selected. -->
             <LinearLayout
+                android:id="@+id/wallpaperCustomPanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:id="@+id/wallpaperThumb"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:layout_marginEnd="10dp"
-                    android:background="@drawable/bg_chip"
-                    android:contentDescription="@string/wallpaper_custom"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/ic_image"
-                    android:tint="@color/prime_text_muted" />
+                android:orientation="vertical"
+                android:visibility="gone">
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:layout_marginTop="12dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/wallpaperThumb"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_marginEnd="10dp"
+                        android:background="@drawable/bg_chip"
+                        android:contentDescription="@string/wallpaper_custom"
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/ic_image"
+                        android:tint="@color/prime_text_muted" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/wallpaper_pick"
+                            android:textColor="@color/prime_text_primary"
+                            android:textFontWeight="600"
+                            android:textSize="@dimen/text_body" />
+
+                        <TextView
+                            android:id="@+id/wallpaperCustomState"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="@string/wallpaper_custom_empty"
+                            android:textColor="@color/prime_text_secondary"
+                            android:textSize="@dimen/text_caption" />
+                    </LinearLayout>
+
+                    <com.primemonir.primerroot.PillButton
+                        android:id="@+id/btnPickWallpaper"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:paddingStart="18dp"
+                        android:paddingEnd="18dp"
+                        android:text="@string/wallpaper_pick_btn"
+                        android:textColor="@color/prime_text_primary"
+                        android:textFontWeight="600"
+                        android:textSize="13sp"
+                        app:cornerRadius="8dp"
+                        app:strokeColor="@color/prime_hairline"
+                        app:solidColor="@android:color/transparent" app:strokeWidth="1dp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="@string/wallpaper_pick"
+                        android:layout_weight="1"
+                        android:text="@string/wallpaper_blur"
                         android:textColor="@color/prime_text_primary"
                         android:textFontWeight="600"
                         android:textSize="@dimen/text_body" />
 
                     <TextView
-                        android:id="@+id/wallpaperCustomState"
+                        android:id="@+id/sliderBlurValue"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="@string/wallpaper_custom_empty"
+                        android:background="@drawable/bg_chip"
+                        android:fontFamily="@font/jetbrains_mono"
+                        android:paddingStart="8dp"
+                        android:paddingTop="4dp"
+                        android:paddingEnd="8dp"
+                        android:paddingBottom="4dp"
+                        android:text="0%"
                         android:textColor="@color/prime_text_secondary"
-                        android:textSize="@dimen/text_caption" />
+                        android:textSize="12sp" />
                 </LinearLayout>
 
+                <SeekBar
+                    android:id="@+id/sliderBlur"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:max="100"
+                    android:progressDrawable="@drawable/bg_slider_track" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/wallpaper_scrim"
+                        android:textColor="@color/prime_text_primary"
+                        android:textFontWeight="600"
+                        android:textSize="@dimen/text_body" />
+
+                    <TextView
+                        android:id="@+id/sliderScrimValue"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_chip"
+                        android:fontFamily="@font/jetbrains_mono"
+                        android:paddingStart="8dp"
+                        android:paddingTop="4dp"
+                        android:paddingEnd="8dp"
+                        android:paddingBottom="4dp"
+                        android:text="45%"
+                        android:textColor="@color/prime_text_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <SeekBar
+                    android:id="@+id/sliderScrim"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:max="85"
+                    android:min="20"
+                    android:progressDrawable="@drawable/bg_slider_track" />
+
                 <com.primemonir.primerroot.PillButton
-                    android:id="@+id/btnPickWallpaper"
+                    android:id="@+id/btnWallpaperReset"
                     android:layout_width="wrap_content"
-                    android:layout_height="40dp"
+                    android:layout_height="36dp"
+                    android:layout_marginTop="12dp"
                     android:paddingStart="18dp"
                     android:paddingEnd="18dp"
-                    android:text="@string/wallpaper_pick_btn"
-                    android:textColor="@color/prime_text_primary"
+                    android:text="@string/wallpaper_reset"
+                    android:textColor="@color/prime_text_secondary"
                     android:textFontWeight="600"
                     android:textSize="13sp"
                     app:cornerRadius="8dp"
                     app:strokeColor="@color/prime_hairline"
                     app:solidColor="@android:color/transparent" app:strokeWidth="1dp" />
             </LinearLayout>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="@string/wallpaper_blur"
-                android:textColor="@color/prime_text_primary"
-                android:textFontWeight="600"
-                android:textSize="@dimen/text_body" />
-
-            <SeekBar
-                android:id="@+id/sliderBlur"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:max="100" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/wallpaper_scrim"
-                android:textColor="@color/prime_text_primary"
-                android:textFontWeight="600"
-                android:textSize="@dimen/text_body" />
-
-            <SeekBar
-                android:id="@+id/sliderScrim"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:max="85"
-                android:min="20" />
-
-            <com.primemonir.primerroot.PillButton
-                android:id="@+id/btnWallpaperReset"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:layout_marginTop="12dp"
-                android:paddingStart="18dp"
-                android:paddingEnd="18dp"
-                android:text="@string/wallpaper_reset"
-                android:textColor="@color/prime_text_secondary"
-                android:textFontWeight="600"
-                android:textSize="13sp"
-                app:cornerRadius="8dp"
-                app:strokeColor="@color/prime_hairline"
-                app:solidColor="@android:color/transparent" app:strokeWidth="1dp" />
         </LinearLayout>
 
-        <!-- Expert Mode -->
+        <!-- Section 2 — ROOT & EXECUTION -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:letterSpacing="0.08"
+            android:text="@string/settings_section_root"
+            android:textAllCaps="true"
+            android:textColor="@color/prime_text_muted"
+            android:textFontWeight="700"
+            android:textSize="@dimen/text_section" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="8dp"
             android:background="@drawable/bg_card"
             android:orientation="vertical"
             android:padding="@dimen/card_padding">
 
             <LinearLayout
+                android:id="@+id/rowSettingsManager"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
+
+                <FrameLayout
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_chip">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/manager_row_title"
+                        android:src="@drawable/ic_shield"
+                        android:tint="@color/prime_text_secondary" />
+                </FrameLayout>
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/settings_default_manager"
+                        android:textColor="@color/prime_text_primary"
+                        android:textFontWeight="600"
+                        android:textSize="16sp" />
+
+                    <TextView
+                        android:id="@+id/settingsManagerName"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/manager_none"
+                        android:textColor="@color/prime_text_secondary"
+                        android:textSize="@dimen/text_caption" />
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@drawable/ic_chevron_right"
+                    android:tint="@color/prime_text_muted" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="12dp"
+                android:background="@color/prime_hairline" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <FrameLayout
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_chip">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/settings_auto_open"
+                        android:src="@drawable/ic_open"
+                        android:tint="@color/prime_text_secondary" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/settings_auto_open"
+                        android:textColor="@color/prime_text_primary"
+                        android:textFontWeight="600"
+                        android:textSize="@dimen/text_body" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/settings_auto_open_desc"
+                        android:textColor="@color/prime_text_secondary"
+                        android:textSize="@dimen/text_caption" />
+                </LinearLayout>
+
+                <Switch
+                    android:id="@+id/switchAutoOpen"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="12dp"
+                android:background="@color/prime_hairline" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <FrameLayout
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_chip">
+
+                    <ImageView
+                        android:id="@+id/settingsExpertIcon"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/expert_mode"
+                        android:src="@drawable/ic_lock"
+                        android:tint="@color/prime_text_muted" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -586,13 +777,150 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Executive About — v2.1.0 premium rewrite: logo badge, developer
-             showcase, no licence text anywhere in-app (the licence lives
-             only in the repo README). -->
+        <!-- Section 3 — EXPERIENCE & HAPTICS -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:letterSpacing="0.08"
+            android:text="@string/settings_section_experience"
+            android:textAllCaps="true"
+            android:textColor="@color/prime_text_muted"
+            android:textFontWeight="700"
+            android:textSize="@dimen/text_section" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="@dimen/card_padding">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <FrameLayout
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_chip">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/settings_haptics"
+                        android:src="@drawable/ic_play_circle"
+                        android:tint="@color/prime_text_secondary" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/settings_haptics"
+                        android:textColor="@color/prime_text_primary"
+                        android:textFontWeight="600"
+                        android:textSize="@dimen/text_body" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/settings_haptics_desc"
+                        android:textColor="@color/prime_text_secondary"
+                        android:textSize="@dimen/text_caption" />
+                </LinearLayout>
+
+                <Switch
+                    android:id="@+id/switchHaptics"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="12dp"
+                android:background="@color/prime_hairline" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <FrameLayout
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_chip">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/settings_reduced_motion"
+                        android:src="@drawable/ic_moon"
+                        android:tint="@color/prime_text_secondary" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/settings_reduced_motion"
+                        android:textColor="@color/prime_text_primary"
+                        android:textFontWeight="600"
+                        android:textSize="@dimen/text_body" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/settings_reduced_motion_desc"
+                        android:textColor="@color/prime_text_secondary"
+                        android:textSize="@dimen/text_caption" />
+                </LinearLayout>
+
+                <Switch
+                    android:id="@+id/switchReducedMotion"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Section 4 — ABOUT & BRAND (Prime Monir) -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
+            android:letterSpacing="0.08"
+            android:text="@string/settings_section_about"
+            android:textAllCaps="true"
+            android:textColor="@color/prime_text_muted"
+            android:textFontWeight="700"
+            android:textSize="@dimen/text_section" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:background="@drawable/bg_card"
             android:elevation="2dp"
             android:orientation="vertical"
@@ -727,10 +1055,42 @@
                 android:textSize="@dimen/text_body" />
 
             <LinearLayout
-                android:id="@+id/rowAboutWebsite"
+                android:id="@+id/rowSettingsAboutDevice"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="12dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:src="@drawable/ic_device"
+                    android:tint="@color/prime_text_secondary" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:text="@string/settings_about_device"
+                    android:textColor="@color/prime_text_primary"
+                    android:textFontWeight="600"
+                    android:textSize="@dimen/text_body" />
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@drawable/ic_chevron_right"
+                    android:tint="@color/prime_text_muted" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/rowAboutWebsite"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 

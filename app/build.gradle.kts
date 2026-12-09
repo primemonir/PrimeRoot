@@ -54,15 +54,18 @@ android {
         // with Run -> Live Logs -> auto-launch manager, scroll-aware
         // liquid dock, sticky-header bottom sheets, slim luxury header,
         // Logs & Tools overhaul, persistent release signing.
+        // 6.0.0 — SOVEREIGN (Prime's order, 2026-12-09): System theme by
+        // default, living hero, pro Logs terminal, executive Settings,
+        // Hardware Passport About. Backend / exploit / signing untouched.
         // versionCode auto-increments: BASE 8 + GITHUB_RUN_NUMBER, so
         // every CI build installs as an update over the previous one.
         // The Build workflow scrapes release notes by matching the tag
-        // against the CHANGELOG heading, so this version and `## 5.0.0`
+        // against the CHANGELOG heading, so this version and `## 6.0.0`
         // have to agree. The version pill, the log header ExploitRunner
         // writes and everything else read these two lines through
         // BuildConfig, so this is the only place the identity lives.
         versionCode = autoVersionCode
-        versionName = "5.1.0"
+        versionName = "6.0.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a")

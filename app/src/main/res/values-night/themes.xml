@@ -3,8 +3,9 @@
 <resources>
     <style name="Theme.PrimeRoot" parent="android:Theme.Material.NoActionBar">
         <!-- v5.1: literal obsidian window background — zero white flash on
-             cold start in dark mode (same value as night prime_paper). -->
-        <item name="android:windowBackground">#07090D</item>
+             cold start in dark mode (same value as night prime_paper).
+             v6.0: #07090E, the Obsidian Atelier base. -->
+        <item name="android:windowBackground">#07090E</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>

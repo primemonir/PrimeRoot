@@ -32,21 +32,15 @@ public final class ThemeManager {
     public static final String THEME_LIGHT = "light";
     public static final String THEME_DARK = "dark";
 
-    /** v2.2.1: one-time migration flag. Phones that already stored
-     *  "system" (Prime's included — his system theme is light, which is
-     *  why v2.2.0 booted white) are moved to "dark" exactly once on the
-     *  first v2.2.1 launch. A later EXPLICIT System choice in Theme
-     *  Studio is respected: the flag is already set, so the migration
-     *  never runs again. */
+    /** v6.0 SOVEREIGN: the v2.2.1 / v3.0 one-time migrations that moved a
+     *  stored "system" to "dark" are DELETED. They made the app boot dark
+     *  even for users who never chose Dark, and they would defeat the v6.0
+     *  SYSTEM default below (a fresh install stores nothing, so the
+     *  migration would have converted the default straight back to dark).
+     *  Stored values are now left exactly as the user left them: an
+     *  explicit Light / Dark pick is respected, and anything the old
+     *  migrations wrote stays until the user re-picks in Settings. */
     public static final String KEY_DARK_MIGRATED = "migrated_to_dark_default_v221";
-
-    /** v3.0: the v2.2.2 screenshots still read theme=system with a LIGHT
-     *  UI — Prime re-picked System in Theme Studio (or the v2.2.1 flag
-     *  was set while "system" was re-stored afterwards), so the old
-     *  migration no longer fires. This second one-time pass moves any
-     *  stored "system" to "dark" once more, so v3.0 launches dark even
-     *  for a phone that drifted back to System. An EXPLICIT System
-     *  choice made AFTER this pass is still respected. */
     public static final String KEY_DARK_MIGRATED_V30 = "migrated_to_dark_default_v300";
 
     public static final String WALLPAPER_NONE = "none";
@@ -70,41 +64,12 @@ public final class ThemeManager {
     }
 
     public static String getThemeMode(Context ctx) {
-        // v2.2.1: Dark is the default. v2.2.0 defaulted to SYSTEM and
-        // Prime's phone runs a light system theme, so the app booted
-        // white (light prime_paper) even though the dark #101318 canvas
-        // existed in values-night — it was just never selected.
-        return prefs(ctx).getString(KEY_THEME, THEME_DARK);
-    }
-
-    /** v2.2.1 one-time migration: a stored "system" becomes "dark".
-     *  Runs before the theme resolves (see {@link #wrap}), so the very
-     *  first v2.2.1 launch already paints dark. Idempotent: the flag is
-     *  set on the first pass whatever the stored value was, so an
-     *  explicit later choice is never overwritten. Safe to call from
-     *  attachBaseContext — apply() updates the in-memory prefs
-     *  synchronously, so the getThemeMode() right after it sees "dark". */
-    public static void migrateStoredSystemToDark(Context ctx) {
-        SharedPreferences sp = prefs(ctx);
-        if (sp.getBoolean(KEY_DARK_MIGRATED, false)) return;
-        SharedPreferences.Editor ed = sp.edit();
-        if (THEME_SYSTEM.equals(sp.getString(KEY_THEME, THEME_DARK))) {
-            ed.putString(KEY_THEME, THEME_DARK);
-        }
-        ed.putBoolean(KEY_DARK_MIGRATED, true);
-        ed.apply();
-    }
-
-    /** v3.0 second pass: same move, new flag — see KEY_DARK_MIGRATED_V30. */
-    public static void migrateStoredSystemToDarkV30(Context ctx) {
-        SharedPreferences sp = prefs(ctx);
-        if (sp.getBoolean(KEY_DARK_MIGRATED_V30, false)) return;
-        SharedPreferences.Editor ed = sp.edit();
-        if (THEME_SYSTEM.equals(sp.getString(KEY_THEME, THEME_DARK))) {
-            ed.putString(KEY_THEME, THEME_DARK);
-        }
-        ed.putBoolean(KEY_DARK_MIGRATED_V30, true);
-        ed.apply();
+        // v6.0 SOVEREIGN: SYSTEM is the default. A fresh install mirrors
+        // the Android OS Dark/Light setting on first launch; the user can
+        // still override to Light or Dark in Settings, and a stored
+        // explicit choice is always respected (see the note on the
+        // deleted v2.2.1/v3.0 migrations above).
+        return prefs(ctx).getString(KEY_THEME, THEME_SYSTEM);
     }
 
     public static void setThemeMode(Context ctx, String mode) {
@@ -148,12 +113,10 @@ public final class ThemeManager {
     }
 
     /** Returns a context whose resources resolve to the chosen theme. Call
-     *  from attachBaseContext, before any view is inflated. Runs the
-     *  v2.2.1 stored-"system" → "dark" migration first, so a phone that
-     *  already stored "system" paints dark on its first v2.2.1 launch. */
+     *  from attachBaseContext, before any view is inflated. v6.0: no
+     *  migration runs here any more — the v2.2.1/v3.0 stored-"system" →
+     *  "dark" passes are deleted, so a fresh install resolves SYSTEM. */
     public static Context wrap(Context base) {
-        migrateStoredSystemToDark(base);
-        migrateStoredSystemToDarkV30(base);
         String mode = getThemeMode(base);
         if (THEME_SYSTEM.equals(mode)) return base;
         int night = THEME_DARK.equals(mode)

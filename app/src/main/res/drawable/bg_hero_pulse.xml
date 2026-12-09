@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v6.0 SOVEREIGN — travelling light pulse for the hero telemetry
+     bars: a soft white band, transparent at both ends, translated
+     across the bar by MainActivity while its track is active. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="0"
+        android:startColor="#00FFFFFF"
+        android:centerColor="#BFFFFFFF"
+        android:endColor="#00FFFFFF"
+        android:type="linear" />
+    <corners android:radius="3dp" />
+</shape>

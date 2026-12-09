@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v6.0 SOVEREIGN — dark-mode log panel: the console MUST stand out
+     from the #07090E canvas, so the night variant carries a crisp
+     visible 1dp top-lit specular border (#2A354D top -> #161D2C
+     bottom) around the #0B0F18 surface. The day variant keeps the
+     existing 1dp white rim, which already reads on the light canvas. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#0B0F18" />
+            <corners android:radius="22dp" />
+            <stroke android:width="1dp" android:color="#2A354D" />
+        </shape>
+    </item>
+    <item android:height="1dp" android:gravity="top">
+        <shape android:shape="rectangle">
+            <solid android:color="#2A354D" />
+            <corners
+                android:topLeftRadius="22dp"
+                android:topRightRadius="22dp" />
+        </shape>
+    </item>
+</layer-list>

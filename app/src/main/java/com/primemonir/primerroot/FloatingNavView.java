@@ -20,7 +20,9 @@ import android.widget.TextView;
  * 96%), 1dp top-lit specular border, soft ambient shadow. Four tabs:
  * Home · Tools · Logs · Settings — labels are single-line, never wrapped
  * (screenshots 67076/67077/67083: "Ho/me", "To/ols", "Lo/gs", "S/ett/ina"),
- * and the active tab takes 1.9x width vs 0.95x inactive.
+ * and the active tab takes 2.0x width vs 0.92x inactive.
+ * <p>v6.0: border contrast polished in both themes (dark rim 0x38 white,
+ * light rim 15% ink); the label also ellipsizes instead of ever wrapping.
  *
  * <p>Scroll-aware (v5.0 §4): scrolling down slides the dock off-screen
  * (translationY +110dp, alpha 0, scale 0.94) on a spring (dampingRatio
@@ -89,8 +91,7 @@ public class FloatingNavView extends LinearLayout {
         bg.setCornerRadius(29 * d);
         bg.setColor(dark ? 0xF0141925 : 0xF5FFFFFF);
         bg.setStroke(Math.max(1, (int) (d + 0.5f)),
-                dark ? 0x29FFFFFF
-                        : getResources().getColor(R.color.prime_hairline, ctx.getTheme()));
+                dark ? 0x38FFFFFF : 0x260B1120);
         setBackground(bg);
         setElevation(24 * d * 0.24f);
         for (int i = 0; i < 4; i++) {
@@ -161,12 +162,12 @@ public class FloatingNavView extends LinearLayout {
     private final float[] tabWeights = {1f, 1f, 1f, 1f};
     private android.animation.ValueAnimator weightAnimator;
 
-    /** Active tab 1.9x vs inactive 0.95x, animated (instant under reduced
+    /** Active tab 2.0x vs inactive 0.92x, animated (instant under reduced
      *  motion), so Home / Tools / Logs / Settings fit on ONE line even on
      *  360dp screens with generous padding. */
     private void morphWeights(int activeTab, boolean animate) {
         float[] target = new float[4];
-        for (int i = 0; i < 4; i++) target[i] = (i == activeTab) ? 1.9f : 0.95f;
+        for (int i = 0; i < 4; i++) target[i] = (i == activeTab) ? 2.0f : 0.92f;
         if (!animate || MotionPrefs.reducedMotion(getContext())) {
             System.arraycopy(target, 0, tabWeights, 0, 4);
             applyWeights();
@@ -209,7 +210,7 @@ public class FloatingNavView extends LinearLayout {
         }
         morphWeights(index, animate);
         if (animate && prev != index) {
-            tabs[index].performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            MotionPrefs.haptic(tabs[index], HapticFeedbackConstants.CLOCK_TICK);
             tabs[index].bounceIcon();
         }
         if (listener != null && prev != index) listener.onTabSelected(index);
@@ -254,8 +255,11 @@ public class FloatingNavView extends LinearLayout {
             label = new TextView(ctx);
             // v5.0 §3d: ONE line, never wrapped — "Ho/me", "To/ols",
             // "Lo/gs", "S/ett/ina" are gone. Overflow stays visible.
+            // v6.0: ellipsize as the last-resort guard, so a label can
+            // never wrap to a second line even if the pill is squeezed.
             label.setSingleLine(true);
             label.setMaxLines(1);
+            label.setEllipsize(android.text.TextUtils.TruncateAt.END);
             label.setText(TAB_LABELS[idx]);
             label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
             label.setTypeface(label.getTypeface(), android.graphics.Typeface.BOLD);
@@ -330,7 +334,9 @@ public class FloatingNavView extends LinearLayout {
                 label.setVisibility(GONE);
             }
             // Pill padding grows with selection (the "expand" half of the morph).
-            int pad = (int) ((12 + 6 * clamped) * d + 0.5f);
+            // v6.0: 10dp + 4dp at full selection (was 12 + 6) — the label
+            // gets the room the v5.1 screenshots proved it needed.
+            int pad = (int) ((10 + 4 * clamped) * d + 0.5f);
             pill.setPadding(pad, 0, pad, 0);
             // Icon: muted when idle, accent-text when selected.
             int iconColor = clamped > 0.5f

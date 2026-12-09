@@ -49,7 +49,8 @@ public final class MotionKit {
 
     /** v5.0 §5C: directional shared-axis tab transition — fade + 20dp
      *  horizontal slide (direction: -1 left, +1 right, 0 = the old
-     *  18dp vertical slide) + 0.98→1.0 subtle depth zoom, 260ms. */
+     *  18dp vertical slide) + 0.98→1.0 subtle depth zoom, 240ms
+     *  (v6.0 §6: the shared-axis standard). */
     public static void animatePageIn(View page, int direction) {
         if (MotionPrefs.reducedMotion(page.getContext())) {
             page.setAlpha(1f);
@@ -74,7 +75,7 @@ public final class MotionKit {
         }
         page.animate().alpha(1f).translationX(0f).translationY(0f)
                 .scaleX(1f).scaleY(1f)
-                .setDuration(260).setInterpolator(FAST_OUT_SLOW_IN).start();
+                .setDuration(240).setInterpolator(FAST_OUT_SLOW_IN).start();
     }
 
     /** Staggered entrance for a page's cards: 24dp→0, alpha 0→1, 45ms apart. */
@@ -170,13 +171,15 @@ public final class MotionKit {
      * release (dampingRatio 0.65, stiffness 450) + KEYBOARD_TAP haptic.
      * The touch listener returns false so the view's own click still fires.
      */
-    public static void attachPress(View v) {
+    /** v6.0 §2: press feedback with an explicit down-scale — the
+     *  quick toggles bounce 0.93f -> 1.0f, everything else 0.96f. */
+    public static void attachPressScale(View v, float downScale) {
         if (v == null) return;
         v.setOnTouchListener((view, ev) -> {
             switch (ev.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                    springScale(view, PRESS_SCALE);
+                    MotionPrefs.haptic(view, HapticFeedbackConstants.KEYBOARD_TAP);
+                    springScale(view, downScale);
                     break;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
@@ -187,6 +190,10 @@ public final class MotionKit {
             }
             return false;
         });
+    }
+
+    public static void attachPress(View v) {
+        attachPressScale(v, PRESS_SCALE);
     }
 
     private static final class PressState {

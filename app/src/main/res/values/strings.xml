@@ -244,7 +244,7 @@
     <string name="about_credits_body">PrimeRoot is built on the DirtyFrag root method by mitschud and contributors. Interface typefaces: Plus Jakarta Sans, JetBrains Mono, Noto Sans Bengali.</string>
 
     <!-- v2.2.0 — Replica rebuild (pixel-faithful reference screens) -->
-    <string name="hero_sub_default">PrimeRoot v3.0 · KernelSU-Next</string>
+    <string name="hero_sub_default">PrimeRoot v6.0 · KernelSU-Next</string>
     <string name="hero_patch_label">Patch ›</string>
     <string name="hero_su_label">SU Status ›</string>
     <string name="hero_cap_patch_idle">Patch not applied</string>
@@ -259,7 +259,7 @@
     <string name="toggle_reboot">Auto reboot</string>
     <string name="strip_title">PRIMEROOT</string>
     <string name="strip_sub_idle">Pick a root manager, then run temporary root.</string>
-    <string name="strip_sub_patch">The patch landed. Reboot device or trigger temporary root.</string>
+    <string name="strip_sub_patch">Patch landed — tap Run or reboot to activate.</string>
     <string name="strip_sub_rooted">Root is live. Reboot to end the session.</string>
     <string name="strip_sub_failed">The exploit failed. Reboot and try again.</string>
     <string name="strip_sub_running">The exploit is running. Do not close the app.</string>
@@ -347,7 +347,10 @@
     <string name="root_success_banner">✓ Root Active — Launching %1$s…</string>
     <string name="root_success_stay">Stay</string>
     <string name="log_run_now">Run Now</string>
-    <string name="log_live_stream">● LIVE STREAM</string>
+    <!-- v6.0: the "●" is gone — the pulsing emerald dot View next to this
+         label is the only dot. The bullet in the text was the second green
+         dot in the v5.1 Logs screenshots. -->
+    <string name="log_live_stream">LIVE STREAM</string>
     <string name="log_lines_format">%1$d lines</string>
     <string name="reboot_device">Reboot Device</string>
     <string name="reboot_device_desc">Restart now — root lasts until reboot</string>
@@ -371,11 +374,11 @@
     <string name="spotlight_name_full">Moniruzzaman Monir</string>
     <string name="spotlight_role">Lead Developer &amp; Architect</string>
     <string name="spotlight_tagline">Temporary root, engineered cleanly.</string>
-    <string name="spotlight_whatsnew">What\'s New in v5.1</string>
-    <string name="spotlight_whatsnew_sub">v5.1.0 \u00b7 Titanium Polish</string>
+    <string name="spotlight_whatsnew">What\'s New in v6.0</string>
+    <string name="spotlight_whatsnew_sub">v6.0.0 \u00b7 SOVEREIGN</string>
     <string name="spotlight_credits">Open-Source &amp; Credits</string>
     <string name="spotlight_credits_sub">DirtyFrag / DFRoot \u00b7 GPL-2.0</string>
-    <string name="spotlight_whatsnew_body">\u2022 Home hero clears the slim header on every screen\n\u2022 Settings wallpaper chips are now a 3x2 grid \u2014 Ambient and Custom Photo never clip\n\u2022 Theme Studio Live Preview renders your theme, accent, wallpaper and blur live\n\u2022 Developer &amp; Brand Spotlight card in About Device\n\u2022 Live activity pill in the header \u2014 tap it to jump to Live Logs\n\u2022 Hero restyles per state: cobalt idle, amber Patch Landed, emerald Root Active\n\u2022 SU Self-Check runs a 5-row animated diagnostic with Re-check\n\u2022 Root Manager sheet has a one-tap Open button per manager\n\u2022 Haptic choreography: tick on tabs and sliders, click on toggles and chips, confirm on Run\n\u2022 Zero-flash cold start and a \u201cReport copied\u201d pill</string>
+    <string name="spotlight_whatsnew_body">\u2022 SOVEREIGN overhaul: System theme by default, slim 44dp headers, zero tab bleed\n\u2022 Living hero card — drifting light orbs, telemetry pulse, glass quick toggles\n\u2022 Logs rebuilt as a pro terminal: connected pipeline stepper, compact toolbar, visible borders\n\u2022 Settings rebuilt as executive grouped sections — no more empty preview box\n\u2022 About Device is now a Hardware Passport: obsidian-titanium, live radar rings\n\u2022 Auto-open manager, tactile haptics and reduced-motion toggles in Settings</string>
     <string name="spotlight_credits_body">PrimeRoot is built on the DirtyFrag / DFRoot research base (GPL-2.0). The kernel modules, the dfroot exploit flow and the original research belong to their authors; this app re-implements and extends that work under the same GPL-2.0 terms. PrimeRoot itself is free and open source \u2014 see github.com/primemonir/PrimeRoot.</string>
     <string name="selfcheck_recheck">Re-check</string>
     <string name="selfcheck_su">SU Binary</string>
@@ -388,4 +391,31 @@
     <string name="report_copied_banner">Report copied</string>
     <string name="preview_meta">%1$s \u00b7 %2$s \u00b7 %3$s \u00b7 Blur %4$d \u00b7 Dim %5$d</string>
     <string name="manager_open">Open manager</string>
+
+    <!-- v6.0 SOVEREIGN -->
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_section_root">Root &amp; Execution</string>
+    <string name="settings_section_experience">Experience &amp; Haptics</string>
+    <string name="settings_section_about">About &amp; Brand</string>
+    <string name="settings_theme_mode">Theme Mode</string>
+    <string name="settings_accent">Accent Color</string>
+    <string name="settings_background">Background Style</string>
+    <string name="settings_live_meta">%1$s \u00b7 %2$s \u00b7 %3$s</string>
+    <string name="settings_default_manager">Default Root Manager</string>
+    <string name="settings_auto_open">Auto-Open Manager on Success</string>
+    <string name="settings_auto_open_desc">Launch the root manager automatically after a successful run</string>
+    <string name="settings_haptics">Tactile Haptics</string>
+    <string name="settings_haptics_desc">Tap and press feedback throughout the app</string>
+    <string name="settings_reduced_motion">Reduced Motion</string>
+    <string name="settings_reduced_motion_desc">Freeze ambient and hero animations</string>
+    <string name="settings_about_device">About Device &amp; Hardware</string>
+    <string name="settings_about_device_desc">Full hardware passport and telemetry</string>
+    <string name="settings_reset">Reset appearance</string>
+    <string name="settings_reset_done">Appearance reset to defaults</string>
+    <string name="log_search_btn">Search log</string>
+    <string name="log_clear">Clear console</string>
+    <string name="about_passport">PRIMEROOT \u2022 HARDWARE PASSPORT</string>
+    <string name="page_tools_title">Tools</string>
+    <string name="page_logs_title">Live Logs</string>
+    <string name="page_settings_title">Settings</string>
 </resources>

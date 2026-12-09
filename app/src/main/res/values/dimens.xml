@@ -20,7 +20,7 @@
     <dimen name="text_section">11sp</dimen>
     <dimen name="text_body">14sp</dimen>
     <dimen name="text_caption">12sp</dimen>
-    <dimen name="text_log">12sp</dimen>
+    <dimen name="text_log">11.5sp</dimen>
     <dimen name="text_telemetry">13sp</dimen>
     <dimen name="button_height">54dp</dimen>
     <dimen name="card_padding">16dp</dimen>

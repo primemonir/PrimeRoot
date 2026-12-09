@@ -21,19 +21,18 @@
         android:paddingEnd="16dp"
         android:paddingBottom="120dp">
 
-        <!-- Top Bar: circular back button + "About device" -->
+        <!-- v6.0: single compact 44dp bar — 34dp circular back +
+             "About Device" + compact Copy icon-pill. Zero wasted gap. -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="48dp"
+            android:layout_height="44dp"
             android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingTop="0dp"
-            android:paddingBottom="8dp">
+            android:orientation="horizontal">
 
             <ImageButton
                 android:id="@+id/btnAboutBack"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
                 android:background="@drawable/bg_back_circle"
                 android:contentDescription="@string/about_device_title"
                 android:src="@drawable/ic_back"
@@ -54,19 +53,14 @@
                 android:layout_height="1dp"
                 android:layout_weight="1" />
 
-            <com.primemonir.primerroot.PillButton
+            <ImageButton
                 android:id="@+id/btnCopyReport"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:text="@string/copy_report"
-                android:textColor="@color/prime_text_primary"
-                android:textFontWeight="600"
-                android:textSize="13sp"
-                app:cornerRadius="8dp"
-                app:strokeColor="@color/prime_hairline"
-                app:solidColor="@android:color/transparent" app:strokeWidth="1dp" />
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_chip"
+                android:contentDescription="@string/copy_report"
+                android:src="@drawable/ic_copy"
+                android:tint="@color/prime_text_primary" />
         </LinearLayout>
 
         <!-- v5.1 Part 2g: "Report copied" pill banner, auto-dismissing. -->
@@ -87,14 +81,17 @@
             android:textSize="13sp"
             android:visibility="gone" />
 
-        <!-- Cobalt Radial Hero Identity Card -->
+        <!-- v6.0 SOVEREIGN: Flagship Hardware Passport — sculpted
+             obsidian-titanium (26dp, gold specular rim) with live
+             animated radar/telemetry rings behind a 56dp squircle
+             emblem. The flat bright-blue rectangle is gone. -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="280dp"
-            android:background="@drawable/bg_about_hero"
+            android:background="@drawable/bg_about_passport"
             android:elevation="2dp">
 
-            <!-- 3 large ultra-thin concentric rings, top-right, logo inside -->
+            <!-- Live concentric radar rings, top-right, emblem inside -->
             <FrameLayout
                 android:layout_width="300dp"
                 android:layout_height="300dp"
@@ -102,35 +99,22 @@
                 android:layout_marginTop="-50dp"
                 android:layout_marginEnd="-70dp">
 
-                <View
+                <com.primemonir.primerroot.RadarRingsView
+                    android:id="@+id/aboutRings"
                     android:layout_width="300dp"
                     android:layout_height="300dp"
-                    android:layout_gravity="center"
-                    android:background="@drawable/bg_ring" />
+                    android:layout_gravity="center" />
 
-                <View
-                    android:layout_width="240dp"
-                    android:layout_height="240dp"
-                    android:layout_gravity="center"
-                    android:background="@drawable/bg_ring" />
-
-                <View
-                    android:layout_width="180dp"
-                    android:layout_height="180dp"
-                    android:layout_gravity="center"
-                    android:background="@drawable/bg_ring" />
-
-                <!-- v5.0: logo in a crisp rounded-squircle bezel. -->
                 <FrameLayout
-                    android:layout_width="84dp"
-                    android:layout_height="84dp"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
                     android:layout_gravity="center"
                     android:background="@drawable/bg_logo_bezel"
                     android:elevation="4dp">
 
                     <ImageView
-                        android:layout_width="72dp"
-                        android:layout_height="72dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:layout_gravity="center"
                         android:contentDescription="@string/app_name"
                         android:src="@drawable/prime_logo" />
@@ -143,14 +127,41 @@
                 android:orientation="vertical"
                 android:padding="22dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:letterSpacing="0.2"
-                    android:text="@string/strip_title"
-                    android:textColor="#D6E4FF"
-                    android:textFontWeight="700"
-                    android:textSize="12sp" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:letterSpacing="0.2"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:text="@string/about_passport"
+                        android:textColor="#D6E4FF"
+                        android:textFontWeight="700"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/aboutVersionPill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_chip_frost"
+                        android:fontFamily="@font/jetbrains_mono"
+                        android:paddingStart="10dp"
+                        android:paddingTop="4dp"
+                        android:paddingEnd="10dp"
+                        android:paddingBottom="4dp"
+                        android:text="v6.0"
+                        android:textColor="#FFFFFF"
+                        android:textFontWeight="700"
+                        android:textSize="11sp" />
+                </LinearLayout>
 
                 <View
                     android:layout_width="match_parent"
@@ -162,19 +173,23 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/plus_jakarta_sans"
-                    android:lineHeight="38sp"
+                    android:lineHeight="34sp"
                     android:maxLines="2"
                     android:textColor="#FFFFFF"
                     android:textFontWeight="800"
-                    android:textSize="32sp" />
+                    android:textSize="28sp" />
 
                 <TextView
                     android:id="@+id/aboutModelSub"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
+                    android:fontFamily="@font/jetbrains_mono"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:ellipsize="end"
                     android:textColor="#BFD4FF"
-                    android:textSize="14sp" />
+                    android:textSize="13sp" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -189,7 +204,9 @@
                         android:layout_weight="1"
                         android:ellipsize="end"
                         android:gravity="center"
+                        android:maxLines="1"
                         android:singleLine="true"
+                       
                         android:background="@drawable/bg_chip_frost"
                         android:paddingStart="12dp"
                         android:paddingTop="8dp"
@@ -207,7 +224,9 @@
                         android:layout_weight="1"
                         android:ellipsize="end"
                         android:gravity="center"
+                        android:maxLines="1"
                         android:singleLine="true"
+                       
                         android:background="@drawable/bg_chip_frost"
                         android:paddingStart="12dp"
                         android:paddingTop="8dp"
@@ -225,7 +244,9 @@
                         android:layout_weight="1"
                         android:ellipsize="end"
                         android:gravity="center"
+                        android:maxLines="1"
                         android:singleLine="true"
+                       
                         android:background="@drawable/bg_chip_frost"
                         android:paddingStart="12dp"
                         android:paddingTop="8dp"
@@ -246,7 +267,7 @@
             android:paddingTop="20dp"
             android:paddingBottom="12dp"
             android:text="@string/about_hardware"
-            android:textColor="#9EB8FF"
+            android:textColor="@color/prime_text_secondary"
             android:textFontWeight="600"
             android:textSize="15sp" />
 
@@ -988,7 +1009,7 @@
             android:paddingTop="20dp"
             android:paddingBottom="12dp"
             android:text="@string/about_primerroot"
-            android:textColor="#9EB8FF"
+            android:textColor="@color/prime_text_secondary"
             android:textFontWeight="600"
             android:textSize="15sp" />
 

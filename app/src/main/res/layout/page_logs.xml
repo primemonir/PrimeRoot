@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PrimeRoot v2.0 APEX — Page 3: Logs (Live Diagnostic Console).
+<!-- PrimeRoot v6.0 SOVEREIGN — Page 3: Logs (Live Diagnostic Console).
+     Complete redesign: connected animated pipeline stepper, compact
+     34dp scrollable filter bar, collapsible search, one-row control
+     strip, high-contrast terminal with visible borders in Dark Mode
+     and a single pulsing emerald dot.
      The ScrollView keeps the binding id "scroll" so MainActivity.report()
      still scrolls to the newest line. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
@@ -16,12 +20,15 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingStart="20dp"
-        android:paddingTop="12dp"
+        android:paddingTop="8dp"
         android:paddingEnd="20dp"
         android:paddingBottom="@dimen/page_bottom_padding">
 
-        <!-- v5.0: Live Execution Stepper Strip — 4-stage pipeline:
-             1 Init → 2 Patch → 3 Verify SU → 4 Launch, with elapsed timer. -->
+        <!-- v6.0: Connected Animated Pipeline Stepper — Init → Patch →
+             Verify SU → Launch on one continuous 2dp track. The fill
+             animates from node to node as stages advance; pending nodes
+             are recessed glass, the active node glows, completed nodes
+             are solid emerald with a checkmark. Timer in JetBrains Mono. -->
         <LinearLayout
             android:id="@+id/logStepper"
             android:layout_width="match_parent"
@@ -60,209 +67,255 @@
                     android:textSize="12sp" />
             </LinearLayout>
 
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="28dp"
+                android:layout_marginTop="10dp">
+
+                <View
+                    android:id="@+id/stepTrackBg"
+                    android:layout_width="match_parent"
+                    android:layout_height="2dp"
+                    android:layout_gravity="center_vertical"
+                    android:layout_marginStart="13dp"
+                    android:layout_marginEnd="13dp"
+                    android:background="#242B3D" />
+
+                <View
+                    android:id="@+id/stepTrackFill"
+                    android:layout_width="0dp"
+                    android:layout_height="2dp"
+                    android:layout_gravity="center_vertical|start"
+                    android:layout_marginStart="13dp"
+                    android:background="@color/prime_accent_cobalt" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/stepNode1"
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:background="@drawable/bg_circle"
+                            android:gravity="center"
+                            android:text="1"
+                            android:textColor="@color/prime_text_muted"
+                            android:textFontWeight="700"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/stepNode2"
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:background="@drawable/bg_circle"
+                            android:gravity="center"
+                            android:text="2"
+                            android:textColor="@color/prime_text_muted"
+                            android:textFontWeight="700"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/stepNode3"
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:background="@drawable/bg_circle"
+                            android:gravity="center"
+                            android:text="3"
+                            android:textColor="@color/prime_text_muted"
+                            android:textFontWeight="700"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/stepNode4"
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:background="@drawable/bg_circle"
+                            android:gravity="center"
+                            android:text="4"
+                            android:textColor="@color/prime_text_muted"
+                            android:textFontWeight="700"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </FrameLayout>
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="4dp"
                 android:orientation="horizontal">
 
-                <LinearLayout
+                <TextView
+                    android:id="@+id/stepLabel1"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:gravity="center_horizontal"
-                    android:orientation="vertical">
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:text="@string/step_init"
+                    android:textColor="@color/prime_text_muted"
+                    android:textSize="10sp" />
 
-                    <TextView
-                        android:id="@+id/stepNode1"
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
-                        android:background="@drawable/bg_circle"
-                        android:gravity="center"
-                        android:text="1"
-                        android:textColor="@color/prime_text_muted"
-                        android:textFontWeight="700"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:id="@+id/stepLabel1"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:text="@string/step_init"
-                        android:textColor="@color/prime_text_muted"
-                        android:textSize="10sp" />
-                </LinearLayout>
-
-                <LinearLayout
+                <TextView
+                    android:id="@+id/stepLabel2"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:gravity="center_horizontal"
-                    android:orientation="vertical">
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:text="@string/step_patch"
+                    android:textColor="@color/prime_text_muted"
+                    android:textSize="10sp" />
 
-                    <TextView
-                        android:id="@+id/stepNode2"
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
-                        android:background="@drawable/bg_circle"
-                        android:gravity="center"
-                        android:text="2"
-                        android:textColor="@color/prime_text_muted"
-                        android:textFontWeight="700"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:id="@+id/stepLabel2"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:text="@string/step_patch"
-                        android:textColor="@color/prime_text_muted"
-                        android:textSize="10sp" />
-                </LinearLayout>
-
-                <LinearLayout
+                <TextView
+                    android:id="@+id/stepLabel3"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:gravity="center_horizontal"
-                    android:orientation="vertical">
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:text="@string/step_verify"
+                    android:textColor="@color/prime_text_muted"
+                    android:textSize="10sp" />
 
-                    <TextView
-                        android:id="@+id/stepNode3"
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
-                        android:background="@drawable/bg_circle"
-                        android:gravity="center"
-                        android:text="3"
-                        android:textColor="@color/prime_text_muted"
-                        android:textFontWeight="700"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:id="@+id/stepLabel3"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:text="@string/step_verify"
-                        android:textColor="@color/prime_text_muted"
-                        android:textSize="10sp" />
-                </LinearLayout>
-
-                <LinearLayout
+                <TextView
+                    android:id="@+id/stepLabel4"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:gravity="center_horizontal"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/stepNode4"
-                        android:layout_width="28dp"
-                        android:layout_height="28dp"
-                        android:background="@drawable/bg_circle"
-                        android:gravity="center"
-                        android:text="4"
-                        android:textColor="@color/prime_text_muted"
-                        android:textFontWeight="700"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:id="@+id/stepLabel4"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:maxLines="1"
-                        android:singleLine="true"
-                        android:text="@string/step_launch"
-                        android:textColor="@color/prime_text_muted"
-                        android:textSize="10sp" />
-                </LinearLayout>
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:text="@string/step_launch"
+                    android:textColor="@color/prime_text_muted"
+                    android:textSize="10sp" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Filter chips — v3.0: frosted pill filter bar -->
-        <LinearLayout
+        <!-- v6.0: Compact Unified Control Strip — filter pills in one
+             sleek 34dp horizontally scrollable bar. -->
+        <HorizontalScrollView
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_frost_pill"
-            android:orientation="horizontal"
-            android:padding="6dp">
+            android:layout_height="34dp"
+            android:layout_marginTop="10dp"
+            android:scrollbars="none">
 
-            <TextView
-                android:id="@+id/chipFilterAll"
-                android:layout_width="0dp"
-                android:layout_height="36dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_chip_selected"
-                android:gravity="center"
-                android:text="@string/log_filter_all"
-                android:textColor="@color/prime_on_accent_dark"
-                android:textFontWeight="700"
-                android:textSize="@dimen/text_caption" />
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/chipFilterInfo"
-                android:layout_width="0dp"
-                android:layout_height="36dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_chip"
-                android:gravity="center"
-                android:text="@string/log_filter_info"
-                android:textColor="@color/prime_text_secondary"
-                android:textFontWeight="700"
-                android:textSize="@dimen/text_caption" />
+                <TextView
+                    android:id="@+id/chipFilterAll"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_chip_selected"
+                    android:gravity="center"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="@string/log_filter_all"
+                    android:textColor="@color/prime_on_accent_dark"
+                    android:textFontWeight="700"
+                    android:textSize="@dimen/text_caption" />
 
-            <TextView
-                android:id="@+id/chipFilterOk"
-                android:layout_width="0dp"
-                android:layout_height="36dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_chip"
-                android:gravity="center"
-                android:text="@string/log_filter_ok"
-                android:textColor="@color/prime_text_secondary"
-                android:textFontWeight="700"
-                android:textSize="@dimen/text_caption" />
+                <TextView
+                    android:id="@+id/chipFilterInfo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_chip"
+                    android:gravity="center"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="@string/log_filter_info"
+                    android:textColor="@color/prime_text_secondary"
+                    android:textFontWeight="700"
+                    android:textSize="@dimen/text_caption" />
 
-            <TextView
-                android:id="@+id/chipFilterWarn"
-                android:layout_width="0dp"
-                android:layout_height="36dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_chip"
-                android:gravity="center"
-                android:text="@string/log_filter_warn"
-                android:textColor="@color/prime_text_secondary"
-                android:textFontWeight="700"
-                android:textSize="@dimen/text_caption" />
+                <TextView
+                    android:id="@+id/chipFilterOk"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_chip"
+                    android:gravity="center"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="@string/log_filter_ok"
+                    android:textColor="@color/prime_text_secondary"
+                    android:textFontWeight="700"
+                    android:textSize="@dimen/text_caption" />
 
-            <TextView
-                android:id="@+id/chipFilterErr"
-                android:layout_width="0dp"
-                android:layout_height="36dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_chip"
-                android:gravity="center"
-                android:text="@string/log_filter_err"
-                android:textColor="@color/prime_text_secondary"
-                android:textFontWeight="700"
-                android:textSize="@dimen/text_caption" />
-        </LinearLayout>
+                <TextView
+                    android:id="@+id/chipFilterWarn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_chip"
+                    android:gravity="center"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="@string/log_filter_warn"
+                    android:textColor="@color/prime_text_secondary"
+                    android:textFontWeight="700"
+                    android:textSize="@dimen/text_caption" />
 
-        <!-- Search -->
+                <TextView
+                    android:id="@+id/chipFilterErr"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_chip"
+                    android:gravity="center"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="@string/log_filter_err"
+                    android:textColor="@color/prime_text_secondary"
+                    android:textFontWeight="700"
+                    android:textSize="@dimen/text_caption" />
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <!-- v6.0: search collapses into the 🔍 button on the control row
+             below; tapping it expands this field (AnimatedVisibility). -->
         <LinearLayout
+            android:id="@+id/logSearchBox"
             android:layout_width="match_parent"
             android:layout_height="48dp"
             android:layout_marginTop="10dp"
@@ -270,7 +323,8 @@
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="12dp"
-            android:paddingEnd="12dp">
+            android:paddingEnd="12dp"
+            android:visibility="gone">
 
             <ImageView
                 android:layout_width="18dp"
@@ -294,7 +348,7 @@
                 android:textSize="@dimen/text_body" />
         </LinearLayout>
 
-        <!-- Controls: pause / auto-scroll / copy / export -->
+        <!-- v6.0: one compact control row — 🔍 Pause Auto-scroll Copy Export. -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -302,10 +356,20 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
+            <ImageButton
+                android:id="@+id/btnLogSearchToggle"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_chip"
+                android:contentDescription="@string/log_search_btn"
+                android:src="@drawable/ic_search"
+                android:tint="@color/prime_text_secondary" />
+
             <com.primemonir.primerroot.PillButton
                 android:id="@+id/btnLogPause"
                 android:layout_width="wrap_content"
                 android:layout_height="36dp"
+                android:layout_marginStart="8dp"
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
                 android:text="@string/log_pause"
@@ -317,18 +381,18 @@
                 app:solidColor="@android:color/transparent" app:strokeWidth="1dp" />
 
             <TextView
+                android:id="@+id/logAutoscrollPill"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_chip_selected"
+                android:gravity="center"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
                 android:text="@string/log_autoscroll"
-                android:textColor="@color/prime_text_secondary"
+                android:textColor="@color/prime_on_accent_dark"
+                android:textFontWeight="700"
                 android:textSize="@dimen/text_caption" />
-
-            <Switch
-                android:id="@+id/switchLogAutoscroll"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp" />
 
             <View
                 android:layout_width="0dp"
@@ -407,7 +471,11 @@
                 android:progressTint="#34D399" />
         </LinearLayout>
 
-        <!-- Terminal card -->
+        <!-- v6.0: High-Contrast Flagship Terminal Card — #0B0F18 surface
+             with a crisp visible 1dp top-lit specular border in Dark Mode
+             (drawable-night/bg_log_panel). Sleek #101624 header strip:
+             ONE pulsing emerald dot + LIVE STREAM (left), manager pill +
+             monospace line count (right). -->
         <LinearLayout
             android:id="@+id/logCard"
             android:layout_width="match_parent"
@@ -421,78 +489,84 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:background="@drawable/bg_terminal_header"
+                android:orientation="vertical"
+                android:padding="10dp">
 
-                <TextView
-                    android:layout_width="0dp"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:letterSpacing="0.08"
-                    android:text="@string/log_title"
-                    android:textAllCaps="true"
-                    android:textColor="@color/prime_text_muted"
-                    android:textFontWeight="700"
-                    android:textSize="@dimen/text_section" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <ImageButton
-                    android:id="@+id/btnShareLog"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="?android:attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/log_share"
-                    android:src="@drawable/ic_copy"
-                    android:tint="@color/prime_text_secondary" />
-            </LinearLayout>
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:letterSpacing="0.08"
+                        android:text="@string/log_title"
+                        android:textAllCaps="true"
+                        android:textColor="@color/prime_text_muted"
+                        android:textFontWeight="700"
+                        android:textSize="@dimen/text_section" />
 
-            <!-- v5.0: macOS-style status header — pulsing LIVE dot,
-                 line count, selected manager name. -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                    <ImageButton
+                        android:id="@+id/btnShareLog"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="?android:attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/log_share"
+                        android:src="@drawable/ic_copy"
+                        android:tint="@color/prime_text_secondary" />
+                </LinearLayout>
 
-                <View
-                    android:id="@+id/logLiveDot"
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
-                    android:background="@drawable/bg_dot" />
-
-                <TextView
-                    android:id="@+id/logLiveLabel"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:text="@string/log_live_stream"
-                    android:textColor="#10B981"
-                    android:textFontWeight="700"
-                    android:textSize="11sp" />
+                    android:layout_marginTop="10dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <View
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1" />
+                    <View
+                        android:id="@+id/logLiveDot"
+                        android:layout_width="8dp"
+                        android:layout_height="8dp"
+                        android:background="@drawable/bg_dot" />
 
-                <TextView
-                    android:id="@+id/logManagerName"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textColor="@color/prime_text_muted"
-                    android:textSize="11sp" />
+                    <TextView
+                        android:id="@+id/logLiveLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:text="@string/log_live_stream"
+                        android:textColor="#10B981"
+                        android:textFontWeight="700"
+                        android:textSize="11sp" />
 
-                <TextView
-                    android:id="@+id/logLineCount"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/jetbrains_mono"
-                    android:text="0 lines"
-                    android:textColor="@color/prime_text_muted"
-                    android:textSize="11sp" />
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+
+                    <TextView
+                        android:id="@+id/logManagerName"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="8dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/prime_text_muted"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/logLineCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/jetbrains_mono"
+                        android:text="0 lines"
+                        android:textColor="@color/prime_text_muted"
+                        android:textSize="11sp" />
+                </LinearLayout>
             </LinearLayout>
 
             <TextView
@@ -504,6 +578,15 @@
                 android:text="@string/log_empty_title"
                 android:textColor="@color/prime_text_muted"
                 android:textSize="@dimen/text_body" />
+
+            <!-- v6.0: blinking terminal cursor under the empty state. -->
+            <View
+                android:id="@+id/logEmptyCursor"
+                android:layout_width="10dp"
+                android:layout_height="16dp"
+                android:layout_gravity="center"
+                android:layout_marginTop="10dp"
+                android:background="@color/prime_accent_cobalt" />
 
             <!-- v5.0: quick Run Now pill inside the empty state. -->
             <com.primemonir.primerroot.PillButton

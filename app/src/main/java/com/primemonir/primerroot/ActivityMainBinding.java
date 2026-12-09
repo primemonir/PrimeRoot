@@ -43,6 +43,11 @@ public final class ActivityMainBinding {
     public final View topBarHairline;
     public final ImageView mark;
     public final TextView wordmark;
+    // v6.0 SOVEREIGN slim header: brand group shows ONLY on Home; the
+    // per-page title + one contextual action replace it elsewhere.
+    public final LinearLayout brandGroup;
+    public final TextView pageTitle;
+    public final ImageButton pageAction;
     public final TextView headerStatusPill;
     // v5.1 TITANIUM POLISH fields.
     public final LinearLayout topBarContent;
@@ -50,9 +55,6 @@ public final class ActivityMainBinding {
     public final View headerActivityDot;
     public final LinearLayout heroActionRow;
     public final PillButton btnHeroOpenManager;
-    public final FrameLayout themePreviewCanvas;
-    public final WallpaperView themePreviewWallpaper;
-    public final TextView themePreviewMeta;
     public final TextView copyBanner;
     public final LinearLayout spotlightCard;
     public final LinearLayout rowSpotWebsite;
@@ -81,8 +83,10 @@ public final class ActivityMainBinding {
     public final TextView telemetryPct;
     public final TextView telemetrySu;
     public final TextView heroVersionLine;
-    public final View heroSheen1;
-    public final View heroSheen2;
+    // v6.0 SOVEREIGN: the living hero canvas + travelling bar pulses.
+    public final HeroAmbientView heroAmbient;
+    public final View heroPulsePatch;
+    public final View heroPulseSu;
     public final ProgressBar heroBarPatch;
     public final ProgressBar heroBarSu;
     public final TextView heroCapPatch;
@@ -110,7 +114,10 @@ public final class ActivityMainBinding {
 
     // About & Hardware page.
     public final ImageButton btnAboutBack;
-    public final PillButton btnCopyReport;
+    // v6.0: Copy Report is a compact 34dp icon-pill, not a text pill.
+    public final ImageButton btnCopyReport;
+    public final RadarRingsView aboutRings;
+    public final TextView aboutVersionPill;
     public final LinearLayout aboutTelemetryRow;
     public final LinearLayout aboutTelemetryBox;
     public final ImageView aboutTelemetryChevron;
@@ -166,7 +173,10 @@ public final class ActivityMainBinding {
     public final LinearLayout rowDeviceInfo;
 
     // Logs: Live Diagnostic Console — v5.0: stepper, banner, terminal header.
+    // v6.0: connected track + fill, collapsible search, pill controls.
     public final LinearLayout logStepper;
+    public final View stepTrackBg;
+    public final View stepTrackFill;
     public final TextView logStepState;
     public final TextView logStepTimer;
     public final TextView stepNode1;
@@ -190,6 +200,10 @@ public final class ActivityMainBinding {
     public final ImageButton btnShareLog;
     public final TextView logText;
     public final TextView logEmpty;
+    public final View logEmptyCursor;
+    public final LinearLayout logSearchBox;
+    public final ImageButton btnLogSearchToggle;
+    public final TextView logAutoscrollPill;
     public final TextView chipFilterAll;
     public final TextView chipFilterInfo;
     public final TextView chipFilterOk;
@@ -197,15 +211,17 @@ public final class ActivityMainBinding {
     public final TextView chipFilterErr;
     public final EditText logSearch;
     public final PillButton btnLogPause;
-    public final Switch switchLogAutoscroll;
     public final ImageButton btnLogCopy;
     public final ImageButton btnLogExport;
 
     // Settings: Theme Studio, Wallpaper Engine, About.
-    public final LinearLayout themePreviewCard;
-    public final TextView themePreviewTitle;
-    public final TextView themePreviewBody;
-    public final PillButton themePreviewBtn;
+    // v6.0: sliding segment indicator + 56dp live swatch strip.
+    public final View segIndicator;
+    public final LinearLayout accentStrip;
+    public final View stripTileCanvas;
+    public final View stripTileCard;
+    public final View stripTileAccent;
+    public final TextView stripMeta;
     public final TextView segThemeLight;
     public final TextView segThemeDark;
     public final TextView segThemeSystem;
@@ -219,12 +235,24 @@ public final class ActivityMainBinding {
     public final TextView wpRings;
     public final TextView wpWave;
     public final TextView wpCustom;
+    public final LinearLayout wallpaperCustomPanel;
     public final ImageView wallpaperThumb;
     public final PillButton btnPickWallpaper;
     public final TextView wallpaperCustomState;
     public final SeekBar sliderBlur;
+    public final TextView sliderBlurValue;
     public final SeekBar sliderScrim;
+    public final TextView sliderScrimValue;
     public final PillButton btnWallpaperReset;
+    // v6.0 §4 sections 2–3: manager row, auto-open, expert, haptics,
+    // reduced motion + the About Device row in section 4.
+    public final LinearLayout rowSettingsManager;
+    public final TextView settingsManagerName;
+    public final ImageView settingsExpertIcon;
+    public final Switch switchAutoOpen;
+    public final Switch switchHaptics;
+    public final Switch switchReducedMotion;
+    public final LinearLayout rowSettingsAboutDevice;
     public final Switch switchExpert;
     public final TextView aboutVersion;
     public final TextView aboutAbi;
@@ -243,14 +271,14 @@ public final class ActivityMainBinding {
         mark = rootView.findViewById(R.id.mark);
         wordmark = rootView.findViewById(R.id.wordmark);
         headerStatusPill = rootView.findViewById(R.id.headerStatusPill);
+        brandGroup = rootView.findViewById(R.id.brandGroup);
+        pageTitle = rootView.findViewById(R.id.pageTitle);
+        pageAction = rootView.findViewById(R.id.pageAction);
         topBarContent = rootView.findViewById(R.id.topBarContent);
         headerActivityPill = rootView.findViewById(R.id.headerActivityPill);
         headerActivityDot = rootView.findViewById(R.id.headerActivityDot);
         heroActionRow = rootView.findViewById(R.id.heroActionRow);
         btnHeroOpenManager = rootView.findViewById(R.id.btnHeroOpenManager);
-        themePreviewCanvas = rootView.findViewById(R.id.themePreviewCanvas);
-        themePreviewWallpaper = rootView.findViewById(R.id.themePreviewWallpaper);
-        themePreviewMeta = rootView.findViewById(R.id.themePreviewMeta);
         copyBanner = rootView.findViewById(R.id.copyBanner);
         spotlightCard = rootView.findViewById(R.id.spotlightCard);
         rowSpotWebsite = rootView.findViewById(R.id.rowSpotWebsite);
@@ -277,8 +305,9 @@ public final class ActivityMainBinding {
         telemetryPct = rootView.findViewById(R.id.telemetryPct);
         telemetrySu = rootView.findViewById(R.id.telemetrySu);
         heroVersionLine = rootView.findViewById(R.id.heroVersionLine);
-        heroSheen1 = rootView.findViewById(R.id.heroSheen1);
-        heroSheen2 = rootView.findViewById(R.id.heroSheen2);
+        heroAmbient = rootView.findViewById(R.id.heroAmbient);
+        heroPulsePatch = rootView.findViewById(R.id.heroPulsePatch);
+        heroPulseSu = rootView.findViewById(R.id.heroPulseSu);
         heroBarPatch = rootView.findViewById(R.id.heroBarPatch);
         heroBarSu = rootView.findViewById(R.id.heroBarSu);
         heroCapPatch = rootView.findViewById(R.id.heroCapPatch);
@@ -305,6 +334,8 @@ public final class ActivityMainBinding {
 
         btnAboutBack = rootView.findViewById(R.id.btnAboutBack);
         btnCopyReport = rootView.findViewById(R.id.btnCopyReport);
+        aboutRings = rootView.findViewById(R.id.aboutRings);
+        aboutVersionPill = rootView.findViewById(R.id.aboutVersionPill);
         aboutTelemetryRow = rootView.findViewById(R.id.aboutTelemetryRow);
         aboutTelemetryBox = rootView.findViewById(R.id.aboutTelemetryBox);
         aboutTelemetryChevron = rootView.findViewById(R.id.aboutTelemetryChevron);
@@ -359,6 +390,8 @@ public final class ActivityMainBinding {
         rowDeviceInfo = rootView.findViewById(R.id.rowDeviceInfo);
 
         logStepper = rootView.findViewById(R.id.logStepper);
+        stepTrackBg = rootView.findViewById(R.id.stepTrackBg);
+        stepTrackFill = rootView.findViewById(R.id.stepTrackFill);
         logStepState = rootView.findViewById(R.id.logStepState);
         logStepTimer = rootView.findViewById(R.id.logStepTimer);
         stepNode1 = rootView.findViewById(R.id.stepNode1);
@@ -382,6 +415,10 @@ public final class ActivityMainBinding {
         btnShareLog = rootView.findViewById(R.id.btnShareLog);
         logText = rootView.findViewById(R.id.logText);
         logEmpty = rootView.findViewById(R.id.logEmpty);
+        logEmptyCursor = rootView.findViewById(R.id.logEmptyCursor);
+        logSearchBox = rootView.findViewById(R.id.logSearchBox);
+        btnLogSearchToggle = rootView.findViewById(R.id.btnLogSearchToggle);
+        logAutoscrollPill = rootView.findViewById(R.id.logAutoscrollPill);
         chipFilterAll = rootView.findViewById(R.id.chipFilterAll);
         chipFilterInfo = rootView.findViewById(R.id.chipFilterInfo);
         chipFilterOk = rootView.findViewById(R.id.chipFilterOk);
@@ -389,14 +426,15 @@ public final class ActivityMainBinding {
         chipFilterErr = rootView.findViewById(R.id.chipFilterErr);
         logSearch = rootView.findViewById(R.id.logSearch);
         btnLogPause = rootView.findViewById(R.id.btnLogPause);
-        switchLogAutoscroll = rootView.findViewById(R.id.switchLogAutoscroll);
         btnLogCopy = rootView.findViewById(R.id.btnLogCopy);
         btnLogExport = rootView.findViewById(R.id.btnLogExport);
 
-        themePreviewCard = rootView.findViewById(R.id.themePreviewCard);
-        themePreviewTitle = rootView.findViewById(R.id.themePreviewTitle);
-        themePreviewBody = rootView.findViewById(R.id.themePreviewBody);
-        themePreviewBtn = rootView.findViewById(R.id.themePreviewBtn);
+        segIndicator = rootView.findViewById(R.id.segIndicator);
+        accentStrip = rootView.findViewById(R.id.accentStrip);
+        stripTileCanvas = rootView.findViewById(R.id.stripTileCanvas);
+        stripTileCard = rootView.findViewById(R.id.stripTileCard);
+        stripTileAccent = rootView.findViewById(R.id.stripTileAccent);
+        stripMeta = rootView.findViewById(R.id.stripMeta);
         segThemeLight = rootView.findViewById(R.id.segThemeLight);
         segThemeDark = rootView.findViewById(R.id.segThemeDark);
         segThemeSystem = rootView.findViewById(R.id.segThemeSystem);
@@ -410,12 +448,22 @@ public final class ActivityMainBinding {
         wpRings = rootView.findViewById(R.id.wpRings);
         wpWave = rootView.findViewById(R.id.wpWave);
         wpCustom = rootView.findViewById(R.id.wpCustom);
+        wallpaperCustomPanel = rootView.findViewById(R.id.wallpaperCustomPanel);
         wallpaperThumb = rootView.findViewById(R.id.wallpaperThumb);
         btnPickWallpaper = rootView.findViewById(R.id.btnPickWallpaper);
         wallpaperCustomState = rootView.findViewById(R.id.wallpaperCustomState);
         sliderBlur = rootView.findViewById(R.id.sliderBlur);
+        sliderBlurValue = rootView.findViewById(R.id.sliderBlurValue);
         sliderScrim = rootView.findViewById(R.id.sliderScrim);
+        sliderScrimValue = rootView.findViewById(R.id.sliderScrimValue);
         btnWallpaperReset = rootView.findViewById(R.id.btnWallpaperReset);
+        rowSettingsManager = rootView.findViewById(R.id.rowSettingsManager);
+        settingsManagerName = rootView.findViewById(R.id.settingsManagerName);
+        settingsExpertIcon = rootView.findViewById(R.id.settingsExpertIcon);
+        switchAutoOpen = rootView.findViewById(R.id.switchAutoOpen);
+        switchHaptics = rootView.findViewById(R.id.switchHaptics);
+        switchReducedMotion = rootView.findViewById(R.id.switchReducedMotion);
+        rowSettingsAboutDevice = rootView.findViewById(R.id.rowSettingsAboutDevice);
         switchExpert = rootView.findViewById(R.id.switchExpert);
         aboutVersion = rootView.findViewById(R.id.aboutVersion);
         aboutAbi = rootView.findViewById(R.id.aboutAbi);

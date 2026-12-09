@@ -68,8 +68,13 @@ public class MainActivity extends Activity implements IReporter {
     /** v3.0: seg2's live value (for the hero-bar entrance animation). */
     private float seg2v;
     /** v3.0: hero sheen drift animators (restarted on resume). */
-    private android.animation.ValueAnimator sheenAnim1;
-    private android.animation.ValueAnimator sheenAnim2;
+    // v6.0 SOVEREIGN: HeroAmbientView / RadarRingsView own their animators.
+    private android.animation.ValueAnimator stepTrackAnim;
+    private android.animation.ValueAnimator stepPulse;
+    private android.animation.ValueAnimator barPulsePatch;
+    private android.animation.ValueAnimator barPulseSu;
+    private android.animation.ObjectAnimator logCursorBlink;
+    private boolean logSearchExpanded = false;
     /** Page indexes (v3.0: the floating morphing pill nav is the way
      *  between pages; bento cards and the hero chevron land here too).
      *  Restored across recreation. */
@@ -255,6 +260,8 @@ public class MainActivity extends Activity implements IReporter {
         boolean shown = binding.logText.length() == 0;
         binding.logEmpty.setVisibility(shown ? View.VISIBLE : View.GONE);
         binding.btnLogRunNow.setVisibility(shown && !any ? View.VISIBLE : View.GONE);
+        // v6.0 §3: the animated terminal cursor rides the empty state only.
+        binding.logEmptyCursor.setVisibility(shown && !any ? View.VISIBLE : View.GONE);
         if (shown) {
             binding.logEmpty.setText(any
                     ? R.string.log_no_match
@@ -360,6 +367,7 @@ public class MainActivity extends Activity implements IReporter {
         binding.telemetryPct.setText(getString(R.string.progress_percent, Math.round(p * 100)));
         binding.heroBarPatch.setProgress(Math.round(p * 100));
         updateLifecycle(p >= 1f, false);
+        updateBarPulses();
     }
 
     private void setSeg2(float p, int labelRes, int color) {
@@ -368,6 +376,40 @@ public class MainActivity extends Activity implements IReporter {
         binding.telemetrySu.setText(getString(labelRes));
         binding.heroBarSu.setProgress(Math.round(p * 100));
         updateLifecycle(seg1 >= 1f, p >= 1f);
+        updateBarPulses();
+    }
+
+    /** v6.0 §2: a gentle travelling light pulse rides each telemetry
+     *  bar while that bar has progress (0% = hidden, 100% = still
+     *  travelling). Frozen + hidden under reduced motion. */
+    private void updateBarPulses() {
+        startBarPulse(binding.heroPulsePatch, binding.heroBarPatch,
+                seg1 > 0f, barPulsePatch);
+        startBarPulse(binding.heroPulseSu, binding.heroBarSu,
+                seg2v > 0f, barPulseSu);
+    }
+
+    private void startBarPulse(View pulse, android.widget.ProgressBar bar, boolean show,
+            android.animation.ValueAnimator current) {
+        if (!show || MotionPrefs.reducedMotion(this)) {
+            if (current != null) current.cancel();
+            pulse.setVisibility(View.GONE);
+            return;
+        }
+        if (current != null && current.isRunning()) return;
+        pulse.setVisibility(View.VISIBLE);
+        android.animation.ValueAnimator anim =
+                android.animation.ValueAnimator.ofFloat(0f, 1f);
+        anim.setDuration(1800);
+        anim.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        anim.addUpdateListener(a -> {
+            float t = (float) a.getAnimatedValue();
+            int w = bar.getWidth() - pulse.getWidth();
+            pulse.setTranslationX(t * Math.max(0, w));
+        });
+        anim.start();
+        if (pulse == binding.heroPulsePatch) barPulsePatch = anim;
+        else barPulseSu = anim;
     }
 
     /** 3-Step Lifecycle Strip: Patch lights when seg1 is done, Reboot when
@@ -576,9 +618,11 @@ public class MainActivity extends Activity implements IReporter {
         // floating nav hovers 16dp above the gesture bar. Both insets
         // are applied here so the shell never draws under a system bar.
         binding.root.setOnApplyWindowInsetsListener((v, insets) -> {
-            int status = insets.getInsets(android.view.WindowInsets.Type.statusBars()).top;
+            // v6.0 §1b: the status-bar inset is measured ONCE, in
+            // applyHeroSafeArea(), and applied to topBarContent there.
+            // Padding the top bar here too stacked the inset on top of
+            // the 48dp row and left a dead top gap.
             int nav = insets.getInsets(android.view.WindowInsets.Type.navigationBars()).bottom;
-            binding.topBar.setPadding(0, status, 0, 0);
             android.view.ViewGroup.MarginLayoutParams lp =
                     (android.view.ViewGroup.MarginLayoutParams) binding.floatingNav.getLayoutParams();
             int base = (int) (16 * getResources().getDisplayMetrics().density + 0.5f);
@@ -630,18 +674,18 @@ public class MainActivity extends Activity implements IReporter {
         // bootloader will reach for a download-mode request, and the readings
         // that verdict is built from. See showRecoveryPopup.
         binding.rowRecovery.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
             showRecoveryPopup();
         });
         mExec.execute(this::refreshRecovery);
 
         // Tools page: SU / environment self-check and the device info sheet.
         binding.rowSelfCheck.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
             showSelfCheck();
         });
         binding.rowDeviceInfo.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
             showDeviceInfoSheet();
         });
 
@@ -667,7 +711,7 @@ public class MainActivity extends Activity implements IReporter {
                 : R.string.modules_disabled);
         binding.switchModules.setOnCheckedChangeListener((btn, on) -> {
             if (moduleRefresh) return;
-            btn.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            MotionPrefs.haptic(btn, HapticFeedbackConstants.CONTEXT_CLICK);
             applyModuleState(on);
         });
 
@@ -678,7 +722,7 @@ public class MainActivity extends Activity implements IReporter {
         boolean bootEnabled = state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
         binding.switchAutorun.setChecked(bootEnabled);
         binding.switchAutorun.setOnCheckedChangeListener((btn, checked) -> {
-            btn.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            MotionPrefs.haptic(btn, HapticFeedbackConstants.CONTEXT_CLICK);
             getPackageManager().setComponentEnabledSetting(bootReceiver,
                 checked ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
                         : PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
@@ -692,7 +736,7 @@ public class MainActivity extends Activity implements IReporter {
         binding.switchAutoReboot.setChecked(autoSoftReboot);
         binding.switchAutoReboot.setEnabled(bootEnabled && expertMode);
         binding.switchAutoReboot.setOnCheckedChangeListener((btn, checked) -> {
-            btn.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            MotionPrefs.haptic(btn, HapticFeedbackConstants.CONTEXT_CLICK);
             createDeviceProtectedStorageContext()
                     .getSharedPreferences("primerroot", MODE_PRIVATE)
                     .edit().putBoolean("auto_soft_reboot", checked).apply();
@@ -759,6 +803,7 @@ public class MainActivity extends Activity implements IReporter {
         setupAboutPage();
         setupV5();
         setupV51();
+        setupV6(); // v6.0 SOVEREIGN: manager row, auto-open, haptics, reduced motion.
         fillAboutHardware();
         updateQuickToggles();
         applyAccent();
@@ -796,19 +841,19 @@ public class MainActivity extends Activity implements IReporter {
             // status and Reboot lives in Tools + the Home quick chip.
             RootState.State st = RootState.state();
             if (st == RootState.State.ROOTED) {
-                v.performHapticFeedback(HapticFeedbackConstants.CONFIRM);
+                MotionPrefs.haptic(v, HapticFeedbackConstants.CONFIRM);
                 openKsu();
                 return;
             }
             // Two-tap confirmation: first tap arms ("Are you sure"), second runs.
             if (!runArmed) {
                 runArmed = true;
-                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                MotionPrefs.haptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
                 binding.btnRun.setText(R.string.run_confirm);
                 return;
             }
             runArmed = false;
-            v.performHapticFeedback(HapticFeedbackConstants.CONFIRM);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CONFIRM);
             running = true;
             activityStep = 1;
             runStartMs = android.os.SystemClock.elapsedRealtime();
@@ -835,14 +880,13 @@ public class MainActivity extends Activity implements IReporter {
             updateLogStepper(1);
             // v5.0: Run streams live — jump to the Live Logs tab with
             // auto-scroll ON, so the kernel output is visible immediately.
-            logAutoscroll = true;
-            binding.switchLogAutoscroll.setChecked(true);
+            setLogAutoscroll(true);
             showPage(PAGE_LOGS, true);
             mExec.execute(this::runExploit);
         });
 
         binding.btnOpenManager.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
             openKsu();
         });
 
@@ -850,7 +894,7 @@ public class MainActivity extends Activity implements IReporter {
         binding.btnRun.setOnTouchListener((v, ev) -> {
             switch (ev.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    MotionPrefs.haptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
                     v.animate().scaleX(0.96f).scaleY(0.96f).setDuration(80).start();
                     break;
                 case MotionEvent.ACTION_UP:
@@ -887,6 +931,10 @@ public class MainActivity extends Activity implements IReporter {
         binding.switchAutoReboot.setEnabled(ok && binding.switchAutorun.isChecked());
         binding.expertLockBadge.setVisibility(ok ? View.GONE : View.VISIBLE);
         binding.switchExpert.setChecked(ok);
+        // v6.0 §4 S2: the Settings Expert row mirrors the lock state.
+        binding.settingsExpertIcon.setImageResource(ok ? R.drawable.ic_check : R.drawable.ic_lock);
+        binding.settingsExpertIcon.setColorFilter(getColor(ok
+                ? R.color.prime_success : R.color.prime_text_muted));
         // v5.0: Expert Automation card header — lock icon + Locked/Unlocked pill.
         binding.expertStatePill.setText(ok ? R.string.expert_state_unlocked : R.string.expert_state_locked);
         binding.expertLockIcon.setImageResource(ok ? R.drawable.ic_check : R.drawable.ic_lock);
@@ -901,7 +949,7 @@ public class MainActivity extends Activity implements IReporter {
      *  activity). Turning it on unlocks the Tools page's expert rows. */
     private void setupExpertSwitch() {
         binding.switchExpert.setOnCheckedChangeListener((btn, on) -> {
-            btn.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            MotionPrefs.haptic(btn, HapticFeedbackConstants.CONTEXT_CLICK);
             expertMode = on;
             createDeviceProtectedStorageContext()
                     .getSharedPreferences("primerroot", MODE_PRIVATE)
@@ -909,10 +957,91 @@ public class MainActivity extends Activity implements IReporter {
             applyExpertMode();
         });
         binding.btnUnlockExpert.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
             showPage(PAGE_SETTINGS, true);
             binding.switchExpert.requestFocus();
         });
+    }
+
+    /** v6.0 §4 S2–S3: Default Root Manager row, Auto-Open Manager on
+     *  Success, Tactile Haptics, Reduced Motion, the About Device row,
+     *  and the Tools Reboot tile's dark-glass treatment. */
+    private void setupV6() {
+        binding.rowSettingsManager.setOnClickListener(v -> {
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CONTEXT_CLICK);
+            showSuManagerPopup();
+        });
+        binding.switchAutoOpen.setChecked(autoOpenManager());
+        binding.switchAutoOpen.setOnCheckedChangeListener((btn, on) -> {
+            MotionPrefs.haptic(btn, HapticFeedbackConstants.CONTEXT_CLICK);
+            createDeviceProtectedStorageContext()
+                    .getSharedPreferences("primerroot", MODE_PRIVATE)
+                    .edit().putBoolean("auto_open_manager", on).apply();
+        });
+        binding.switchHaptics.setChecked(MotionPrefs.hapticsOn(this));
+        binding.switchHaptics.setOnCheckedChangeListener((btn, on) -> {
+            MotionPrefs.haptic(btn, HapticFeedbackConstants.CONTEXT_CLICK);
+            MotionPrefs.setHapticsOn(this, on);
+        });
+        binding.switchReducedMotion.setChecked(MotionPrefs.userReducedMotion(this));
+        binding.switchReducedMotion.setOnCheckedChangeListener((btn, on) -> {
+            MotionPrefs.haptic(btn, HapticFeedbackConstants.CONTEXT_CLICK);
+            MotionPrefs.setUserReducedMotion(this, on);
+            recreate();
+        });
+        binding.rowSettingsAboutDevice.setOnClickListener(v -> {
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CONTEXT_CLICK);
+            showPage(PAGE_ABOUT, true);
+        });
+        // v6.0 §1c: the Tools Reboot tile gets the same bordered
+        // dark-glass treatment as the hero Reboot chip in dark mode.
+        if (isDarkEffective()) {
+            android.graphics.drawable.GradientDrawable tileBg =
+                    new android.graphics.drawable.GradientDrawable();
+            tileBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+            tileBg.setColor(0xFF171C28);
+            tileBg.setStroke(dp(1), 0xFF2A3244);
+            tileBg.setCornerRadius(dp(20));
+            binding.rowRebootDevice.setBackground(tileBg);
+            android.widget.ImageView tileIcon =
+                    (android.widget.ImageView) binding.rowRebootDevice.getChildAt(0);
+            if (tileIcon != null) {
+                tileIcon.setImageTintList(ColorStateList.valueOf(0xFFE2E8F0));
+            }
+        }
+    }
+
+    /** v6.0 §4 S2: Auto-Open Manager on Success — default ON, so the
+     *  v5.0 Run -> Live Logs -> auto-launch flow is preserved unless
+     *  the user turns it off in Settings. */
+    private boolean autoOpenManager() {
+        return createDeviceProtectedStorageContext()
+                .getSharedPreferences("primerroot", MODE_PRIVATE)
+                .getBoolean("auto_open_manager", true);
+    }
+
+    /** v6.0 §1b: the Settings header action — restores the v6.0
+     *  defaults (System theme, Cobalt accent, Plain background, blur
+     *  0, scrim 45%) and repaints live; recreates only when the theme
+     *  itself changed. */
+    private void resetAppearance() {
+        String before = ThemeManager.getThemeMode(this);
+        ThemeManager.setThemeMode(this, ThemeManager.THEME_SYSTEM);
+        AccentManager.setAccentKey(this, AccentManager.ACCENT_COBALT);
+        ThemeManager.setWallpaperMode(this, ThemeManager.WALLPAPER_NONE);
+        ThemeManager.setWallpaperBlur(this, 0);
+        ThemeManager.setWallpaperScrim(this, 45);
+        binding.wallpaper.refresh();
+        android.widget.Toast.makeText(this, R.string.settings_reset_done,
+                android.widget.Toast.LENGTH_SHORT).show();
+        if (!ThemeManager.THEME_SYSTEM.equals(before)) {
+            currentThemeMode = ThemeManager.THEME_SYSTEM;
+            recreate();
+            return;
+        }
+        applyAccent();
+        refreshThemeStudio();
+        refreshWallpaperUI();
     }
 
     /** Re-read the SU manager selection when returning to the app: the user may
@@ -940,7 +1069,7 @@ public class MainActivity extends Activity implements IReporter {
         updateRunButton();
         startRootWatch();
         startStatusPulse();
-        startHeroSheen();
+        updateAmbientRunning(); // v6.0: ambient views run only on their page.
         // v2.1.0 P0: re-verify the shell is actually painted on every
         // return to the foreground.
         verifyFirstPaint();
@@ -956,8 +1085,9 @@ public class MainActivity extends Activity implements IReporter {
     protected void onPause() {
         stopRootWatch();
         stopStatusPulse();
-        if (sheenAnim1 != null) sheenAnim1.cancel();
-        if (sheenAnim2 != null) sheenAnim2.cancel();
+        // v6.0: the ambient views stop on detach — pause them explicitly.
+        binding.heroAmbient.setRunning(false);
+        binding.aboutRings.setRunning(false);
         super.onPause();
     }
 
@@ -1107,6 +1237,10 @@ public class MainActivity extends Activity implements IReporter {
         // top — just below the status bar (v5.1: statusBarPx, not 0).
         boolean about = index == PAGE_ABOUT;
         binding.topBar.setVisibility(about ? View.GONE : View.VISIBLE);
+        // v6.0 §1b: brand header ONLY on Home; Tools/Logs/Settings get
+        // a minimal 22sp page title + one contextual action icon.
+        if (!about) updateTopBarForPage(index);
+        updateAmbientRunning();
         if (binding.floatingNav != null) {
             binding.floatingNav.setVisibility(about ? View.GONE : View.VISIBLE);
             if (!about) {
@@ -1147,6 +1281,51 @@ public class MainActivity extends Activity implements IReporter {
         binding.heroBarSu.setProgress(0);
         MotionKit.animateBar(binding.heroBarPatch, Math.round(seg1 * 100));
         MotionKit.animateBar(binding.heroBarSu, Math.round(seg2v * 100));
+        updateBarPulses();
+    }
+
+    /** v6.0 §1b: the slim header's per-page face. Home keeps the
+     *  PrimeRoot brand group; every other page shows a clean 22sp bold
+     *  title + one contextual action (Self-Check / Export / Reset). */
+    private void updateTopBarForPage(int index) {
+        boolean home = index == PAGE_HOME;
+        binding.brandGroup.setVisibility(home ? View.VISIBLE : View.GONE);
+        binding.headerActivityPill.setVisibility(home ? View.VISIBLE : View.GONE);
+        binding.btnHeaderAbout.setVisibility(home ? View.VISIBLE : View.GONE);
+        if (home) {
+            binding.pageTitle.setVisibility(View.GONE);
+            binding.pageAction.setVisibility(View.GONE);
+            return;
+        }
+        binding.pageTitle.setVisibility(View.VISIBLE);
+        binding.pageAction.setVisibility(View.VISIBLE);
+        int titleRes;
+        int iconRes;
+        int descRes;
+        if (index == PAGE_TOOLS) {
+            titleRes = R.string.page_tools_title;
+            iconRes = R.drawable.ic_refresh;
+            descRes = R.string.self_check;
+        } else if (index == PAGE_LOGS) {
+            titleRes = R.string.page_logs_title;
+            iconRes = R.drawable.ic_download;
+            descRes = R.string.log_export;
+        } else {
+            titleRes = R.string.page_settings_title;
+            iconRes = R.drawable.ic_refresh;
+            descRes = R.string.settings_reset;
+        }
+        binding.pageTitle.setText(titleRes);
+        binding.pageAction.setImageResource(iconRes);
+        binding.pageAction.setContentDescription(getString(descRes));
+    }
+
+    /** v6.0 §2/§5: the living hero canvas runs only while Home is the
+     *  current page; the About radar rings only while About is. Both
+     *  freeze under reduced motion (their views check that themselves). */
+    private void updateAmbientRunning() {
+        binding.heroAmbient.setRunning(currentPage == PAGE_HOME);
+        binding.aboutRings.setRunning(currentPage == PAGE_ABOUT);
     }
 
     /** v3.0: the floating morphing pill nav + the slim header's About
@@ -1160,10 +1339,18 @@ public class MainActivity extends Activity implements IReporter {
             showPage(page, true);
         });
         binding.btnHeaderAbout.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
             showPage(PAGE_ABOUT, true);
         });
         MotionKit.attachPress(binding.btnHeaderAbout);
+        // v6.0 §1b: the per-page header action — Self-Check on Tools,
+        // Export on Logs, Reset on Settings (Home hides the button).
+        binding.pageAction.setOnClickListener(v -> {
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CONTEXT_CLICK);
+            if (currentPage == PAGE_TOOLS) showSelfCheck();
+            else if (currentPage == PAGE_LOGS) shareLog();
+            else if (currentPage == PAGE_SETTINGS) resetAppearance();
+        });
         binding.heroVersionLine.setText(
                 getString(R.string.version_format, BuildConfig.VERSION_NAME)
                         + " · KernelSU-Next");
@@ -1216,18 +1403,18 @@ public class MainActivity extends Activity implements IReporter {
         updateActivityPulse();
     }
 
-    /** v5.1 Part 1a: the hero clears the slim header on every device —
-     *  top margin = status bar + 48dp header + 10dp gap. The header
-     *  itself is pushed below the status bar too: its 48dp row used to
-     *  sit half under the status bar, which is why the hero looked
+    /** v6.0 §1b: the hero clears the slim header on every device —
+     *  top margin = status bar + 44dp header + 8dp gap. The header
+     *  itself is pushed below the status bar too: its old 48dp row used
+     *  to sit half under the status bar, which is why the hero looked
      *  clipped in the v3.0 screenshots. */
     private void applyHeroSafeArea() {
         int resId = getResources().getIdentifier("status_bar_height", "dimen", "android");
         statusBarPx = resId > 0 ? getResources().getDimensionPixelSize(resId)
                 : (int) (24 * getResources().getDisplayMetrics().density + 0.5f);
         float d = getResources().getDisplayMetrics().density;
-        int headerPx = (int) (48 * d + 0.5f);
-        int topPx = statusBarPx + headerPx + (int) (10 * d + 0.5f);
+        int headerPx = (int) (44 * d + 0.5f);
+        int topPx = statusBarPx + headerPx + (int) (8 * d + 0.5f);
         android.view.ViewGroup.LayoutParams topLp = binding.topBar.getLayoutParams();
         topLp.height = statusBarPx + headerPx + 1;
         binding.topBar.setLayoutParams(topLp);
@@ -1290,6 +1477,17 @@ public class MainActivity extends Activity implements IReporter {
                         android.graphics.drawable.GradientDrawable.Orientation.TL_BR, colors);
         target.setCornerRadius(28 * d);
         target.setStroke((int) (strokePx * d + 0.5f), strokeColor);
+        // v6.0 §2: in Light Mode the hero is a Deep Titanium-Sapphire
+        // Luxury Jewel — crisp 1.5dp inner highlight + a soft 16dp
+        // diffused elevation shadow — instead of a pasted-on dark slab.
+        if (!isDarkEffective()) {
+            target.setStroke((int) (1.5f * d + 0.5f), 0x80FFFFFF);
+            binding.statusCard.setElevation(16 * d);
+        } else {
+            binding.statusCard.setElevation(2 * d);
+        }
+        // v6.0 §2: the living canvas turns gold/emerald once rooted.
+        binding.heroAmbient.setRooted(st == RootState.State.ROOTED);
         // State pill: tinted chip, amber for Patch Landed, emerald for Root Active.
         int pillBg;
         int pillFg;
@@ -1350,20 +1548,37 @@ public class MainActivity extends Activity implements IReporter {
             binding.btnHeroOpenManager.setVisibility(View.GONE);
         }
         binding.btnRebootChip.setVisibility(showReboot ? View.VISIBLE : View.GONE);
+        if (showReboot) styleRebootChip();
         binding.heroActionRow.setVisibility(
                 (binding.btnHeroOpenManager.getVisibility() == View.VISIBLE
                         || binding.btnRebootChip.getVisibility() == View.VISIBLE)
                         ? View.VISIBLE : View.GONE);
     }
 
+    /** v6.0 §1c: the Reboot Device pill is a bordered dark-glass pill in
+     *  dark mode (#171C28, 1dp #2A3244, bright #E2E8F0 icon + text) so
+     *  the power icon can never vanish; in light mode it is a clean
+     *  white pill with a hairline border and dark ink. */
+    private void styleRebootChip() {
+        boolean dark = isDarkEffective();
+        int fill = dark ? 0xFF171C28 : 0xFFFFFFFF;
+        int stroke = dark ? 0xFF2A3244 : 0xFFE2E8F0;
+        int fg = dark ? 0xFFE2E8F0 : getColor(R.color.prime_text_primary);
+        binding.btnRebootChip.setBackgroundTintList(ColorStateList.valueOf(fill));
+        binding.btnRebootChip.setStrokeColor(ColorStateList.valueOf(stroke));
+        binding.btnRebootChip.setTextColor(fg);
+        android.graphics.drawable.Drawable[] ds = binding.btnRebootChip.getCompoundDrawables();
+        if (ds[0] != null) ds[0].setTint(fg);
+    }
+
     /** v5.1 wiring: header activity pill, hero Open pill, spotlight rows. */
     private void setupV51() {
         binding.headerActivityPill.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CLOCK_TICK);
             showPage(PAGE_LOGS, true);
         });
         binding.btnHeroOpenManager.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.CONFIRM);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CONFIRM);
             if (!openKsu()) {
                 hapticReject();
                 android.widget.Toast.makeText(this, R.string.manager_not_installed,
@@ -1372,24 +1587,24 @@ public class MainActivity extends Activity implements IReporter {
         });
         MotionKit.attachPress(binding.btnHeroOpenManager);
         binding.rowSpotWebsite.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CONTEXT_CLICK);
             openUrl("https://prime-web.netlify.app/");
         });
         binding.rowSpotCommunity.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CONTEXT_CLICK);
             openUrl("https://chat.whatsapp.com/C3wJph9WCIa9FL1CTqMo1n");
         });
         binding.rowSpotWhatsNew.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CONTEXT_CLICK);
             showSpotlightSheet(getString(R.string.spotlight_whatsnew),
                     getString(R.string.spotlight_whatsnew_body));
         });
         binding.rowSpotCredits.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CONTEXT_CLICK);
             showSpotlightSheet(getString(R.string.spotlight_credits),
                     getString(R.string.spotlight_credits_body));
         });
-        refreshThemePreview();
+        updateAccentStrip();
     }
 
     /** v5.1 Part 1d: What's New / Credits sheet in About Device. */
@@ -1418,22 +1633,19 @@ public class MainActivity extends Activity implements IReporter {
 
     /** v5.1 Part 2e: REJECT haptic for locked / failed actions. */
     private void hapticReject() {
-        getWindow().getDecorView()
-                .performHapticFeedback(HapticFeedbackConstants.REJECT);
+        MotionPrefs.haptic(getWindow().getDecorView(),
+                HapticFeedbackConstants.REJECT);
     }
 
-    /** v5.1 Part 1c: the Theme Studio preview is genuinely live — the
-     *  mini wallpaper canvas re-renders the selected pattern / photo +
-     *  blur / scrim, and the meta line names the live theme, accent,
-     *  wallpaper and slider values. */
-    private void refreshThemePreview() {
-        if (binding.themePreviewWallpaper != null) {
-            binding.themePreviewWallpaper.refresh();
-        }
-        updatePreviewMeta();
-    }
-
-    private void updatePreviewMeta() {
+    /** v6.0 §4: the LIVE PREVIEW box is DELETED — its place is a
+     *  compact 56dp inline Accent & Surface Swatch Strip: three tiles
+     *  (live canvas / card surface / active accent) + one monospace
+     *  meta line (Theme · Accent · Wallpaper). Every selection still
+     *  feeds back live across the actual screen (300ms transitions). */
+    private void updateAccentStrip() {
+        setStripTile(binding.stripTileCanvas, getColor(R.color.prime_paper), false);
+        setStripTile(binding.stripTileCard, getColor(R.color.prime_surface), false);
+        setStripTile(binding.stripTileAccent, AccentManager.accentColor(this), true);
         String theme = ThemeManager.getThemeMode(this);
         int themeRes = ThemeManager.THEME_LIGHT.equals(theme) ? R.string.theme_light
                 : ThemeManager.THEME_DARK.equals(theme) ? R.string.theme_dark
@@ -1451,9 +1663,22 @@ public class MainActivity extends Activity implements IReporter {
                 : ThemeManager.WALLPAPER_WAVE.equals(mode) ? R.string.wallpaper_wave
                 : ThemeManager.WALLPAPER_CUSTOM.equals(mode) ? R.string.wallpaper_custom
                 : R.string.wallpaper_none;
-        binding.themePreviewMeta.setText(getString(R.string.preview_meta,
-                getString(themeRes), getString(accentRes), getString(wpRes),
-                ThemeManager.getWallpaperBlur(this), ThemeManager.getWallpaperScrim(this)));
+        binding.stripMeta.setText(getString(R.string.settings_live_meta,
+                getString(themeRes), getString(accentRes), getString(wpRes)));
+    }
+
+    private void setStripTile(View tile, int color, boolean round) {
+        android.graphics.drawable.GradientDrawable d =
+                new android.graphics.drawable.GradientDrawable();
+        if (round) {
+            d.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        } else {
+            d.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+            d.setCornerRadius(dp(8));
+        }
+        d.setColor(color);
+        d.setStroke(dp(1), getColor(R.color.prime_hairline));
+        tile.setBackground(d);
     }
 
     /** v2.1.0 P0 watchdog: the first paint is VERIFIED, not assumed. After
@@ -1502,9 +1727,16 @@ public class MainActivity extends Activity implements IReporter {
      *  committed a stale display list.) */
     private void secondChanceFirstPaint() {
         binding.root.post(() -> {
-            binding.scrollHome.setVisibility(View.VISIBLE);
-            binding.scrollHome.setAlpha(1f);
-            binding.scrollHome.setTranslationY(0f);
+            // v6.0 §1a: settle ONLY the current page. The old code forced
+            // scrollHome VISIBLE unconditionally — which painted Home
+            // behind Settings/Tools/Logs on every resume, the exact
+            // ghost-bleed the v6.0 gate forbids.
+            ScrollView[] pages = {binding.scrollHome, binding.scrollTools,
+                    binding.scroll, binding.scrollSettings, binding.scrollAbout};
+            ScrollView sel = pages[currentPage];
+            sel.setVisibility(View.VISIBLE);
+            sel.setAlpha(1f);
+            sel.setTranslationY(0f);
             binding.root.requestLayout();
             getWindow().getDecorView().invalidate();
         });
@@ -1583,11 +1815,15 @@ public class MainActivity extends Activity implements IReporter {
                 .start();
     }
 
-    /** The moon/sun ImageView inside the Dark quick-toggle circle. */
+    /** The moon/sun ImageView inside the Dark quick-toggle well.
+     *  v6.0 §2: the toggle is now a 60dp frame — the 52dp well is
+     *  child 1 (child 0 is the active glow halo). */
     private android.widget.ImageView toggleIcon() {
         try {
-            android.view.View circle = binding.togDark.getChildAt(0);
-            return (android.widget.ImageView) ((android.view.ViewGroup) circle).getChildAt(0);
+            android.view.ViewGroup outer =
+                    (android.view.ViewGroup) binding.togDark.getChildAt(0);
+            android.view.ViewGroup circle = (android.view.ViewGroup) outer.getChildAt(1);
+            return (android.widget.ImageView) circle.getChildAt(0);
         } catch (Exception e) {
             return null;
         }
@@ -1598,20 +1834,16 @@ public class MainActivity extends Activity implements IReporter {
     /** The hero card is the door to Screen 2 (About device). */
     private void setupHero() {
         binding.statusCard.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
             showPage(PAGE_ABOUT, true);
         });
         MotionKit.attachPress(binding.statusCard);
         MotionKit.attachPress(binding.btnRun);
-        startHeroSheen();
-    }
-
-    /** v3.0: the hero's arc ribbons drift slowly, forever. */
-    private void startHeroSheen() {
-        if (sheenAnim1 != null) sheenAnim1.cancel();
-        if (sheenAnim2 != null) sheenAnim2.cancel();
-        sheenAnim1 = MotionKit.startSheen(binding.heroSheen1);
-        sheenAnim2 = MotionKit.startSheen(binding.heroSheen2);
+        // v6.0 §2: clip the hero so the living canvas + bar pulses stay
+        // inside its 28dp radius; the ambient view starts via
+        // updateAmbientRunning() (page + lifecycle gated).
+        binding.statusCard.setClipToOutline(true);
+        updateBarPulses();
     }
 
     /** The 4 circular quick toggles, wired to the real controls:
@@ -1619,17 +1851,18 @@ public class MainActivity extends Activity implements IReporter {
      *  the expert-gated switches (expert lock prompts first);
      *  Dark theme = the live Light/Dark toggle. */
     private void setupQuickToggles() {
-        MotionKit.attachPress(binding.togModules);
-        MotionKit.attachPress(binding.togAutorun);
-        MotionKit.attachPress(binding.togDark);
-        MotionKit.attachPress(binding.togAutoReboot);
+        // v6.0 §2: spring press bounce 0.93f -> 1.0f on the 4 wells.
+        MotionKit.attachPressScale(binding.togModules, 0.93f);
+        MotionKit.attachPressScale(binding.togAutorun, 0.93f);
+        MotionKit.attachPressScale(binding.togDark, 0.93f);
+        MotionKit.attachPressScale(binding.togAutoReboot, 0.93f);
         binding.togModules.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
             binding.switchModules.setChecked(!binding.switchModules.isChecked());
             updateQuickToggles();
         });
         binding.togAutorun.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
             if (!expertMode) {
                 showExpertLocked();
                 return;
@@ -1638,11 +1871,17 @@ public class MainActivity extends Activity implements IReporter {
             updateQuickToggles();
         });
         binding.togDark.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
             toggleTheme();
+            // v6.0 §2: smooth 180° icon morph on the theme toggle.
+            android.widget.ImageView icon = toggleIcon();
+            if (icon != null && !MotionPrefs.reducedMotion(this)) {
+                icon.animate().rotationBy(180f).setDuration(300)
+                        .setInterpolator(MotionKit.FAST_OUT_SLOW_IN).start();
+            }
         });
         binding.togAutoReboot.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
             if (!expertMode) {
                 showExpertLocked();
                 return;
@@ -1681,13 +1920,25 @@ public class MainActivity extends Activity implements IReporter {
     }
 
     private void setToggleVisual(LinearLayout tog, boolean on) {
-        View circle = tog.getChildAt(0);
+        // v6.0 §2: the toggle is now a 60dp frame holding the 52dp glass
+        // well (child 1) + the active glow halo ring (child 0).
+        android.view.ViewGroup outer = (android.view.ViewGroup) tog.getChildAt(0);
+        View halo = outer.getChildAt(0);
+        View circle = outer.getChildAt(1);
         circle.setBackgroundResource(on
                 ? R.drawable.bg_circle_blue : R.drawable.bg_circle_frost);
         android.widget.ImageView icon = (android.widget.ImageView) ((android.view.ViewGroup) circle).getChildAt(0);
         icon.setImageTintList(ColorStateList.valueOf(
                 on ? 0xFF0A1120 : 0xFFE2E8F0));
+        if (on) {
+            halo.setVisibility(View.VISIBLE);
+            halo.setBackgroundTintList(ColorStateList.valueOf(AccentManager.accentColor(this)));
+            halo.setAlpha(0.55f);
+        } else {
+            halo.setVisibility(View.GONE);
+        }
     }
+
 
     /** The 2x2 bento grid: Root Manager opens the manager picker, the
      *  other three open their pages. */
@@ -1697,19 +1948,19 @@ public class MainActivity extends Activity implements IReporter {
         MotionKit.attachPress(binding.cardAppearance);
         MotionKit.attachPress(binding.cardRecovery);
         binding.cardRootManager.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
             showSuManagerPopup();
         });
         binding.cardLiveLogs.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
             showPage(PAGE_LOGS, true);
         });
         binding.cardAppearance.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
             showPage(PAGE_SETTINGS, true);
         });
         binding.cardRecovery.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
             showPage(PAGE_TOOLS, true);
         });
     }
@@ -1717,16 +1968,16 @@ public class MainActivity extends Activity implements IReporter {
     /** Screen 2 (About device): back button + the two outbound rows. */
     private void setupAboutPage() {
         binding.btnAboutBack.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
             showPage(PAGE_HOME, true);
         });
         binding.btnCopyReport.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
             copyReport();
         });
         MotionKit.attachPress(binding.btnCopyReport);
         binding.aboutTelemetryRow.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
             toggleTelemetry();
         });
         MotionKit.attachPress(binding.aboutTelemetryRow);
@@ -1846,7 +2097,12 @@ public class MainActivity extends Activity implements IReporter {
     private void fillAboutHardware() {
         try {
         binding.aboutModel.setText(dash(android.os.Build.MODEL));
-        binding.aboutModelSub.setText(deviceBoardLine());
+        // v6.0 §5: crisp monospace spec line — MODEL · ABI · Android ver.
+        String abi = android.os.Build.SUPPORTED_ABIS.length > 0
+                ? android.os.Build.SUPPORTED_ABIS[0] : "arm64";
+        binding.aboutModelSub.setText(dash(android.os.Build.DEVICE)
+                + " · " + abi + " · Android " + android.os.Build.VERSION.RELEASE);
+        binding.aboutVersionPill.setText("v" + BuildConfig.VERSION_NAME);
         binding.aboutChipAndroid.setText("Android " + android.os.Build.VERSION.RELEASE);
         binding.aboutChipManager.setText(shortManagerLabel());
         binding.aboutChipDev.setText("Prime Monir");
@@ -2050,20 +2306,55 @@ public class MainActivity extends Activity implements IReporter {
             logPaused = !logPaused;
             binding.btnLogPause.setText(logPaused
                     ? R.string.log_resume : R.string.log_pause);
-            v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CONTEXT_CLICK);
         });
-        binding.switchLogAutoscroll.setChecked(logAutoscroll);
-        binding.switchLogAutoscroll.setOnCheckedChangeListener((btn, on) -> {
-            btn.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
-            logAutoscroll = on;
-            if (on) binding.scroll.post(() -> binding.scroll.fullScroll(View.FOCUS_DOWN));
+        // v6.0 §3: the big Search box is a compact inline icon button —
+        // tapping it expands the field (focus + keyboard) and tapping
+        // again collapses it. Auto-scroll is a pill, not a Switch.
+        binding.btnLogSearchToggle.setOnClickListener(v -> {
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CONTEXT_CLICK);
+            logSearchExpanded = !logSearchExpanded;
+            binding.logSearchBox.setVisibility(
+                    logSearchExpanded ? View.VISIBLE : View.GONE);
+            binding.logSearchBox.setAlpha(logSearchExpanded ? 0f : 1f);
+            binding.logSearchBox.animate().alpha(logSearchExpanded ? 1f : 0f)
+                    .setDuration(180).start();
+            if (logSearchExpanded) {
+                binding.logSearch.requestFocus();
+                android.view.inputmethod.InputMethodManager imm =
+                        (android.view.inputmethod.InputMethodManager)
+                                getSystemService(INPUT_METHOD_SERVICE);
+                if (imm != null) {
+                    imm.showSoftInput(binding.logSearch,
+                            android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+                }
+            } else {
+                binding.logSearch.clearFocus();
+            }
         });
+        binding.logAutoscrollPill.setOnClickListener(v -> {
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CONTEXT_CLICK);
+            setLogAutoscroll(!logAutoscroll);
+        });
+        updateAutoscrollPill();
+        // v6.0 §3: the empty-state terminal cursor blinks (530ms);
+        // frozen at full alpha under reduced motion.
+        if (MotionPrefs.reducedMotion(this)) {
+            binding.logEmptyCursor.setAlpha(1f);
+        } else {
+            logCursorBlink = android.animation.ObjectAnimator.ofFloat(
+                    binding.logEmptyCursor, "alpha", 1f, 0f);
+            logCursorBlink.setDuration(530);
+            logCursorBlink.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+            logCursorBlink.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+            logCursorBlink.start();
+        }
         binding.btnLogCopy.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
             copyLog();
         });
         binding.btnLogExport.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
             exportLog();
         });
         binding.btnShareLog.setOnClickListener(v -> shareLog());
@@ -2071,7 +2362,7 @@ public class MainActivity extends Activity implements IReporter {
         binding.logLiveDot.setBackgroundTintList(ColorStateList.valueOf(0xFF10B981));
         MotionKit.startBreathing(binding.logLiveDot);
         binding.btnLogRunNow.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
             showPage(PAGE_HOME, true);
             if (canRun()) binding.btnRun.performClick();
         });
@@ -2119,37 +2410,35 @@ public class MainActivity extends Activity implements IReporter {
     private void setupThemeStudio() {
         // v5.1 Part 2e: CONTEXT_CLICK for segments + swatches.
         binding.segThemeLight.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CONTEXT_CLICK);
             setThemeMode(ThemeManager.THEME_LIGHT);
         });
         binding.segThemeDark.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CONTEXT_CLICK);
             setThemeMode(ThemeManager.THEME_DARK);
         });
         binding.segThemeSystem.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CONTEXT_CLICK);
             setThemeMode(ThemeManager.THEME_SYSTEM);
         });
         binding.swatchGold.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CONTEXT_CLICK);
             setAccent(AccentManager.ACCENT_GOLD);
         });
         binding.swatchEmerald.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CONTEXT_CLICK);
             setAccent(AccentManager.ACCENT_EMERALD);
         });
         binding.swatchCobalt.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CONTEXT_CLICK);
             setAccent(AccentManager.ACCENT_COBALT);
         });
         binding.swatchCrimson.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CONTEXT_CLICK);
             setAccent(AccentManager.ACCENT_CRIMSON);
         });
-        binding.themePreviewBtn.setOnClickListener(v -> {
-            showPage(PAGE_HOME, true);
-            binding.btnRun.requestFocus();
-        });
+        // v6.0: the LIVE PREVIEW box (and its button) is deleted —
+        // the strip + live screen feedback replace it.
         refreshThemeStudio();
     }
 
@@ -2165,21 +2454,25 @@ public class MainActivity extends Activity implements IReporter {
         refreshThemeStudio();
     }
 
-    /** Paints the selected theme segment + accent swatch. Called on setup and
+    /** v6.0 §4: paints the selected theme segment + accent swatch.
+     *  The segments are bare (transparent) — the sliding indicator
+     *  (segIndicator) carries the selection. Called on setup and
      *  whenever the accent changes (live, no recreation). */
     private void refreshThemeStudio() {
         String mode = ThemeManager.getThemeMode(this);
         TextView[] segs = {binding.segThemeLight, binding.segThemeDark, binding.segThemeSystem};
         String[] modes = {ThemeManager.THEME_LIGHT, ThemeManager.THEME_DARK, ThemeManager.THEME_SYSTEM};
+        int selected = 2; // System is the v6.0 default.
         int onAccent = AccentManager.onAccentColor(this);
         int muted = getColor(R.color.prime_text_secondary);
         for (int i = 0; i < segs.length; i++) {
             boolean sel = modes[i].equals(mode);
-            segs[i].setBackgroundResource(sel
-                    ? R.drawable.bg_segment_selected : R.drawable.bg_chip);
-            if (sel) AccentManager.tintSelected(this, segs[i]);
+            if (sel) selected = i;
+            segs[i].setBackground(null);
             segs[i].setTextColor(sel ? onAccent : muted);
         }
+        AccentManager.tintSelected(this, binding.segIndicator);
+        layoutSegIndicator(selected, true);
         String accent = AccentManager.getAccentKey(this);
         LinearLayout[] swatches = {binding.swatchGold, binding.swatchEmerald,
                 binding.swatchCobalt, binding.swatchCrimson};
@@ -2188,7 +2481,31 @@ public class MainActivity extends Activity implements IReporter {
         for (int i = 0; i < swatches.length; i++) {
             setSwatchSelected(swatches[i], keys[i].equals(accent));
         }
-        refreshThemePreview();
+        updateAccentStrip();
+    }
+
+    /** v6.0 §4: the 3-segment sliding indicator — one third of the
+     *  container width, sliding 240ms to the selected segment. */
+    private void layoutSegIndicator(int selected, boolean animate) {
+        View indicator = binding.segIndicator;
+        View parent = (View) indicator.getParent();
+        parent.post(() -> {
+            int w = parent.getWidth();
+            if (w <= 0) return;
+            int segW = (w - dp(8)) / 3;
+            android.view.ViewGroup.LayoutParams lp = indicator.getLayoutParams();
+            if (lp.width != segW) {
+                lp.width = segW;
+                indicator.setLayoutParams(lp);
+            }
+            float targetX = selected * segW;
+            if (!animate || MotionPrefs.reducedMotion(this)) {
+                indicator.setTranslationX(targetX);
+                return;
+            }
+            indicator.animate().translationX(targetX).setDuration(240)
+                    .setInterpolator(MotionKit.FAST_OUT_SLOW_IN).start();
+        });
     }
 
     /** v3.0: the selected swatch gets an accent ring drawn around ONLY
@@ -2206,7 +2523,7 @@ public class MainActivity extends Activity implements IReporter {
         android.graphics.drawable.GradientDrawable ringBg =
                 new android.graphics.drawable.GradientDrawable();
         ringBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        ringBg.setStroke(Math.max(2, (int) (2.5f * d + 0.5f)), AccentManager.accentColor(this));
+        ringBg.setStroke(Math.max(3, (int) (3f * d + 0.5f)), AccentManager.accentColor(this));
         ringBg.setColor(0x00000000);
         ring.setBackground(ringBg);
     }
@@ -2226,7 +2543,9 @@ public class MainActivity extends Activity implements IReporter {
         tintSwitch(binding.switchAutorun);
         tintSwitch(binding.switchAutoReboot);
         tintSwitch(binding.switchExpert);
-        tintSwitch(binding.switchLogAutoscroll);
+        tintSwitch(binding.switchAutoOpen);
+        tintSwitch(binding.switchHaptics);
+        tintSwitch(binding.switchReducedMotion);
         // Re-paint whichever chips are currently selected.
         setLogFilter(logFilter);
         refreshThemeStudio();
@@ -2268,23 +2587,23 @@ public class MainActivity extends Activity implements IReporter {
     private void setupWallpaperEngine() {
         // v5.1 Part 2e: CONTEXT_CLICK for wallpaper chips.
         binding.wpNone.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CONTEXT_CLICK);
             setWallpaperMode(ThemeManager.WALLPAPER_NONE);
         });
         binding.wpDots.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CONTEXT_CLICK);
             setWallpaperMode(ThemeManager.WALLPAPER_DOTS);
         });
         binding.wpGrid.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CONTEXT_CLICK);
             setWallpaperMode(ThemeManager.WALLPAPER_GRID);
         });
         binding.wpRings.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CONTEXT_CLICK);
             setWallpaperMode(ThemeManager.WALLPAPER_RINGS);
         });
         binding.wpWave.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CONTEXT_CLICK);
             setWallpaperMode(ThemeManager.WALLPAPER_WAVE);
         });
         binding.wpCustom.setOnClickListener(v -> {
@@ -2295,7 +2614,7 @@ public class MainActivity extends Activity implements IReporter {
             }
         });
         binding.btnPickWallpaper.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CONTEXT_CLICK);
             pickWallpaper();
         });
         binding.sliderBlur.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
@@ -2304,7 +2623,7 @@ public class MainActivity extends Activity implements IReporter {
                 if (!fromUser) return;
                 ThemeManager.setWallpaperBlur(MainActivity.this, p);
                 binding.wallpaper.refresh();
-                updatePreviewMeta();
+                binding.sliderBlurValue.setText(p + "%");
             }
 
             @Override
@@ -2314,8 +2633,7 @@ public class MainActivity extends Activity implements IReporter {
             @Override
             public void onStopTrackingTouch(android.widget.SeekBar s) {
                 // v5.1 Part 2e: CLOCK_TICK for sliders.
-                s.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-                refreshThemePreview();
+                MotionPrefs.haptic(s, HapticFeedbackConstants.CLOCK_TICK);
             }
         });
         binding.sliderScrim.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
@@ -2324,7 +2642,7 @@ public class MainActivity extends Activity implements IReporter {
                 if (!fromUser) return;
                 ThemeManager.setWallpaperScrim(MainActivity.this, p);
                 binding.wallpaper.refresh();
-                updatePreviewMeta();
+                binding.sliderScrimValue.setText(p + "%");
             }
 
             @Override
@@ -2334,12 +2652,11 @@ public class MainActivity extends Activity implements IReporter {
             @Override
             public void onStopTrackingTouch(android.widget.SeekBar s) {
                 // v5.1 Part 2e: CLOCK_TICK for sliders.
-                s.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-                refreshThemePreview();
+                MotionPrefs.haptic(s, HapticFeedbackConstants.CLOCK_TICK);
             }
         });
         binding.btnWallpaperReset.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CONTEXT_CLICK);
             ThemeManager.setWallpaperMode(this, ThemeManager.WALLPAPER_NONE);
             ThemeManager.setWallpaperBlur(this, 0);
             ThemeManager.setWallpaperScrim(this, 45);
@@ -2392,11 +2709,16 @@ public class MainActivity extends Activity implements IReporter {
         binding.wallpaperCustomState.setText(ThemeManager.hasCustomWallpaper(this)
                 ? getString(R.string.wallpaper_custom) : getString(R.string.wallpaper_custom_empty));
         boolean custom = ThemeManager.WALLPAPER_CUSTOM.equals(mode);
+        // v6.0 §4: the Custom Wallpaper panel shows ONLY when Custom
+        // Photo is selected — no dead controls on the other modes.
+        binding.wallpaperCustomPanel.setVisibility(custom ? View.VISIBLE : View.GONE);
         binding.sliderBlur.setEnabled(custom);
         binding.sliderScrim.setEnabled(custom);
         binding.sliderBlur.setAlpha(custom ? 1f : 0.4f);
         binding.sliderScrim.setAlpha(custom ? 1f : 0.4f);
-        refreshThemePreview();
+        binding.sliderBlurValue.setText(ThemeManager.getWallpaperBlur(this) + "%");
+        binding.sliderScrimValue.setText(ThemeManager.getWallpaperScrim(this) + "%");
+        updateAccentStrip();
     }
 
     /** ACTION_OPEN_DOCUMENT (not PickVisualMedia — framework only, no
@@ -2984,7 +3306,7 @@ public class MainActivity extends Activity implements IReporter {
                         android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
         reLp.topMargin = (int) (12 * md);
         recheck.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.CONTEXT_CLICK);
             buildSelfCheckRows(rows);
         });
         box.addView(recheck, reLp);
@@ -3187,7 +3509,7 @@ public class MainActivity extends Activity implements IReporter {
                     new android.widget.LinearLayout.LayoutParams(openPx, openPx);
             openLp.setMarginStart((int) (8 * md));
             openBtn.setOnClickListener(v3 -> {
-                v3.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                MotionPrefs.haptic(v3, HapticFeedbackConstants.KEYBOARD_TAP);
                 Intent launch = getPackageManager().getLaunchIntentForPackage(e.packageName);
                 if (launch == null) {
                     hapticReject();
@@ -3214,7 +3536,7 @@ public class MainActivity extends Activity implements IReporter {
             card.addView(pkg, pkgLp);
 
             card.setOnClickListener(v2 -> {
-                v2.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                MotionPrefs.haptic(v2, HapticFeedbackConstants.KEYBOARD_TAP);
                 selectSuManager(e);
                 if (dlgRef[0] != null) dlgRef[0].dismiss();
             });
@@ -3286,22 +3608,22 @@ public class MainActivity extends Activity implements IReporter {
      *  success-banner Stay pill. Called once from onCreate. */
     private void setupV5() {
         binding.btnRebootChip.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
             confirmReboot();
         });
         MotionKit.attachPress(binding.btnRebootChip);
         binding.rowRootManager.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
             showSuManagerPopup();
         });
         MotionKit.attachPress(binding.rowRootManager);
         binding.rowRebootDevice.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
             confirmReboot();
         });
         MotionKit.attachPress(binding.rowRebootDevice);
         binding.btnStayHere.setOnClickListener(v -> {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            MotionPrefs.haptic(v, HapticFeedbackConstants.KEYBOARD_TAP);
             hideRootSuccessBanner();
         });
         refreshManagerRow();
@@ -3348,10 +3670,13 @@ public class MainActivity extends Activity implements IReporter {
             binding.managerBadge.setText(R.string.manager_none);
             binding.managerPkgText.setText(R.string.manager_row_desc);
             binding.managerBadge.setTextColor(getColor(R.color.prime_text_secondary));
+            binding.settingsManagerName.setText(R.string.manager_none);
         } else {
             binding.managerBadge.setText(R.string.manager_active);
             binding.managerPkgText.setText(suManagerPkg);
             binding.managerBadge.setTextColor(AccentManager.accentTextColor(this));
+            binding.settingsManagerName.setText(
+                    suManagerLabel != null ? suManagerLabel.toString() : suManagerPkg);
         }
     }
 
@@ -3379,7 +3704,7 @@ public class MainActivity extends Activity implements IReporter {
         binding.rootSuccessProgress.setProgress(100);
         if (MotionPrefs.reducedMotion(this)) {
             hideRootSuccessBanner();
-            launchManagerWithToast();
+            if (autoOpenManager()) launchManagerWithToast();
             return;
         }
         rootBannerAnimator = android.animation.ValueAnimator.ofInt(100, 0);
@@ -3391,7 +3716,7 @@ public class MainActivity extends Activity implements IReporter {
             public void onAnimationEnd(android.animation.Animator animation) {
                 if (rootBannerCancelled) return;
                 hideRootSuccessBanner();
-                launchManagerWithToast();
+                if (autoOpenManager()) launchManagerWithToast();
             }
         });
         rootBannerAnimator.start();
@@ -3480,42 +3805,115 @@ public class MainActivity extends Activity implements IReporter {
         updateHeaderStatus();
     }
 
-    /** v5.0: the 4-stage stepper strip — completed steps get a checkmark,
-     *  the active step glows with the accent, upcoming steps stay muted. */
+    /** v6.0 §3: the connected animated pipeline stepper — a continuous
+     *  2dp track joins all 4 nodes (dimmed #242B3D pending, glowing
+     *  accent fill animating node to node). Pending nodes are refined
+     *  dark recessed 26dp glass circles (1dp #334155, muted number);
+     *  the active node gets a glowing accent ring + pulse halo;
+     *  completed nodes are solid emerald with a crisp checkmark. */
     private void updateLogStepper(int active) {
         TextView[] nodes = {binding.stepNode1, binding.stepNode2,
                 binding.stepNode3, binding.stepNode4};
         TextView[] labels = {binding.stepLabel1, binding.stepLabel2,
                 binding.stepLabel3, binding.stepLabel4};
         int accent = AccentManager.accentColor(this);
-        int onAccent = AccentManager.onAccentColor(this);
         int muted = getColor(R.color.prime_text_muted);
+        if (stepPulse != null) stepPulse.cancel();
+        stepPulse = null;
         for (int i = 0; i < 4; i++) {
             int step = i + 1;
+            android.graphics.drawable.GradientDrawable bg =
+                    new android.graphics.drawable.GradientDrawable();
+            bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
             if (active > 0 && step < active) {
                 nodes[i].setText("✓");
-                nodes[i].setBackgroundTintList(ColorStateList.valueOf(0xFF10B981));
+                bg.setColor(0xFF10B981);
                 nodes[i].setTextColor(0xFFFFFFFF);
                 labels[i].setTextColor(AccentManager.accentTextColor(this));
             } else if (step == active) {
                 nodes[i].setText(String.valueOf(step));
-                nodes[i].setBackgroundTintList(ColorStateList.valueOf(accent));
-                nodes[i].setTextColor(onAccent);
+                bg.setColor((accent & 0x00FFFFFF) | (0x40 << 24));
+                bg.setStroke(dp(2), accent);
+                nodes[i].setTextColor(AccentManager.accentTextColor(this));
                 labels[i].setTextColor(AccentManager.accentTextColor(this));
+                if (!MotionPrefs.reducedMotion(this)) {
+                    stepPulse = MotionKit.startBreathing(nodes[i]);
+                }
             } else {
                 nodes[i].setText(String.valueOf(step));
-                nodes[i].setBackgroundTintList(ColorStateList.valueOf(
-                        getColor(R.color.prime_surface2)));
-                nodes[i].setTextColor(muted);
+                bg.setColor(0xFF1A2233);
+                bg.setStroke(dp(1), 0xFF334155);
+                nodes[i].setTextColor(0xFF94A3B8);
                 labels[i].setTextColor(muted);
             }
+            nodes[i].setBackground(bg);
         }
+        // The fill runs from node to node: (active-1)/3 of the track,
+        // emerald once the pipeline is complete.
+        animateStepTrack(active);
         int stateRes = active == 4 ? R.string.root_active
                 : active == 3 ? R.string.header_activity_verify
                 : active == 2 ? R.string.header_activity_patch
                 : active == 1 ? R.string.header_activity_init
                 : R.string.header_status_idle;
         binding.logStepState.setText(stateRes);
+    }
+
+    /** v6.0: dp -> px, used by the stepper + strip painters. */
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    /** v6.0 §3: the stepper track fill animates 240ms toward the
+     *  active node — 0% idle, 1/3 at Patch, 2/3 at Verify SU, full at
+     *  Launch. The fill is the accent while running, emerald at done. */
+    private void animateStepTrack(int active) {
+        binding.stepTrackBg.post(() -> {
+            int full = binding.stepTrackBg.getWidth();
+            if (full <= 0) return;
+            int target = active <= 0 ? 0 : full * (active - 1) / 3;
+            int from = binding.stepTrackFill.getLayoutParams().width;
+            if (from < 0) from = 0;
+            binding.stepTrackFill.setBackgroundColor(active >= 4
+                    ? 0xFF10B981 : AccentManager.accentColor(this));
+            if (stepTrackAnim != null) stepTrackAnim.cancel();
+            if (MotionPrefs.reducedMotion(this) || from == target) {
+                android.view.ViewGroup.LayoutParams lp =
+                        binding.stepTrackFill.getLayoutParams();
+                lp.width = target;
+                binding.stepTrackFill.setLayoutParams(lp);
+                return;
+            }
+            stepTrackAnim = android.animation.ValueAnimator.ofInt(from, target);
+            stepTrackAnim.setDuration(240);
+            stepTrackAnim.setInterpolator(MotionKit.FAST_OUT_SLOW_IN);
+            stepTrackAnim.addUpdateListener(a -> {
+                android.view.ViewGroup.LayoutParams lp =
+                        binding.stepTrackFill.getLayoutParams();
+                lp.width = (int) a.getAnimatedValue();
+                binding.stepTrackFill.setLayoutParams(lp);
+            });
+            stepTrackAnim.start();
+        });
+    }
+
+    /** v6.0 §3: the auto-scroll pill — selected = accent fill + ink,
+     *  unselected = quiet chip + muted text. */
+    private void setLogAutoscroll(boolean on) {
+        logAutoscroll = on;
+        updateAutoscrollPill();
+        if (on) binding.scroll.post(() -> binding.scroll.fullScroll(View.FOCUS_DOWN));
+    }
+
+    private void updateAutoscrollPill() {
+        if (logAutoscroll) {
+            binding.logAutoscrollPill.setBackgroundResource(R.drawable.bg_chip_selected);
+            AccentManager.tintSelected(this, binding.logAutoscrollPill);
+            binding.logAutoscrollPill.setTextColor(AccentManager.onAccentColor(this));
+        } else {
+            binding.logAutoscrollPill.setBackgroundResource(R.drawable.bg_chip);
+            binding.logAutoscrollPill.setTextColor(getColor(R.color.prime_text_secondary));
+        }
     }
 
     /** v5.0: live severity counts on the filter chips + terminal header
@@ -3563,10 +3961,14 @@ public class MainActivity extends Activity implements IReporter {
      *  on the white pill would vanish for the cobalt accent). Disabled:
      *  quiet surface, muted text. */
     private void setRunButtonStyle(boolean enabled) {
+        // v6.0 §1c: the primary Run pill is ALWAYS luminous pure white
+        // #F8FAFC with #090C12 bold text/icon — in BOTH themes. Dark gray
+        // text on a dark gray fill is forbidden; the disabled state is
+        // quiet surface + muted text, never dark-on-dark.
         if (enabled) {
-            binding.btnRun.setTextColor(0xFF0B0E14);
+            binding.btnRun.setTextColor(0xFF090C12);
             binding.btnRun.setBackgroundTintList(
-                    ColorStateList.valueOf(0xFFFFFFFF));
+                    ColorStateList.valueOf(0xFFF8FAFC));
             binding.btnRun.setStrokeColor(
                     ColorStateList.valueOf(0x00000000));
         } else {
@@ -3576,19 +3978,31 @@ public class MainActivity extends Activity implements IReporter {
             binding.btnRun.setStrokeColor(
                     ColorStateList.valueOf(getColor(R.color.prime_hairline)));
         }
-        // The Theme Studio preview button is the same pill at small size.
-        binding.themePreviewBtn.setTextColor(AccentManager.onAccentColor(this));
-        binding.themePreviewBtn.setBackgroundTintList(
-                ColorStateList.valueOf(AccentManager.accentColor(this)));
+        tintRunIcon(enabled);
     }
 
-    /** The pill's leading icon (18dp): play for Run, reboot for Reboot. */
+    /** The Run pill's leading icon is tinted explicitly: ic_play's
+     *  triangle is white-filled and ic_bolt/ic_reboot are black, so an
+     *  untinted drawable is invisible on the white pill. */
+    private void tintRunIcon(boolean enabled) {
+        android.graphics.drawable.Drawable[] ds = binding.btnRun.getCompoundDrawables();
+        if (ds[0] != null) {
+            ds[0].setTint(enabled ? 0xFF090C12 : getColor(R.color.prime_text_muted));
+        }
+    }
+
+    /** The pill's leading icon (18dp): play for Run, reboot for Reboot.
+     *  Tint it here too — the drawable is replaced after
+     *  setRunButtonStyle in the click handler, so tint-at-swap is what
+     *  keeps the icon visible in every order. */
     private void setBtnRunIcon(int resId) {
         android.graphics.drawable.Drawable d = getDrawable(resId);
         if (d == null) return;
         float density = getResources().getDisplayMetrics().density;
         int px = (int) (18 * density + 0.5f);
         d.setBounds(0, 0, px, px);
+        d.setTint(binding.btnRun.isEnabled() ? 0xFF090C12
+                : getColor(R.color.prime_text_muted));
         binding.btnRun.setCompoundDrawables(d, null, null, null);
     }
 
