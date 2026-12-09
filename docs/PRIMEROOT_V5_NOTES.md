@@ -151,6 +151,12 @@ env reads, the `keystore.properties` load) moved to top-level vals in
 `app/build.gradle.kts`, before `android {}`. Local aapt2/javac do not
 cover Gradle script compilation — CI is the check for this file.
 
+Second failure, CI run 48232991012: `java.util.Properties` does not
+resolve even at the top level — the Kotlin DSL script scope shadows
+`java` ("Unresolved reference 'util'"). Fix: `keystore.properties` is
+parsed as a plain `Map<String, String>` (6-line key=value parse), no
+`java.util` reference anywhere in the script.
+
 ## 3. NOT changed
 Backend / exploit / kernel modules / JNI / manifest / permissions /
 package ID (`com.primemonir.primerroot`) / Gold P + Android robot logo

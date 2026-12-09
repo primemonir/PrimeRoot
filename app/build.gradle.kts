@@ -16,10 +16,17 @@ val primerootKeystorePath = System.getenv("PRIMEROOT_KEYSTORE_PATH").orEmpty()
 val primerootKeystorePassword = System.getenv("PRIMEROOT_KEYSTORE_PASSWORD")
 val primerootKeyAlias = System.getenv("PRIMEROOT_KEY_ALIAS")
 val primerootKeyPassword = System.getenv("PRIMEROOT_KEY_PASSWORD")
-val releaseKeystoreProps = java.util.Properties().also { props ->
-    val f = file("keystore.properties")
-    if (f.exists()) f.inputStream().use { props.load(it) }
-}
+// keystore.properties as a plain map. NOTE: java.util.Properties is NOT
+// usable here — the Kotlin DSL script scope shadows `java`, so
+// `java.util.Properties` fails script compilation (CI run 48232991012:
+// "Unresolved reference 'util'"). A 6-line key=value parse does the job.
+val releaseKeystoreProps: Map<String, String> =
+    file("keystore.properties").takeIf { it.exists() }
+        ?.readLines()
+        ?.mapNotNull { line ->
+            val i = line.indexOf('=')
+            if (i <= 0) null else line.substring(0, i).trim() to line.substring(i + 1).trim()
+        }?.toMap() ?: emptyMap()
 
 android {
     namespace = "com.primemonir.primerroot"
@@ -84,10 +91,10 @@ android {
                 keyAlias = primerootKeyAlias
                 keyPassword = primerootKeyPassword
             } else if (releaseKeystoreProps.containsKey("storeFile")) {
-                storeFile = file(releaseKeystoreProps.getProperty("storeFile"))
-                storePassword = releaseKeystoreProps.getProperty("storePassword")
-                keyAlias = releaseKeystoreProps.getProperty("keyAlias")
-                keyPassword = releaseKeystoreProps.getProperty("keyPassword")
+                storeFile = file(releaseKeystoreProps.getValue("storeFile"))
+                storePassword = releaseKeystoreProps["storePassword"]
+                keyAlias = releaseKeystoreProps["keyAlias"]
+                keyPassword = releaseKeystoreProps["keyPassword"]
             } else {
                 storeFile = file("keystore.jks")
                 storePassword = "primerroot"
