@@ -1,5 +1,70 @@
 # Changelog
 
+## 5.1.0
+
+PrimeRoot 5.1.0 — TITANIUM POLISH (Prime's order, 2026-12-09, Phase 2
+delta on top of 5.0.0). `versionName` 5.1.0, `versionCode` continues
+8 + `GITHUB_RUN_NUMBER`. Backend / exploit / kernel module / manifest /
+permissions / package ID untouched — v5.0's Run→Logs→Launch, liquid
+dock, signing and sticky sheets are preserved exactly; this release
+only polishes on top of them. Full notes:
+`docs/PRIMEROOT_V5_1_NOTES.md`.
+
+### ⚠️ Install note — uninstall first (until the release secrets exist)
+Same as 5.0.0: no `PRIMEROOT_*` release secrets are set on the repo
+yet, so CI signs this APK with a throwaway keystore — **v5.1.0 cannot
+install as an update over any older PrimeRoot** (Android rejects it
+with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`). **Uninstall any older
+PrimeRoot first, then install v5.1.0.** Once Prime generates the
+permanent 25-year keystore (`scripts/generate-keystore.sh`) and pastes
+the 4 `PRIMEROOT_*` GitHub Secrets, later builds will update in place.
+
+### What changed
+- Home hero clears the slim header on every device: top margin =
+  status bar + 48dp header + 10dp gap, set in code (`applyHeroSafeArea`);
+  the header row itself is pushed below the status bar (it used to sit
+  half under it — the real cause of the clipped hero in the v3.0 shots).
+  About Device keeps only the status-bar top margin for its own header.
+- Settings wallpaper chips are a 3×2 equal-width grid (no scroll, no
+  wrap, no clip): Plain, Dots, Grid / Rings, Ambient, Custom Photo.
+  "Ambient Wave" is now labelled "Ambient".
+- Theme Studio Live Preview is genuinely live: a mini rounded canvas
+  renders the real wallpaper / photo + blur + scrim via a second
+  `WallpaperView`, and a mono meta line names the live theme, accent,
+  wallpaper, blur and dim values on every pick.
+- Developer & Brand Spotlight Card in About Device (below Hardware,
+  above the existing Developer & Community section, which is kept):
+  Prime Monir / Moniruzzaman Monir, "Lead Developer & Architect" pill,
+  "Temporary root, engineered cleanly.", rows for Official Website,
+  AINCRAD MODS Community WhatsApp Group (existing URL), What's New
+  v5.1 (sheet) and Open-Source & Credits (sheet, DirtyFrag / DFRoot,
+  GPL-2.0). The page's 120dp bottom padding gives it >=32dp clearance.
+- Dynamic Activity Pill in the slim header: pulsing dot (emerald when
+  rooted, amber otherwise) + live state text (Ready / Init… /
+  Patching… / Verifying SU… / Root Active); tapping it jumps to Live Logs.
+- State-Reactive Hero Card, 450ms crossfade: idle cobalt gradient
+  #0E234E→#0A0E17; Patch Landed amber rim (#F59E0B at 28%) + amber
+  "Patch Landed" pill; Root Active emerald gradient #072E24→#091216 +
+  emerald rim (#10B981 at 35%) + instant "Open <Manager>" pill that
+  launches the selected manager. The secondary Reboot chip moved into
+  the hero action row beside Run.
+- Animated SU Self-Check cascade in Tools: 5 rows (SU Binary, Active
+  Manager Package, SELinux State, Kernel Release, Active A/B Slot),
+  80ms stagger, emerald / amber result pills, Re-check pill that
+  re-runs the cascade in place. The v5.0 one-line Tools verdict is kept.
+- Root Manager sheet upgrade: every row has a 34dp ↗ Open button that
+  launches that manager (null intent → toast + REJECT haptic, never a
+  crash); Active / Installed pills and checkmark unchanged.
+- Haptic choreography: CLOCK_TICK for tabs (already) and sliders (on
+  release) and the header pill; CONTEXT_CLICK for toggles, theme
+  segments / swatches, wallpaper chips, pick / reset, Pause and
+  Re-check; CONFIRM for Run / success / Open <Manager>; REJECT for
+  locked / failed actions (manager launch failure, reboot failure).
+- Zero-flash cold start: the night theme's window background is the
+  literal #07090D.
+- Copy Report now shows a small "Report copied" pill banner that
+  auto-dismisses after 1.8s, instead of a toast.
+
 ## 5.0.0
 
 PrimeRoot 5.0.0 — APEX (Prime's order, 2026-12-09, from his 7 screenshots

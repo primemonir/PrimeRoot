@@ -4,8 +4,9 @@
      the flat hierarchy FIXED the blank screen, the diag line was a
      false positive (it measured the hidden Home page), and the
      v2.2.2 self-diagnosis system did its job — so it is DELETED here.
-     FLAT HIERARCHY KEPT: root FrameLayout, FIXED-HEIGHT (88dp) slim
-     topBar, ONE ScrollView (match_parent, marginTop=88dp) with literal
+     FLAT HIERARCHY KEPT: root FrameLayout, slim topBar (48dp content
+     + status bar — height set in code, v5.1 safe area), ONE ScrollView
+     (match_parent, top margin = status bar + 48dp + 10dp, set in code)
      children — NO RelativeLayout, NO below/align rules, NO weight,
      NO fillViewport dependence on the launch path. The other pages
      are direct root children with the same fixed top margin.
@@ -48,6 +49,7 @@
                 android:background="@color/prime_surface" />
 
             <LinearLayout
+                android:id="@+id/topBarContent"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
@@ -92,19 +94,38 @@
                         android:layout_height="1dp"
                         android:layout_weight="1" />
 
-                    <TextView
-                        android:id="@+id/headerStatusPill"
+                    <!-- v5.1 Part 2a: Dynamic Activity Pill — pulsing
+                         dot + live state text; tap jumps to Live Logs. -->
+                    <LinearLayout
+                        android:id="@+id/headerActivityPill"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_chip_frost"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
                         android:paddingStart="10dp"
                         android:paddingTop="5dp"
                         android:paddingEnd="10dp"
-                        android:paddingBottom="5dp"
-                        android:text="@string/header_status_idle"
-                        android:textColor="#F8FAFC"
-                        android:textFontWeight="700"
-                        android:textSize="12sp" />
+                        android:paddingBottom="5dp">
+
+                        <View
+                            android:id="@+id/headerActivityDot"
+                            android:layout_width="8dp"
+                            android:layout_height="8dp"
+                            android:layout_marginEnd="6dp"
+                            android:background="@drawable/bg_dot" />
+
+                        <TextView
+                            android:id="@+id/headerStatusPill"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/header_status_idle"
+                            android:textColor="#F8FAFC"
+                            android:textFontWeight="700"
+                            android:textSize="12sp" />
+                    </LinearLayout>
 
                     <ImageButton
                         android:id="@+id/btnHeaderAbout"
@@ -702,6 +723,58 @@
                             app:strokeWidth="0dp" />
                     </LinearLayout>
 
+                    <!-- v5.1 Part 2b: state pills beside Run — Open
+                         <Manager> when rooted, Reboot when a reboot is
+                         the way back. The row hides when both are gone. -->
+                    <LinearLayout
+                        android:id="@+id/heroActionRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:visibility="gone">
+
+                        <com.primemonir.primerroot.PillButton
+                            android:id="@+id/btnHeroOpenManager"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_weight="1"
+                            android:drawableStart="@drawable/ic_bolt"
+                            android:drawablePadding="8dp"
+                            android:paddingStart="16dp"
+                            android:paddingEnd="16dp"
+                            android:text="@string/open_su_manager"
+                            android:textColor="#FFFFFF"
+                            android:textFontWeight="700"
+                            android:textSize="14sp"
+                            android:visibility="gone"
+                            app:cornerRadius="22dp"
+                            app:solidColor="#065F46"
+                            app:strokeColor="#00000000"
+                            app:strokeWidth="0dp" />
+
+                        <!-- v5.0 Reboot chip moved here (was standalone
+                             below): the secondary Reboot action beside Run. -->
+                        <com.primemonir.primerroot.PillButton
+                            android:id="@+id/btnRebootChip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="44dp"
+                            android:layout_marginStart="8dp"
+                            android:drawableStart="@drawable/ic_reboot"
+                            android:drawablePadding="8dp"
+                            android:paddingStart="16dp"
+                            android:paddingEnd="16dp"
+                            android:text="@string/reboot_device"
+                            android:textColor="@color/prime_text_primary"
+                            android:textFontWeight="600"
+                            android:textSize="13sp"
+                            android:visibility="gone"
+                            app:cornerRadius="20dp"
+                            app:strokeColor="@color/prime_hairline"
+                            app:solidColor="@android:color/transparent" app:strokeWidth="1dp" />
+                    </LinearLayout>
+
                     <!-- Open root manager (rooted only, as before) -->
                     <com.primemonir.primerroot.PillButton
                         android:id="@+id/btnOpenManager"
@@ -714,27 +787,6 @@
                         android:textSize="16sp"
                         android:visibility="gone"
                         app:cornerRadius="@dimen/radius_button"
-                        app:strokeColor="@color/prime_hairline"
-                        app:solidColor="@android:color/transparent" app:strokeWidth="1dp" />
-
-                    <!-- v5.0: post-patch quick-action Reboot chip — the Home
-                         Run pill is Run-only now; Reboot lives here (visible
-                         when rooted / hooked / failed) and in Tools. -->
-                    <com.primemonir.primerroot.PillButton
-                        android:id="@+id/btnRebootChip"
-                        android:layout_width="wrap_content"
-                        android:layout_height="40dp"
-                        android:layout_marginTop="10dp"
-                        android:drawableStart="@drawable/ic_reboot"
-                        android:drawablePadding="8dp"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="16dp"
-                        android:text="@string/reboot_device"
-                        android:textColor="@color/prime_text_primary"
-                        android:textFontWeight="600"
-                        android:textSize="13sp"
-                        android:visibility="gone"
-                        app:cornerRadius="20dp"
                         app:strokeColor="@color/prime_hairline"
                         app:solidColor="@android:color/transparent" app:strokeWidth="1dp" />
 

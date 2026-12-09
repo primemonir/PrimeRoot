@@ -227,7 +227,7 @@
 
     <!-- v2.0 APEX — Settings: Wallpaper engine -->
     <string name="wallpaper_engine">Background &amp; Wallpaper</string>
-    <string name="wallpaper_wave">Ambient Wave</string>
+    <string name="wallpaper_wave">Ambient</string>
     <string name="wallpaper_custom">Custom Photo</string>
     <string name="wallpaper_pick">Choose a photo</string>
     <string name="wallpaper_pick_description">Pick from your gallery — saved inside the app, kept across reboots.</string>
@@ -363,4 +363,29 @@
     <string name="expert_state_locked">Locked</string>
     <string name="expert_state_unlocked">Unlocked</string>
     <string name="self_check_running">Checking…</string>
+
+    <!-- v5.1 TITANIUM POLISH -->
+    <string name="hero_pill_rooted">Root Active</string>
+    <string name="hero_pill_patch">Patch Landed</string>
+    <string name="hero_open_manager">Open %1$s</string>
+    <string name="spotlight_name_full">Moniruzzaman Monir</string>
+    <string name="spotlight_role">Lead Developer &amp; Architect</string>
+    <string name="spotlight_tagline">Temporary root, engineered cleanly.</string>
+    <string name="spotlight_whatsnew">What\'s New in v5.1</string>
+    <string name="spotlight_whatsnew_sub">v5.1.0 \u00b7 Titanium Polish</string>
+    <string name="spotlight_credits">Open-Source &amp; Credits</string>
+    <string name="spotlight_credits_sub">DirtyFrag / DFRoot \u00b7 GPL-2.0</string>
+    <string name="spotlight_whatsnew_body">\u2022 Home hero clears the slim header on every screen\n\u2022 Settings wallpaper chips are now a 3x2 grid \u2014 Ambient and Custom Photo never clip\n\u2022 Theme Studio Live Preview renders your theme, accent, wallpaper and blur live\n\u2022 Developer &amp; Brand Spotlight card in About Device\n\u2022 Live activity pill in the header \u2014 tap it to jump to Live Logs\n\u2022 Hero restyles per state: cobalt idle, amber Patch Landed, emerald Root Active\n\u2022 SU Self-Check runs a 5-row animated diagnostic with Re-check\n\u2022 Root Manager sheet has a one-tap Open button per manager\n\u2022 Haptic choreography: tick on tabs and sliders, click on toggles and chips, confirm on Run\n\u2022 Zero-flash cold start and a \u201cReport copied\u201d pill</string>
+    <string name="spotlight_credits_body">PrimeRoot is built on the DirtyFrag / DFRoot research base (GPL-2.0). The kernel modules, the dfroot exploit flow and the original research belong to their authors; this app re-implements and extends that work under the same GPL-2.0 terms. PrimeRoot itself is free and open source \u2014 see github.com/primemonir/PrimeRoot.</string>
+    <string name="selfcheck_recheck">Re-check</string>
+    <string name="selfcheck_su">SU Binary</string>
+    <string name="selfcheck_manager">Active Manager Package</string>
+    <string name="selfcheck_selinux">SELinux State</string>
+    <string name="selfcheck_kernel">Kernel Release</string>
+    <string name="selfcheck_slot">Active A/B Slot</string>
+    <string name="selfcheck_enforcing">Enforcing</string>
+    <string name="selfcheck_permissive">Permissive</string>
+    <string name="report_copied_banner">Report copied</string>
+    <string name="preview_meta">%1$s \u00b7 %2$s \u00b7 %3$s \u00b7 Blur %4$d \u00b7 Dim %5$d</string>
+    <string name="manager_open">Open manager</string>
 </resources>

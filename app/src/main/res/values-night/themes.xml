@@ -2,7 +2,9 @@
 <!-- PrimeRoot v2.0 APEX dark theme (Obsidian Pro). -->
 <resources>
     <style name="Theme.PrimeRoot" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/prime_paper</item>
+        <!-- v5.1: literal obsidian window background — zero white flash on
+             cold start in dark mode (same value as night prime_paper). -->
+        <item name="android:windowBackground">#07090D</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>

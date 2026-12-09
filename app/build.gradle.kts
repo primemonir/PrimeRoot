@@ -62,7 +62,7 @@ android {
         // writes and everything else read these two lines through
         // BuildConfig, so this is the only place the identity lives.
         versionCode = autoVersionCode
-        versionName = "5.0.0"
+        versionName = "5.1.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
