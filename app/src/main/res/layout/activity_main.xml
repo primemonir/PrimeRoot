@@ -54,7 +54,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <!-- v6.0 SOVEREIGN slim header: ONE 44dp content row, the
+                <!-- v1.0.0 FINAL slim header: ONE 44dp content row, the
                      status bar measured ONCE in applyHeroSafeArea (the
                      insets listener no longer pads this bar — that was
                      the fat double-padding). Brand header (logo +
@@ -157,7 +157,7 @@
                         android:src="@drawable/ic_info"
                         android:tint="@color/prime_text_primary" />
 
-                    <!-- v6.0: the one contextual action for Tools / Logs /
+                    <!-- v1.0.0: the one contextual action for Tools / Logs /
                          Settings (icon + handler set per page in code). -->
                     <ImageButton
                         android:id="@+id/pageAction"
@@ -176,6 +176,75 @@
                     android:layout_height="0.5dp"
                     android:alpha="0"
                     android:background="@color/prime_hairline" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <!-- v1.0.0 FINAL: the About Device header is STICKY — it lives
+             outside the About ScrollView so it never scrolls away and
+             content can never bleed under the status bar. Same 44dp
+             content row + status-bar pad as the main top bar (sized in
+             applyHeroSafeArea); shown only on the About page. -->
+        <FrameLayout
+            android:id="@+id/aboutTopBar"
+            android:layout_width="match_parent"
+            android:layout_height="88dp"
+            android:layout_gravity="top"
+            android:visibility="gone">
+
+            <View
+                android:id="@+id/aboutTopBarBg"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:alpha="0"
+                android:background="@color/prime_surface" />
+
+            <LinearLayout
+                android:id="@+id/aboutTopBarContent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp">
+
+                    <ImageButton
+                        android:id="@+id/btnAboutBack"
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:background="@drawable/bg_back_circle"
+                        android:contentDescription="@string/about_device_title"
+                        android:src="@drawable/ic_back"
+                        android:tint="@color/prime_text_primary" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:fontFamily="@font/plus_jakarta_sans"
+                        android:text="@string/about_device_title"
+                        android:textColor="@color/prime_text_primary"
+                        android:textFontWeight="600"
+                        android:textSize="20sp" />
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+
+                    <ImageButton
+                        android:id="@+id/btnCopyReport"
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:background="@drawable/bg_chip"
+                        android:contentDescription="@string/copy_report"
+                        android:src="@drawable/ic_copy"
+                        android:tint="@color/prime_text_primary" />
+                </LinearLayout>
             </LinearLayout>
         </FrameLayout>
 
@@ -212,7 +281,7 @@
                         android:elevation="2dp"
                         android:focusable="true">
 
-                        <!-- v6.0 SOVEREIGN: living kinetic background —
+                        <!-- v1.0.0 FINAL: living kinetic background —
                              drifting light orbs + telemetry dot grid +
                              specular sweep (HeroAmbientView). The card
                              clips it to its 28dp outline in code. -->
@@ -291,7 +360,7 @@
                                         android:textColor="#9AA6B8"
                                         android:textSize="13sp" />
 
-                                    <!-- v6.0 §1c: the state badge lives in
+                                    <!-- v1.0.0 §1c: the state badge lives in
                                          the metadata row now, so "Not Rooted"
                                          can never truncate again. -->
                                     <LinearLayout
@@ -719,44 +788,55 @@
                                     android:textSize="@dimen/text_caption" />
                             </LinearLayout>
 
+                            <!-- v1.0.0 FINAL: live system telemetry strip —
+                                 one frosted monospace pill inside the hero:
+                                 "Android <ver> • Kernel <shortVer> • v1.0.0".
+                                 The hero is dark in both themes, so the
+                                 text is light slate, never themed muted. -->
                             <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:visibility="gone"
-                                android:orientation="horizontal">
+                                android:layout_marginTop="16dp"
+                                android:background="@drawable/bg_chip_frost"
+                                android:orientation="horizontal"
+                                android:paddingTop="8dp"
+                                android:paddingBottom="8dp">
 
                                 <TextView
                                     android:id="@+id/chipAndroid"
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
-                                    android:background="@drawable/bg_chip"
                                     android:fontFamily="@font/jetbrains_mono"
                                     android:gravity="center"
-                                    android:textColor="@color/prime_text_secondary"
-                                    android:textSize="@dimen/text_caption" />
+                                    android:maxLines="1"
+                                    android:singleLine="true"
+                                    android:textColor="#CBD5E1"
+                                    android:textSize="11.5sp" />
 
                                 <TextView
                                     android:id="@+id/chipKernel"
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
-                                    android:background="@drawable/bg_chip"
                                     android:fontFamily="@font/jetbrains_mono"
                                     android:gravity="center"
-                                    android:textColor="@color/prime_text_secondary"
-                                    android:textSize="@dimen/text_caption" />
+                                    android:maxLines="1"
+                                    android:singleLine="true"
+                                    android:textColor="#CBD5E1"
+                                    android:textSize="11.5sp" />
 
                                 <TextView
                                     android:id="@+id/chipAbi"
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
-                                    android:background="@drawable/bg_chip"
                                     android:fontFamily="@font/jetbrains_mono"
                                     android:gravity="center"
-                                    android:textColor="@color/prime_text_secondary"
-                                    android:textSize="@dimen/text_caption" />
+                                    android:maxLines="1"
+                                    android:singleLine="true"
+                                    android:textColor="#CBD5E1"
+                                    android:textSize="11.5sp" />
                             </LinearLayout>
                         </LinearLayout>
                     </FrameLayout>
@@ -884,21 +964,9 @@
                             app:solidColor="@android:color/transparent" app:strokeWidth="1dp" />
                     </LinearLayout>
 
-                    <!-- Open root manager (rooted only, as before) -->
-                    <com.primemonir.primerroot.PillButton
-                        android:id="@+id/btnOpenManager"
-                        android:layout_width="match_parent"
-                        android:layout_height="@dimen/button_height"
-                        android:layout_marginTop="12dp"
-                        android:text="@string/open_su_manager"
-                        android:textColor="@color/prime_text_primary"
-                        android:textFontWeight="600"
-                        android:textSize="16sp"
-                        android:visibility="gone"
-                        app:cornerRadius="@dimen/radius_button"
-                        app:strokeColor="@color/prime_hairline"
-                        app:solidColor="@android:color/transparent" app:strokeWidth="1dp" />
-
+                    <!-- v1.0.0 FINAL: the redundant full-width "Open root
+                         manager" button is DELETED — the hero action row
+                         already carries "Open <Manager>" + "Reboot Device". -->
                     <!-- 2x2 Tinted Bento Feature Grid -->
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -954,6 +1022,7 @@
                                     android:layout_weight="1" />
 
                                 <TextView
+                                    android:id="@+id/bentoManagerBadge"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:background="@drawable/bg_chip_frost"
@@ -961,6 +1030,8 @@
                                     android:paddingTop="4dp"
                                     android:paddingEnd="8dp"
                                     android:paddingBottom="4dp"
+                                    android:maxLines="1"
+                                    android:singleLine="true"
                                     android:text="KSU-Next"
                                     android:textColor="#FFFFFF"
                                     android:textFontWeight="700"
@@ -1410,10 +1481,10 @@
         android:layout_marginBottom="14dp" />
 
 
-    <!-- Crash-proof splash: dark obsidian, logo reveal (650ms), then gone.
-         Shown on first creation only; instant under reduced motion. A hard
-         1500ms fallback in code forces it GONE even if the animator chain
-         ever stalls (v2.1.0 P0). -->
+    <!-- Crash-proof splash: procedural 780ms boot screen, then gone.
+         Shown on first creation only; 150ms quick fade under reduced
+         motion. A hard 1500ms fallback in code forces it GONE even if
+         the animator chain ever stalls (v2.1.0 P0). -->
     <FrameLayout
         android:id="@+id/splashOverlay"
         android:layout_width="match_parent"
@@ -1421,21 +1492,12 @@
         android:background="#080A0F"
         android:visibility="gone">
 
-        <ImageView
-            android:id="@+id/splashMark"
-            android:layout_width="112dp"
-            android:layout_height="112dp"
-            android:layout_gravity="center"
-            android:contentDescription="@string/app_name"
-            android:src="@drawable/prime_logo" />
-
-        <ImageView
-            android:id="@+id/splashBolt"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_gravity="center"
-            android:alpha="0"
-            android:src="@drawable/ic_bolt"
-            android:tint="#D4AF37" />
+        <!-- v1.0.0 FINAL: the cold-start screen is a procedural
+             BootSplashView — radar arcs, wordmark, boot line, filament
+             bar. ZERO logo, ZERO banner image. -->
+        <com.primemonir.primerroot.BootSplashView
+            android:id="@+id/splashBoot"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
     </FrameLayout>
 </FrameLayout>

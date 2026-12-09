@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- v6.0 SOVEREIGN — dark-mode log panel: the console MUST stand out
+<!-- v1.0.0 FINAL — dark-mode log panel: the console MUST stand out
      from the #07090E canvas, so the night variant carries a crisp
      visible 1dp top-lit specular border (#2A354D top -> #161D2C
      bottom) around the #0B0F18 surface. The day variant keeps the

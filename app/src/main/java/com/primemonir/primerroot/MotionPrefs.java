@@ -12,7 +12,7 @@ import android.view.View;
  * frozen frame, and page transitions become instant fades. One check,
  * everywhere, so no animation can ever run against the user's preference.
  *
- * <p>v6.0 SOVEREIGN: the user can also toggle Reduced Motion by hand in
+ * <p>v1.0.0 FINAL: the user can also toggle Reduced Motion by hand in
  * Settings (EXPERIENCE &amp; HAPTICS) — that choice lives in the UI prefs
  * file and is honoured alongside the system animator scale, so ambient /
  * hero motion can be switched off any time without touching Developer

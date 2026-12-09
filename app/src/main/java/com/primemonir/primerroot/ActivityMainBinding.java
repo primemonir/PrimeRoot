@@ -43,7 +43,7 @@ public final class ActivityMainBinding {
     public final View topBarHairline;
     public final ImageView mark;
     public final TextView wordmark;
-    // v6.0 SOVEREIGN slim header: brand group shows ONLY on Home; the
+    // v1.0.0 FINAL slim header: brand group shows ONLY on Home; the
     // per-page title + one contextual action replace it elsewhere.
     public final LinearLayout brandGroup;
     public final TextView pageTitle;
@@ -64,8 +64,12 @@ public final class ActivityMainBinding {
     public final ImageButton btnHeaderAbout;
     public final FloatingNavView floatingNav;
     public final FrameLayout splashOverlay;
-    public final ImageView splashMark;
-    public final ImageView splashBolt;
+    public final BootSplashView splashBoot;
+    // v1.0.0 FINAL: sticky About header (lives outside the About
+    // ScrollView so it never scrolls away).
+    public final FrameLayout aboutTopBar;
+    public final View aboutTopBarBg;
+    public final LinearLayout aboutTopBarContent;
 
     // Pages (the ScrollViews are the pages).
     public final ScrollView scrollHome;
@@ -83,7 +87,7 @@ public final class ActivityMainBinding {
     public final TextView telemetryPct;
     public final TextView telemetrySu;
     public final TextView heroVersionLine;
-    // v6.0 SOVEREIGN: the living hero canvas + travelling bar pulses.
+    // v1.0.0 FINAL: the living hero canvas + travelling bar pulses.
     public final HeroAmbientView heroAmbient;
     public final View heroPulsePatch;
     public final View heroPulseSu;
@@ -97,7 +101,6 @@ public final class ActivityMainBinding {
     public final TextView lifecycleStep3;
     public final TextView stripSub;
     public final PillButton btnRun;
-    public final PillButton btnOpenManager;
     public final PillButton btnRebootChip;
     public final TextView chipAndroid;
     public final TextView chipKernel;
@@ -107,6 +110,7 @@ public final class ActivityMainBinding {
     public final LinearLayout togAutorun;
     public final LinearLayout togDark;
     public final LinearLayout togAutoReboot;
+    public final TextView bentoManagerBadge;
     public final LinearLayout cardRootManager;
     public final LinearLayout cardLiveLogs;
     public final LinearLayout cardAppearance;
@@ -114,7 +118,7 @@ public final class ActivityMainBinding {
 
     // About & Hardware page.
     public final ImageButton btnAboutBack;
-    // v6.0: Copy Report is a compact 34dp icon-pill, not a text pill.
+    // v1.0.0: Copy Report is a compact 34dp icon-pill, not a text pill.
     public final ImageButton btnCopyReport;
     public final RadarRingsView aboutRings;
     public final TextView aboutVersionPill;
@@ -139,8 +143,9 @@ public final class ActivityMainBinding {
     public final TextView hwBatterySub;
     public final TextView hwKernelValue;
     public final TextView hwKernelSub;
-    public final LinearLayout rowAboutSite;
-    public final LinearLayout rowAboutCommunity;
+    // v1.0.0 FINAL: rowAboutSite / rowAboutCommunity are GONE — the
+    // duplicate Developer card that held them is deleted; the unified
+    // spotlight card (rowSpot*) is the only Developer & Brand card.
 
     // Tools: Kernel & Root Lab — v5.0: three sculptural bento cards.
     public final LinearLayout cardManagerModules;
@@ -167,13 +172,13 @@ public final class ActivityMainBinding {
     public final TextView tvRebootDesc;
     public final Switch switchAutoReboot;
     public final LinearLayout rowRecovery;
-    public final View recoveryDot;
+    public final ImageView recoveryDot;
     public final TextView recoveryState;
     public final LinearLayout rowSelfCheck;
     public final LinearLayout rowDeviceInfo;
 
     // Logs: Live Diagnostic Console — v5.0: stepper, banner, terminal header.
-    // v6.0: connected track + fill, collapsible search, pill controls.
+    // v1.0.0: connected track + fill, collapsible search, pill controls.
     public final LinearLayout logStepper;
     public final View stepTrackBg;
     public final View stepTrackFill;
@@ -215,8 +220,17 @@ public final class ActivityMainBinding {
     public final ImageButton btnLogExport;
 
     // Settings: Theme Studio, Wallpaper Engine, About.
-    // v6.0: sliding segment indicator + 56dp live swatch strip.
-    public final View segIndicator;
+    // v1.0.0: sliding segment indicator + 56dp live swatch strip.
+    // v1.0.0 FINAL: segIndicator is GONE — the selected segment
+    // carries its own solid accent fill (see refreshThemeStudio).
+    public final View ringGold;
+    public final View ringEmerald;
+    public final View ringCobalt;
+    public final View ringCrimson;
+    public final ImageView checkGold;
+    public final ImageView checkEmerald;
+    public final ImageView checkCobalt;
+    public final ImageView checkCrimson;
     public final LinearLayout accentStrip;
     public final View stripTileCanvas;
     public final View stripTileCard;
@@ -244,7 +258,7 @@ public final class ActivityMainBinding {
     public final SeekBar sliderScrim;
     public final TextView sliderScrimValue;
     public final PillButton btnWallpaperReset;
-    // v6.0 §4 sections 2–3: manager row, auto-open, expert, haptics,
+    // v1.0.0 §4 sections 2–3: manager row, auto-open, expert, haptics,
     // reduced motion + the About Device row in section 4.
     public final LinearLayout rowSettingsManager;
     public final TextView settingsManagerName;
@@ -288,8 +302,10 @@ public final class ActivityMainBinding {
         btnHeaderAbout = rootView.findViewById(R.id.btnHeaderAbout);
         floatingNav = rootView.findViewById(R.id.floatingNav);
         splashOverlay = rootView.findViewById(R.id.splashOverlay);
-        splashMark = rootView.findViewById(R.id.splashMark);
-        splashBolt = rootView.findViewById(R.id.splashBolt);
+        splashBoot = rootView.findViewById(R.id.splashBoot);
+        aboutTopBar = rootView.findViewById(R.id.aboutTopBar);
+        aboutTopBarBg = rootView.findViewById(R.id.aboutTopBarBg);
+        aboutTopBarContent = rootView.findViewById(R.id.aboutTopBarContent);
 
         scrollHome = rootView.findViewById(R.id.scrollHome);
         scrollTools = rootView.findViewById(R.id.scrollTools);
@@ -318,7 +334,6 @@ public final class ActivityMainBinding {
         lifecycleStep3 = rootView.findViewById(R.id.lifecycleStep3);
         stripSub = rootView.findViewById(R.id.stripSub);
         btnRun = rootView.findViewById(R.id.btnRun);
-        btnOpenManager = rootView.findViewById(R.id.btnOpenManager);
         btnRebootChip = rootView.findViewById(R.id.btnRebootChip);
         chipAndroid = rootView.findViewById(R.id.chipAndroid);
         chipKernel = rootView.findViewById(R.id.chipKernel);
@@ -327,6 +342,7 @@ public final class ActivityMainBinding {
         togAutorun = rootView.findViewById(R.id.togAutorun);
         togDark = rootView.findViewById(R.id.togDark);
         togAutoReboot = rootView.findViewById(R.id.togAutoReboot);
+        bentoManagerBadge = rootView.findViewById(R.id.bentoManagerBadge);
         cardRootManager = rootView.findViewById(R.id.cardRootManager);
         cardLiveLogs = rootView.findViewById(R.id.cardLiveLogs);
         cardAppearance = rootView.findViewById(R.id.cardAppearance);
@@ -357,8 +373,7 @@ public final class ActivityMainBinding {
         hwBatterySub = rootView.findViewById(R.id.hwBatterySub);
         hwKernelValue = rootView.findViewById(R.id.hwKernelValue);
         hwKernelSub = rootView.findViewById(R.id.hwKernelSub);
-        rowAboutSite = rootView.findViewById(R.id.rowAboutSite);
-        rowAboutCommunity = rootView.findViewById(R.id.rowAboutCommunity);
+        // rowAboutSite / rowAboutCommunity deleted with the card.
 
         cardManagerModules = rootView.findViewById(R.id.cardManagerModules);
         cardExpertAutomation = rootView.findViewById(R.id.cardExpertAutomation);
@@ -429,7 +444,14 @@ public final class ActivityMainBinding {
         btnLogCopy = rootView.findViewById(R.id.btnLogCopy);
         btnLogExport = rootView.findViewById(R.id.btnLogExport);
 
-        segIndicator = rootView.findViewById(R.id.segIndicator);
+        ringGold = rootView.findViewById(R.id.ringGold);
+        ringEmerald = rootView.findViewById(R.id.ringEmerald);
+        ringCobalt = rootView.findViewById(R.id.ringCobalt);
+        ringCrimson = rootView.findViewById(R.id.ringCrimson);
+        checkGold = rootView.findViewById(R.id.checkGold);
+        checkEmerald = rootView.findViewById(R.id.checkEmerald);
+        checkCobalt = rootView.findViewById(R.id.checkCobalt);
+        checkCrimson = rootView.findViewById(R.id.checkCrimson);
         accentStrip = rootView.findViewById(R.id.accentStrip);
         stripTileCanvas = rootView.findViewById(R.id.stripTileCanvas);
         stripTileCard = rootView.findViewById(R.id.stripTileCard);

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.0.0 FINAL — Tactile Haptics icon: vibration / waves. Replaces the
+     mismatched play-circle that used to sit on the Haptics row. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Phone body -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#000000"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M8,2.5h8a1,1 0 0,1 1,1V20a1,1 0 0,1 -1,1H8a1,1 0 0,1 -1,-1V3.5a1,1 0 0,1 1,-1Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M10.8,5h2.4a0.6,0.6 0 0,1 0.6,0.6v0.8a0.6,0.6 0 0,1 -0.6,0.6h-2.4a0.6,0.6 0 0,1 -0.6,-0.6V5.6a0.6,0.6 0 0,1 0.6,-0.6Z" />
+    <!-- Vibration waves, left + right -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#000000"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M4.2,9.5C3.4,10.6 3.4,13.4 4.2,14.5" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#000000"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M19.8,9.5C20.6,10.6 20.6,13.4 19.8,14.5" />
+</vector>

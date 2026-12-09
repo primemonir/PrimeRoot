@@ -440,11 +440,16 @@
                     android:orientation="vertical"
                     android:padding="14dp">
 
-                    <View
+                    <!-- v1.0.0 FINAL: a shield/wrench vector, not a plain
+                         gray dot — the verdict tint still lives on this
+                         icon (green / red / amber / gray). -->
+                    <ImageView
                         android:id="@+id/recoveryDot"
-                        android:layout_width="10dp"
-                        android:layout_height="10dp"
-                        android:background="@drawable/bg_dot" />
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="@string/recovery_row_title"
+                        android:src="@drawable/ic_shield"
+                        android:tint="@color/prime_text_muted" />
 
                     <TextView
                         android:layout_width="wrap_content"

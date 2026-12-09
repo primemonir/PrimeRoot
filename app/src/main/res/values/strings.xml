@@ -240,11 +240,11 @@
     <string name="about_tagline_v2">Temporary root, crafted to flagship standard.</string>
     <string name="about_changelog">Changelog &amp; What\'s New</string>
     <string name="about_credits">Credits</string>
-    <string name="about_changelog_body">2.1.0 — the blank-screen fix: the first paint is now asserted and watched, so the Home page and floating nav can never silently vanish again. New app logo (golden P + Android), a rewritten premium About, a full Device Info A–Z sheet, and a polish pass across Home, Tools, Logs and Settings. The exploit itself is unchanged.\n\n2.0.0 APEX — floating pill navigation, four dedicated pages, Theme Studio with four pro accents, custom wallpaper engine, live log console, and a new Root-P identity. The exploit itself is unchanged.</string>
+    <string name="about_changelog_body">1.0.0 FINAL — production release: header-thickening P0 fixed (single edge-to-edge safe-area path), real kernel version on Home + About, 780ms procedural boot screen, cyber-kernel live hero, one selected-manager state everywhere, Settings visibility + icon fixes, one Developer card, dock clearance on every page. The exploit itself is unchanged.\n\n2.1.0 — the blank-screen fix: the first paint is now asserted and watched, so the Home page and floating nav can never silently vanish again. New app logo (golden P + Android), a rewritten premium About, a full Device Info A–Z sheet, and a polish pass across Home, Tools, Logs and Settings. The exploit itself is unchanged.\n\n2.0.0 APEX — floating pill navigation, four dedicated pages, Theme Studio with four pro accents, custom wallpaper engine, live log console, and a new Root-P identity. The exploit itself is unchanged.</string>
     <string name="about_credits_body">PrimeRoot is built on the DirtyFrag root method by mitschud and contributors. Interface typefaces: Plus Jakarta Sans, JetBrains Mono, Noto Sans Bengali.</string>
 
     <!-- v2.2.0 — Replica rebuild (pixel-faithful reference screens) -->
-    <string name="hero_sub_default">PrimeRoot v6.0 · KernelSU-Next</string>
+    <string name="hero_sub_default">PrimeRoot v1.0.0</string>
     <string name="hero_patch_label">Patch ›</string>
     <string name="hero_su_label">SU Status ›</string>
     <string name="hero_cap_patch_idle">Patch not applied</string>
@@ -252,7 +252,7 @@
     <string name="hero_cap_patch_failed">Patch failed</string>
     <string name="hero_cap_su_idle">No su yet</string>
     <string name="hero_cap_su_reboot">Reboot to apply</string>
-    <string name="hero_cap_su_active">KernelSU-Next</string>
+    <string name="hero_cap_su_active">Active</string>
     <string name="toggle_modules">Modules</string>
     <string name="toggle_autorun">Autorun</string>
     <string name="toggle_dark">Dark theme</string>
@@ -347,7 +347,7 @@
     <string name="root_success_banner">✓ Root Active — Launching %1$s…</string>
     <string name="root_success_stay">Stay</string>
     <string name="log_run_now">Run Now</string>
-    <!-- v6.0: the "●" is gone — the pulsing emerald dot View next to this
+    <!-- v1.0.0: the "●" is gone — the pulsing emerald dot View next to this
          label is the only dot. The bullet in the text was the second green
          dot in the v5.1 Logs screenshots. -->
     <string name="log_live_stream">LIVE STREAM</string>
@@ -374,11 +374,11 @@
     <string name="spotlight_name_full">Moniruzzaman Monir</string>
     <string name="spotlight_role">Lead Developer &amp; Architect</string>
     <string name="spotlight_tagline">Temporary root, engineered cleanly.</string>
-    <string name="spotlight_whatsnew">What\'s New in v6.0</string>
-    <string name="spotlight_whatsnew_sub">v6.0.0 \u00b7 SOVEREIGN</string>
+    <string name="spotlight_whatsnew">What\'s New in v1.0.0</string>
+    <string name="spotlight_whatsnew_sub">v1.0.0</string>
     <string name="spotlight_credits">Open-Source &amp; Credits</string>
     <string name="spotlight_credits_sub">DirtyFrag / DFRoot \u00b7 GPL-2.0</string>
-    <string name="spotlight_whatsnew_body">\u2022 SOVEREIGN overhaul: System theme by default, slim 44dp headers, zero tab bleed\n\u2022 Living hero card — drifting light orbs, telemetry pulse, glass quick toggles\n\u2022 Logs rebuilt as a pro terminal: connected pipeline stepper, compact toolbar, visible borders\n\u2022 Settings rebuilt as executive grouped sections — no more empty preview box\n\u2022 About Device is now a Hardware Passport: obsidian-titanium, live radar rings\n\u2022 Auto-open manager, tactile haptics and reduced-motion toggles in Settings</string>
+    <string name="spotlight_whatsnew_body">\u2022 Production release 1.0.0 — the header never thickens again: one edge-to-edge safe-area path, 44dp header, identical across every theme toggle\n\u2022 Real kernel version everywhere — Home hero telemetry, About Kernel bento and Full A–Z Telemetry (Os.uname → os.version → /proc/version)\n\u2022 Sub-1-second luxury cold-start: 780ms procedural boot screen, no logo, no banner — radar arcs, wordmark, live boot line, filament bar\n\u2022 Cyber-kernel live hero: circuit grid, data-stream bars, laser scanline, specular rim; Stealth Cyber Matrix-Lite ambient background\n\u2022 Every manager display bound to one selected-manager state — Home, bento, action buttons, Tools, Logs and About always agree\n\u2022 Settings fixed: Light segment always legible, accent swatches show a ring + check, correct Haptics / Reduced Motion / Recovery icons\n\u2022 One unified Developer &amp; Brand card on About Device; Passport eyebrow never truncates; every page clears the floating dock</string>
     <string name="spotlight_credits_body">PrimeRoot is built on the DirtyFrag / DFRoot research base (GPL-2.0). The kernel modules, the dfroot exploit flow and the original research belong to their authors; this app re-implements and extends that work under the same GPL-2.0 terms. PrimeRoot itself is free and open source \u2014 see github.com/primemonir/PrimeRoot.</string>
     <string name="selfcheck_recheck">Re-check</string>
     <string name="selfcheck_su">SU Binary</string>
@@ -392,7 +392,7 @@
     <string name="preview_meta">%1$s \u00b7 %2$s \u00b7 %3$s \u00b7 Blur %4$d \u00b7 Dim %5$d</string>
     <string name="manager_open">Open manager</string>
 
-    <!-- v6.0 SOVEREIGN -->
+    <!-- v1.0.0 FINAL -->
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_section_root">Root &amp; Execution</string>
     <string name="settings_section_experience">Experience &amp; Haptics</string>
@@ -414,7 +414,7 @@
     <string name="settings_reset_done">Appearance reset to defaults</string>
     <string name="log_search_btn">Search log</string>
     <string name="log_clear">Clear console</string>
-    <string name="about_passport">PRIMEROOT \u2022 HARDWARE PASSPORT</string>
+    <string name="about_passport">PRIMEROOT \u2022 DEVICE PASSPORT</string>
     <string name="page_tools_title">Tools</string>
     <string name="page_logs_title">Live Logs</string>
     <string name="page_settings_title">Settings</string>

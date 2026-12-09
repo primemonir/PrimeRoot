@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- PrimeRoot v6.0 SOVEREIGN — Page 3: Logs (Live Diagnostic Console).
+<!-- PrimeRoot v1.0.0 FINAL — Page 3: Logs (Live Diagnostic Console).
      Complete redesign: connected animated pipeline stepper, compact
      34dp scrollable filter bar, collapsible search, one-row control
      strip, high-contrast terminal with visible borders in Dark Mode
@@ -24,7 +24,7 @@
         android:paddingEnd="20dp"
         android:paddingBottom="@dimen/page_bottom_padding">
 
-        <!-- v6.0: Connected Animated Pipeline Stepper — Init → Patch →
+        <!-- v1.0.0: Connected Animated Pipeline Stepper — Init → Patch →
              Verify SU → Launch on one continuous 2dp track. The fill
              animates from node to node as stages advance; pending nodes
              are recessed glass, the active node glows, completed nodes
@@ -228,7 +228,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- v6.0: Compact Unified Control Strip — filter pills in one
+        <!-- v1.0.0: Compact Unified Control Strip — filter pills in one
              sleek 34dp horizontally scrollable bar. -->
         <HorizontalScrollView
             android:layout_width="match_parent"
@@ -312,7 +312,7 @@
             </LinearLayout>
         </HorizontalScrollView>
 
-        <!-- v6.0: search collapses into the 🔍 button on the control row
+        <!-- v1.0.0: search collapses into the 🔍 button on the control row
              below; tapping it expands this field (AnimatedVisibility). -->
         <LinearLayout
             android:id="@+id/logSearchBox"
@@ -348,7 +348,7 @@
                 android:textSize="@dimen/text_body" />
         </LinearLayout>
 
-        <!-- v6.0: one compact control row — 🔍 Pause Auto-scroll Copy Export. -->
+        <!-- v1.0.0: one compact control row — 🔍 Pause Auto-scroll Copy Export. -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -471,7 +471,7 @@
                 android:progressTint="#34D399" />
         </LinearLayout>
 
-        <!-- v6.0: High-Contrast Flagship Terminal Card — #0B0F18 surface
+        <!-- v1.0.0: High-Contrast Flagship Terminal Card — #0B0F18 surface
              with a crisp visible 1dp top-lit specular border in Dark Mode
              (drawable-night/bg_log_panel). Sleek #101624 header strip:
              ONE pulsing emerald dot + LIVE STREAM (left), manager pill +
@@ -579,7 +579,7 @@
                 android:textColor="@color/prime_text_muted"
                 android:textSize="@dimen/text_body" />
 
-            <!-- v6.0: blinking terminal cursor under the empty state. -->
+            <!-- v1.0.0: blinking terminal cursor under the empty state. -->
             <View
                 android:id="@+id/logEmptyCursor"
                 android:layout_width="10dp"

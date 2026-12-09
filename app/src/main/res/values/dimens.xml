@@ -30,5 +30,10 @@
     <dimen name="log_window_height">200dp</dimen>
     <dimen name="nav_height">64dp</dimen>
     <dimen name="topbar_height">56dp</dimen>
-    <dimen name="page_bottom_padding">108dp</dimen>
+    <!-- v1.0.0 FINAL: the floating dock is 58dp + 14dp bottom margin +
+         the navigation-bar inset (~20dp), so the last item of every
+         scrollable page needs 58 + 14 + 20 + 32dp clearance to scroll
+         fully above it (screenshots 67118/67115 proved 108dp cut the
+         last row). -->
+    <dimen name="page_bottom_padding">144dp</dimen>
 </resources>

@@ -21,7 +21,7 @@ import android.widget.TextView;
  * Home · Tools · Logs · Settings — labels are single-line, never wrapped
  * (screenshots 67076/67077/67083: "Ho/me", "To/ols", "Lo/gs", "S/ett/ina"),
  * and the active tab takes 2.0x width vs 0.92x inactive.
- * <p>v6.0: border contrast polished in both themes (dark rim 0x38 white,
+ * <p>v1.0.0: border contrast polished in both themes (dark rim 0x38 white,
  * light rim 15% ink); the label also ellipsizes instead of ever wrapping.
  *
  * <p>Scroll-aware (v5.0 §4): scrolling down slides the dock off-screen
@@ -255,7 +255,7 @@ public class FloatingNavView extends LinearLayout {
             label = new TextView(ctx);
             // v5.0 §3d: ONE line, never wrapped — "Ho/me", "To/ols",
             // "Lo/gs", "S/ett/ina" are gone. Overflow stays visible.
-            // v6.0: ellipsize as the last-resort guard, so a label can
+            // v1.0.0: ellipsize as the last-resort guard, so a label can
             // never wrap to a second line even if the pill is squeezed.
             label.setSingleLine(true);
             label.setMaxLines(1);
@@ -334,7 +334,7 @@ public class FloatingNavView extends LinearLayout {
                 label.setVisibility(GONE);
             }
             // Pill padding grows with selection (the "expand" half of the morph).
-            // v6.0: 10dp + 4dp at full selection (was 12 + 6) — the label
+            // v1.0.0: 10dp + 4dp at full selection (was 12 + 6) — the label
             // gets the room the v5.1 screenshots proved it needed.
             int pad = (int) ((10 + 4 * clamped) * d + 0.5f);
             pill.setPadding(pad, 0, pad, 0);

@@ -19,49 +19,7 @@
         android:paddingStart="16dp"
         android:paddingTop="12dp"
         android:paddingEnd="16dp"
-        android:paddingBottom="120dp">
-
-        <!-- v6.0: single compact 44dp bar — 34dp circular back +
-             "About Device" + compact Copy icon-pill. Zero wasted gap. -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageButton
-                android:id="@+id/btnAboutBack"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:background="@drawable/bg_back_circle"
-                android:contentDescription="@string/about_device_title"
-                android:src="@drawable/ic_back"
-                android:tint="@color/prime_text_primary" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:fontFamily="@font/plus_jakarta_sans"
-                android:text="@string/about_device_title"
-                android:textColor="@color/prime_text_primary"
-                android:textFontWeight="600"
-                android:textSize="20sp" />
-
-            <View
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
-
-            <ImageButton
-                android:id="@+id/btnCopyReport"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:background="@drawable/bg_chip"
-                android:contentDescription="@string/copy_report"
-                android:src="@drawable/ic_copy"
-                android:tint="@color/prime_text_primary" />
-        </LinearLayout>
+        android:paddingBottom="@dimen/page_bottom_padding">
 
         <!-- v5.1 Part 2g: "Report copied" pill banner, auto-dismissing. -->
         <TextView
@@ -81,7 +39,7 @@
             android:textSize="13sp"
             android:visibility="gone" />
 
-        <!-- v6.0 SOVEREIGN: Flagship Hardware Passport — sculpted
+        <!-- v1.0.0 FINAL: Flagship Hardware Passport — sculpted
              obsidian-titanium (26dp, gold specular rim) with live
              animated radar/telemetry rings behind a 56dp squircle
              emblem. The flat bright-blue rectangle is gone. -->
@@ -138,7 +96,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:ellipsize="end"
-                        android:letterSpacing="0.2"
+                        android:letterSpacing="0.12"
                         android:maxLines="1"
                         android:singleLine="true"
                         android:text="@string/about_passport"
@@ -157,7 +115,7 @@
                         android:paddingTop="4dp"
                         android:paddingEnd="10dp"
                         android:paddingBottom="4dp"
-                        android:text="v6.0"
+                        android:text="v1.0.0"
                         android:textColor="#FFFFFF"
                         android:textFontWeight="700"
                         android:textSize="11sp" />
@@ -1002,183 +960,5 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Developer & Community Bento Section -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:paddingTop="20dp"
-            android:paddingBottom="12dp"
-            android:text="@string/about_primerroot"
-            android:textColor="@color/prime_text_secondary"
-            android:textFontWeight="600"
-            android:textSize="15sp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_hardware_card"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <FrameLayout
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:background="@drawable/bg_icon_tile">
-
-                    <ImageView
-                        android:layout_width="34dp"
-                        android:layout_height="34dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="@string/about_developer"
-                        android:src="@drawable/prime_logo" />
-                </FrameLayout>
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/about_developer"
-                        android:textColor="@color/prime_text_secondary"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="@string/about_developer_name"
-                        android:textColor="@color/prime_text_primary"
-                        android:textFontWeight="700"
-                        android:textSize="16sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="@string/about_dev_sub2"
-                        android:textColor="@color/prime_text_secondary"
-                        android:textSize="13sp" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="16dp"
-                android:background="@color/prime_hairline" />
-
-            <LinearLayout
-                android:id="@+id/rowAboutSite"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:contentDescription="@string/about_website"
-                    android:src="@drawable/ic_globe"
-                    android:tint="@color/prime_text_secondary" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/about_website"
-                        android:textColor="@color/prime_text_primary"
-                        android:textFontWeight="600"
-                        android:textSize="15sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="prime-web.netlify.app"
-                        android:textColor="@color/prime_text_secondary"
-                        android:textSize="13sp" />
-                </LinearLayout>
-
-                <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:src="@drawable/ic_chevron_right"
-                    android:tint="@color/prime_text_muted" />
-            </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="12dp"
-                android:background="@color/prime_hairline" />
-
-            <LinearLayout
-                android:id="@+id/rowAboutCommunity"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:contentDescription="@string/about_community"
-                    android:src="@drawable/ic_chat"
-                    android:tint="@color/prime_text_secondary" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/about_community"
-                        android:textColor="@color/prime_text_primary"
-                        android:textFontWeight="600"
-                        android:textSize="15sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="@string/about_community_name"
-                        android:textColor="@color/prime_text_secondary"
-                        android:textSize="13sp" />
-                </LinearLayout>
-
-                <ImageView
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:src="@drawable/ic_chevron_right"
-                    android:tint="@color/prime_text_muted" />
-            </LinearLayout>
-        </LinearLayout>
     </LinearLayout>
 </ScrollView>

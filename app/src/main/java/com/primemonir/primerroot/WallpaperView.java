@@ -19,6 +19,14 @@ import java.io.File;
  * quiet enough to stay out of the way. The pattern is a background, never
  * a picture: no photo, no gradient wash, nothing loud.
  *
+ * <p>v1.0.0 FINAL — the Ambient mode is Stealth Cyber Matrix-Lite:
+ * subtle faint falling precision micro-bars & glowing telemetry nodes
+ * (5–8% opacity), drifting on one slow 24s loop, every position
+ * precomputed per size change (drawWithCache discipline, zero text
+ * clutter, zero per-frame allocation). Cards stay 100% crisp and
+ * readable in both Dark and Light modes; the loop freezes under
+ * reduced motion and stops when the view detaches.
+ *
  * <p>Layering order: Base Canvas Color → Wallpaper / Ambient Layer →
  * Contrast Scrim → Elevated Cards. The custom photo is drawn centre-cropped
  * from filesDir/custom_wallpaper.jpg (downsampled to ≤1440px at pick time
@@ -30,7 +38,7 @@ import java.io.File;
  */
 public class WallpaperView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    /** v6.0 SOVEREIGN luxury canvas: a top radial ambient aura drawn
+    /** v1.0.0 FINAL luxury canvas: a top radial ambient aura drawn
      *  under every pattern — Obsidian Atelier (#111B33 at 38% fading to
      *  transparent by ~45% height) in dark mode, a soft white zenith
      *  highlight (70%) in light mode. The gradient is built once per
@@ -41,6 +49,15 @@ public class WallpaperView extends View {
     private Bitmap customPhoto;
     private int blur;
     private int scrim;
+    /** Matrix-Lite ambient: one slow 24s loop, frozen under reduced motion. */
+    private android.animation.ValueAnimator ambientAnimator;
+    private boolean ambientStarted;
+    private float ambientPhase = 0.35f; // frozen mid-fall frame
+    /** Precomputed per size: {xFrac, lenFrac, speed, phase} per micro-bar. */
+    private float[][] matrixBars;
+    /** Precomputed per size: {xFrac, yFrac, radiusDp} per telemetry node. */
+    private float[][] matrixNodes;
+    private final android.graphics.RectF barRect = new android.graphics.RectF();
 
     public WallpaperView(Context context) {
         super(context);
@@ -61,6 +78,61 @@ public class WallpaperView extends View {
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(1f);
         refresh();
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        maybeStartAmbient();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        stopAmbient();
+        super.onDetachedFromWindow();
+    }
+
+    /** The Matrix-Lite loop runs only for the Ambient mode, only while
+     *  attached, never under reduced motion. */
+    private void maybeStartAmbient() {
+        if (!ThemeManager.WALLPAPER_WAVE.equals(mode)) return;
+        if (ambientStarted || !isAttachedToWindow()) return;
+        if (MotionPrefs.reducedMotion(getContext())) return;
+        if (ambientAnimator == null) {
+            ambientAnimator = android.animation.ValueAnimator.ofFloat(0f, 1f);
+            ambientAnimator.setDuration(24000);
+            ambientAnimator.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+            ambientAnimator.setInterpolator(new android.view.animation.LinearInterpolator());
+            ambientAnimator.addUpdateListener(a -> {
+                ambientPhase = (float) a.getAnimatedValue();
+                invalidate();
+            });
+        }
+        ambientAnimator.start();
+        ambientStarted = true;
+    }
+
+    private void stopAmbient() {
+        if (ambientAnimator != null) ambientAnimator.cancel();
+        ambientStarted = false;
+    }
+
+    /** 18 falling micro-bars + 8 glowing nodes, positions fixed per size. */
+    private void buildMatrix(int w, int h) {
+        java.util.Random rnd = new java.util.Random(0x5EED1L);
+        matrixBars = new float[18][4];
+        for (int i = 0; i < matrixBars.length; i++) {
+            matrixBars[i][0] = rnd.nextFloat();              // x 0..1
+            matrixBars[i][1] = 0.04f + rnd.nextFloat() * 0.10f; // len 4–14% of h
+            matrixBars[i][2] = 0.5f + rnd.nextFloat();        // speed 0.5–1.5x
+            matrixBars[i][3] = rnd.nextFloat();               // phase 0..1
+        }
+        matrixNodes = new float[8][3];
+        for (int i = 0; i < matrixNodes.length; i++) {
+            matrixNodes[i][0] = 0.05f + rnd.nextFloat() * 0.9f;
+            matrixNodes[i][1] = 0.05f + rnd.nextFloat() * 0.9f;
+            matrixNodes[i][2] = 1.5f + rnd.nextFloat() * 2f;  // radius dp
+        }
     }
 
     /** Re-reads the wallpaper choice (call from onResume, after Settings). */
@@ -94,6 +166,8 @@ public class WallpaperView extends View {
                 setRenderEffect(null);
             }
         }
+        if (!ThemeManager.WALLPAPER_WAVE.equals(mode)) stopAmbient();
+        else maybeStartAmbient();
         invalidate();
     }
 
@@ -101,6 +175,7 @@ public class WallpaperView extends View {
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
         buildAura(w, h);
+        buildMatrix(w, h);
     }
 
     /** The ambient aura for the current theme, cached until the size
@@ -151,10 +226,40 @@ public class WallpaperView extends View {
                 break;
             case ThemeManager.WALLPAPER_WAVE:
                 drawWave(canvas, d, hairline, w, h);
+                drawMatrixLite(canvas, d, w, h);
                 break;
             default:
                 break;
         }
+    }
+
+    /** Stealth Cyber Matrix-Lite: faint falling precision micro-bars +
+     *  glowing telemetry nodes, 5–8% opacity. Positions come from the
+     *  precomputed tables; the frame only reads the shared phase, so
+     *  nothing is allocated per frame. */
+    private void drawMatrixLite(Canvas c, float d, int w, int h) {
+        if (matrixBars == null || matrixNodes == null) return;
+        float barW = 2f * d;
+        paint.setStyle(Paint.Style.FILL);
+        for (float[] b : matrixBars) {
+            // Fall: y wraps over one screen height per loop, at per-bar speed.
+            float y = ((b[3] + ambientPhase * b[2]) % 1f) * h;
+            float len = b[1] * h;
+            float alpha = 0.05f + 0.03f * (0.5f
+                    + 0.5f * (float) Math.sin((ambientPhase * 2 + b[3]) * Math.PI * 2));
+            paint.setColor(0x00FFFFFF | ((int) (alpha * 255) << 24));
+            float x = b[0] * w;
+            barRect.set(x - barW / 2f, y, x + barW / 2f, y + len);
+            c.drawRoundRect(barRect, barW / 2f, barW / 2f, paint);
+        }
+        for (float[] n : matrixNodes) {
+            float pulse = 0.5f + 0.5f * (float) Math.sin(
+                    (ambientPhase * 2 + n[0] * 3) * Math.PI * 2);
+            float alpha = 0.05f + 0.03f * pulse;
+            paint.setColor(0x0010B981 | ((int) (alpha * 255) << 24));
+            c.drawCircle(n[0] * w, n[1] * h, n[2] * d, paint);
+        }
+        paint.setStyle(Paint.Style.STROKE);
     }
 
     /** Centre-crop the photo to cover the view. */

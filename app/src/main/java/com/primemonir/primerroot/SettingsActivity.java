@@ -82,7 +82,7 @@ public class SettingsActivity extends Activity {
         findViewById(R.id.linkWebsite).setOnClickListener(v ->
                 openUrl("https://prime-web.netlify.app/"));
         findViewById(R.id.linkWhatsapp).setOnClickListener(v ->
-                openUrl("https://chat.whatsapp.com/C3wJph9WCIa9FL1CTqMo1n"));
+                openUrl("https://chat.whatsapp.com/G3fj286qXSH084ImYzkT5U?s=cl&p=a&iam=2"));
         findViewById(R.id.linkTelegram).setOnClickListener(v ->
                 openUrl("https://t.me/Primemonir"));
         findViewById(R.id.linkYoutube).setOnClickListener(v ->

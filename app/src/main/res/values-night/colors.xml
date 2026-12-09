@@ -10,7 +10,7 @@
 
     <!-- Surfaces (Obsidian Pro) — v3.0: True Obsidian Dark #0C0F14 canvas,
          frosted obsidian #161B26 floating nav.
-         v6.0 Obsidian Atelier: deep rich #07090E base with a subtle top
+         v1.0.0 Obsidian Atelier: deep rich #07090E base with a subtle top
          radial ambient aura drawn by WallpaperView. -->
     <color name="prime_paper">#07090E</color>
     <color name="prime_surface">#1A1E26</color>

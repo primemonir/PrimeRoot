@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- v6.0 SOVEREIGN — tactile 6dp slider track for the wallpaper Blur /
+<!-- v1.0.0 FINAL — tactile 6dp slider track for the wallpaper Blur /
      Contrast sliders. The colours are placeholders: MainActivity tints
      the progress + thumb with the active accent at runtime. The <size>
      is what matters here — 6dp tall, 3dp radius. -->

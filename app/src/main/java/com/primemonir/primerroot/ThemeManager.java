@@ -32,9 +32,9 @@ public final class ThemeManager {
     public static final String THEME_LIGHT = "light";
     public static final String THEME_DARK = "dark";
 
-    /** v6.0 SOVEREIGN: the v2.2.1 / v3.0 one-time migrations that moved a
+    /** v1.0.0 FINAL: the v2.2.1 / v3.0 one-time migrations that moved a
      *  stored "system" to "dark" are DELETED. They made the app boot dark
-     *  even for users who never chose Dark, and they would defeat the v6.0
+     *  even for users who never chose Dark, and they would defeat the v1.0.0
      *  SYSTEM default below (a fresh install stores nothing, so the
      *  migration would have converted the default straight back to dark).
      *  Stored values are now left exactly as the user left them: an
@@ -64,7 +64,7 @@ public final class ThemeManager {
     }
 
     public static String getThemeMode(Context ctx) {
-        // v6.0 SOVEREIGN: SYSTEM is the default. A fresh install mirrors
+        // v1.0.0 FINAL: SYSTEM is the default. A fresh install mirrors
         // the Android OS Dark/Light setting on first launch; the user can
         // still override to Light or Dark in Settings, and a stored
         // explicit choice is always respected (see the note on the
@@ -113,7 +113,7 @@ public final class ThemeManager {
     }
 
     /** Returns a context whose resources resolve to the chosen theme. Call
-     *  from attachBaseContext, before any view is inflated. v6.0: no
+     *  from attachBaseContext, before any view is inflated. v1.0.0: no
      *  migration runs here any more — the v2.2.1/v3.0 stored-"system" →
      *  "dark" passes are deleted, so a fresh install resolves SYSTEM. */
     public static Context wrap(Context base) {

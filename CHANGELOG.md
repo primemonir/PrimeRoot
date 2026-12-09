@@ -1,5 +1,70 @@
 # Changelog
 
+## 1.0.0
+
+PrimeRoot 1.0.0 — FINAL (Production Release, Prime's order, 2026-12-09).
+`versionName` 1.0.0, `versionCode` continues 8 + `GITHUB_RUN_NUMBER`
+(next run → 22). Backend / exploit / kernel module / manifest /
+permissions / package ID untouched — v6.0.0's Run→Logs→Launch, liquid
+dock, signing and sticky sheets are preserved exactly; this release is
+the flagship visual + interaction overhaul on top of them. Full notes:
+`docs/PRIMEROOT_V1_NOTES.md`.
+
+### Install note — in-place update over v6.0.0
+The 4 `PRIMEROOT_*` release secrets are set on the repo, so CI signs
+this APK with the permanent key — **v1.0.0 installs as an in-place
+update over the permanently-signed v6.0.0 (code 21)**. If a
+throwaway-signed PrimeRoot is still installed, uninstall it first
+(Android rejects a signer change with
+`INSTALL_FAILED_UPDATE_INCOMPATIBLE`).
+
+### What changed
+- **§1.1 Header thickening P0 FIXED:** edge-to-edge is now asserted
+  once in `onCreate` (`setDecorFitsSystemWindows(false)`) and
+  re-asserted on every resume; the status-bar inset is applied exactly
+  once on the top header wrapper (44dp content height). The header
+  height never changes by 1dp across repeated System↔Light↔Dark
+  toggles and the Hero Card is never clipped at the top.
+- **§1.2 Real kernel version:** zero-fail reader (`Os.uname().release`
+  → `os.version` → `/proc/version`) — the Kernel bento on About
+  Device, the Home Hero telemetry pill ("Android <ver> · Kernel
+  <shortVer> · v1.0.0") and Full A–Z Telemetry all show the real
+  kernel now, never "—".
+- **§1.3 Manager desync FIXED:** one reactive `selectedManager`
+  state drives the Home Hero SU subtitle, bento badge, Open pill,
+  Tools, Logs header, Settings row and About chip — Prime Patch shows
+  Prime Patch everywhere. The redundant full-width "Open root
+  manager" button is deleted; the Reboot Device pill is
+  high-contrast (#F1F5F9) in Dark Mode; "Version 1.0.0" never
+  truncates; the Dark toggle's red ring is gone.
+- **§1.4 Settings visibility:** the selected theme segment carries
+  its own solid accent fill + high-contrast onAccent text ("Light"
+  is legible now); the selected accent swatch always shows a 2.5dp
+  outer ring + centred checkmark. Tactile Haptics → vibration icon,
+  Reduced Motion → motion/spark icon, Tools Recovery → shield icon.
+- **§1.5 Duplicate Developer card deleted;** the About spotlight is
+  the one unified Developer & Brand card. The Passport eyebrow is
+  now concise tracked "PRIMEROOT • DEVICE PASSPORT" + v1.0.0 badge,
+  zero clipping, and About Device keeps a proper sticky top bar
+  (← About Device + Copy) while scrolling.
+- **§2 Sub-1-second cold-start screen:** 780ms procedural boot
+  (counter-rotating radar arcs, pulsing core, telemetry ripple,
+  "P R I M E R O O T" wordmark, live boot line, 140×2dp filament
+  bar) — ZERO logo, ZERO banner, once per cold process only,
+  150ms quick fade under Reduced Motion, over the already-rendered
+  Home so the app is responsive the instant it fades.
+- **§3 Cyber-Kernel Live Hero:** 26dp clipped glass frame, deep
+  obsidian-slate → emerald-obsidian when rooted; circuit-matrix
+  grid, 7 pulsing data-stream bars, a 4.5s laser telemetry scanline
+  and a top-lit specular rim — all GPU-cached, zero per-frame
+  allocation. Ambient wallpaper is now Stealth Cyber Matrix-Lite
+  (falling micro-bars + glowing telemetry nodes, 5–8% opacity).
+  About Passport carries the same craft: radar rings + horizontal
+  scan beam.
+- **Audit deltas:** bottom padding raised to 144dp (dock + 32dp
+  clearance) on every scrollable page; the Official Community
+  WhatsApp link is the new group URL everywhere.
+
 ## 6.0.0
 
 PrimeRoot 6.0.0 — SOVEREIGN (Prime's order, 2026-12-09). `versionName`
