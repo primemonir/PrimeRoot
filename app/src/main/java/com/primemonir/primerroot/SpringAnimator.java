@@ -71,9 +71,14 @@ public final class SpringAnimator {
         this.reducedMotion = MotionPrefs.reducedMotion(ctx);
     }
 
-    /** Nav morph preset: dampingRatio 0.72, stiffness 380. */
+    /** Nav morph preset: dampingRatio 0.72, stiffness 420 (v5.0). */
     public static SpringAnimator navMorph(Context ctx) {
-        return new SpringAnimator(ctx, 380f, 0.72f);
+        return new SpringAnimator(ctx, 420f, 0.72f);
+    }
+
+    /** Dock hide/show preset (v5.0 §4): dampingRatio 0.80, stiffness 360. */
+    public static SpringAnimator dock(Context ctx) {
+        return new SpringAnimator(ctx, 360f, 0.80f);
     }
 
     /** Toggle preset: dampingRatio 0.8, stiffness 500. */

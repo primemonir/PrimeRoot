@@ -1,5 +1,89 @@
 # Changelog
 
+## 5.0.0
+
+PrimeRoot 5.0.0 — APEX (Prime's order, 2026-12-09, from his 7 screenshots
+of v3.0.0 on his TECNO KM5, 67076–67083). `versionName` 5.0.0,
+`versionCode` = 8 + `GITHUB_RUN_NUMBER` (auto-increment, so every CI
+build installs as an update over the previous one). Backend / exploit /
+kernel module / manifest / permissions / package ID untouched — UI +
+motion + Run→Logs→Launch orchestration + CI signing config only.
+Full notes: `docs/PRIMEROOT_V5_NOTES.md`.
+
+### ⚠️ Install note — uninstall first (until the release secrets exist)
+No `PRIMEROOT_*` release secrets are set on the repo yet, so CI signs
+this APK with a throwaway keystore — **v5.0.0 cannot install as an
+update over any older PrimeRoot** (Android rejects it with
+`INSTALL_FAILED_UPDATE_INCOMPATIBLE`). **Uninstall any older PrimeRoot
+first, then install v5.0.0.** Once Prime generates the permanent
+25-year keystore (`scripts/generate-keystore.sh`) and pastes the 4
+`PRIMEROOT_*` GitHub Secrets, later builds will update in place.
+
+### What the 7 screenshots proved (v3.0.0 on TECNO KM5)
+The SoC detector WORKED (Processor MT6769, 8 cores up to 1.70 GHz).
+The bugs, all confirmed in the shots: nav labels wrapped to 2–3 lines
+("Ho/me", "To/ols", "Lo/gs", "S/ett/ina"); tab 4 showed a SUN, not a
+gear (the old `ic_settings` vector was a circle + 8 rays); the header
+"Patch landed" pill was white-on-white in light mode; the Device Info
+sheet's top corners flattened while scrolling and its title scrolled
+away, leaving the fingerprint as an orphan line with no label; About
+showed "TECNO-KM5 · TECNO-KM5" twice and a truncated "KernelSU-..."
+pill, with the nav dock overlapping the Storage card; Tools was one
+flat white box with a vague "Not gated here" Recovery row; Logs was a
+plain black box; the Settings wallpaper chips clipped "Ambier".
+
+### What changed
+- **Run → Live Logs → Launch (§1):** the Home pill is Run-only (metallic
+  white, bolt icon, spring press 0.95 + CONFIRM haptic, morphing
+  "Running… " label). On Run it auto-switches to the Live Logs tab
+  (260ms slide, auto-scroll ON). On success an emerald banner
+  ("✓ Root Active — Launching <Manager>…", 1.2s countdown, Stay pill)
+  appears and the selected Root Manager auto-launches via
+  `getLaunchIntentForPackage` + `FLAG_ACTIVITY_NEW_TASK`; a missing
+  package or null intent is a toast, never a crash. Reboot moved to a
+  Tools row + a post-patch Home quick chip. Rooted pill now reads
+  "✓ Root Active" (tap opens the manager); hooked pill is a locked
+  "Patch Landed" status.
+- **Persistent release signing + auto-increment (§2):** `release`
+  signing config reads `PRIMEROOT_KEYSTORE_PATH/PASSWORD/ALIAS/
+  KEY_PASSWORD` (CI decodes `PRIMEROOT_KEYSTORE_BASE64`), with a local
+  `keystore.properties` fallback, then the legacy throwaway keystore.
+  Workflow verifies the signature with `apksigner verify` and uploads
+  `PrimeRoot-v5.0-release.apk`. No `PRIMEROOT_*` secrets exist yet —
+  `scripts/generate-keystore.sh` + the 4-line instructions generate the
+  permanent 25-year RSA 4096-bit keystore. No private key or password
+  is committed (`.gitignore` covers the keystore + properties).
+- **Screenshot-bug fixes (§3):** sheets keep 28dp rounded top corners
+  with a sticky header (drag handle, bold title, 32dp close, divider
+  that fades in on scroll) — only the body scrolls; fingerprint gets a
+  labelled monospace pill card. About Device hides the main Top App Bar
+  and the dock entirely (single 48dp slim header, 36dp glass back,
+  Copy pill), dedupes TECNO-KM5 · TECNO-KM5 to DEVICE · ABI, shortens
+  the manager chip to "KSU-Next" at 12sp, and frames the logo in a
+  rounded-squircle bezel. Slim header: 48dp content, transparent at
+  scroll 0 → frosted 0.88 on scroll, 19sp wordmark, high-contrast
+  status pill (#FEF3C7/#92400E light, #29200D/#FBBF24 dark). Tab 4 is
+  a real gear; every tab label is single-line with dynamic 1.9x/0.95x
+  width distribution.
+- **Scroll-aware liquid dock (§4):** hides on scroll down (+110dp,
+  alpha 0, scale 0.94, spring 0.80/360), returns on scroll up or at an
+  edge; tab switches always reset it visible. 58dp, 14dp above the nav
+  bar, frosted obsidian #141925 (94%) / white #FFFFFF (96%).
+- **Logs & Tools overhaul + motion (§5):** 4-stage Live Execution
+  Stepper (Init → Patch → Verify SU → Launch) with elapsed timer;
+  severity chips with live counts; terminal viewport with LIVE STREAM
+  header (pulsing dot, line count, manager name), syntax-highlighted
+  JetBrains Mono rows (dimmed timestamp, [OK]/[INFO]/[WARN]/[ERR]
+  tags), animated empty state + Run Now pill. Tools split into 3
+  sculptural luxe bento cards (Root Manager & Modules with active
+  badge + monospace package; Expert Automation with lock state pill;
+  System Utilities 2-column mini bento with Reboot Device, Recovery
+  now "Standard recovery access", SU Self-Check live result, Device
+  Info). Obsidian Luxe dark #07090D / Ceramic Luxe light #F4F6FA,
+  320ms theme-switch fade, status/nav bar icon polarity, no system
+  scrollbars, directional 260ms tab transitions, 40ms card stagger,
+  reduced-motion respected throughout.
+
 ## 3.0.0
 
 PrimeRoot 3.0.0 — ULTIMATE OVERHAUL & ANIMATION (Prime's order,

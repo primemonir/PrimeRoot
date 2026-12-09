@@ -43,3 +43,9 @@ app/src/main/jni/ko/*.ko
 # the standalone adb build of the vault harness (df.d2.Harness)
 /d2/dist/
 __pycache__/
+
+# v5.0 persistent release signing — NEVER commit the release keystore
+app/primerroot-release.jks
+primeroot-release.jks
+keystore.properties
+app/keystore.properties

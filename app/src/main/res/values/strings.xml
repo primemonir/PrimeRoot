@@ -210,7 +210,7 @@
     <string name="log_copy_all">Copy All</string>
     <string name="log_export">Export .txt</string>
     <string name="log_copied">Log copied</string>
-    <string name="log_empty_title">&gt;_ Waiting for root &amp; system logs…</string>
+    <string name="log_empty_title">&gt;_ Ready — tap Run on Home to stream live kernel output</string>
     <string name="log_empty_body">Run the exploit and the log will appear here.</string>
     <string name="log_no_match">No lines match this filter.</string>
     <string name="log_paused_note">Paused — new lines are still recorded</string>
@@ -315,7 +315,7 @@
     <string name="recovery_expert">%1$s (Expert)</string>
     <string name="recovery_writing">Writing flag …</string>
     <string name="recovery_clearing">Clearing flag …</string>
-    <string name="recovery_not_gated">Not gated here</string>
+    <string name="recovery_not_gated">Standard recovery access</string>
     <string name="recovery_blocked">D2 Blocked</string>
     <string name="recovery_allowed">Allowed</string>
     <string name="recovery_unknown">Unknown</string>
@@ -333,7 +333,34 @@
     <string name="about_telemetry_sub">Grouped hardware &amp; software report — tap to expand</string>
     <string name="manager_active">Active</string>
     <string name="manager_installed">Installed</string>
-    <string name="header_status_rooted">Rooted</string>
-    <string name="header_status_hooked">Patch landed</string>
-    <string name="header_status_idle">Not rooted</string>
+    <string name="header_status_rooted">Root Active</string>
+    <string name="header_status_hooked">Patch Landed</string>
+    <string name="header_status_idle">Ready</string>
+    <!-- v5.0 APEX -->
+    <string name="root_active">✓ Root Active</string>
+    <string name="patch_landed">Patch Landed</string>
+    <string name="header_activity_init">Init…</string>
+    <string name="header_activity_patch">Patching…</string>
+    <string name="header_activity_verify">Verifying SU…</string>
+    <string name="manager_not_installed">Root manager is not installed</string>
+    <string name="manager_launch_failed">Could not launch the root manager</string>
+    <string name="root_success_banner">✓ Root Active — Launching %1$s…</string>
+    <string name="root_success_stay">Stay</string>
+    <string name="log_run_now">Run Now</string>
+    <string name="log_live_stream">● LIVE STREAM</string>
+    <string name="log_lines_format">%1$d lines</string>
+    <string name="reboot_device">Reboot Device</string>
+    <string name="reboot_device_desc">Restart now — root lasts until reboot</string>
+    <string name="manager_row_title">Root Manager</string>
+    <string name="manager_row_desc">Pick the app that hosts the SU daemon</string>
+    <string name="manager_none">None selected</string>
+    <string name="section_manager_modules">Root Manager &amp; Modules</string>
+    <string name="section_system_utils">System Utilities &amp; Power</string>
+    <string name="step_init">Init</string>
+    <string name="step_patch">Patch</string>
+    <string name="step_verify">Verify SU</string>
+    <string name="step_launch">Launch</string>
+    <string name="expert_state_locked">Locked</string>
+    <string name="expert_state_unlocked">Unlocked</string>
+    <string name="self_check_running">Checking…</string>
 </resources>

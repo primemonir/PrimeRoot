@@ -24,22 +24,30 @@ android {
         // dfroot-android12-5.10.ko. See the 1.18 section of CHANGELOG.md.
         minSdk = 31
         targetSdk = 36
-        // 3.0.0 / 8, the ULTIMATE OVERHAUL & ANIMATION build (Prime's
-        // order, 2026-12-09): debug/canary/search deleted, floating
-        // morphing pill nav, spring motion everywhere, bottom sheets,
-        // True Obsidian Dark default, multi-source SoC detector.
+        // 5.0.0 — APEX (Prime's order, 2026-12-09): flagship Run button
+        // with Run -> Live Logs -> auto-launch manager, scroll-aware
+        // liquid dock, sticky-header bottom sheets, slim luxury header,
+        // Logs & Tools overhaul, persistent release signing.
+        // versionCode auto-increments: BASE 8 + GITHUB_RUN_NUMBER, so
+        // every CI build installs as an update over the previous one.
         // The Build workflow scrapes release notes by matching the tag
-        // against the CHANGELOG heading, so this version and `## 3.0.0`
+        // against the CHANGELOG heading, so this version and `## 5.0.0`
         // have to agree. The version pill, the log header ExploitRunner
         // writes and everything else read these two lines through
         // BuildConfig, so this is the only place the identity lives.
-        versionCode = 8
-        versionName = "3.0.0"
+        versionCode = autoVersionCode
+        versionName = "5.0.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
         }
     }
+
+    // v5.0: auto-incrementing versionCode — BASE_VERSION_CODE (8) +
+    // GITHUB_RUN_NUMBER when CI sets it, else the base code (local builds).
+    val baseVersionCode = 8
+    val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
+    val autoVersionCode = baseVersionCode + ciRunNumber
 
     signingConfigs {
         create("keystore") {
@@ -48,6 +56,36 @@ android {
             keyAlias = "primerroot"
             keyPassword = "primerroot"
         }
+        // v5.0 persistent release signing. Priority: (1) PRIMEROOT_*
+        // environment variables (CI decodes PRIMEROOT_KEYSTORE_BASE64
+        // into app/primerroot-release.jks and exports the 4 vars);
+        // (2) a local keystore.properties (storeFile/storePassword/
+        // keyAlias/keyPassword) — gitignored, never committed;
+        // (3) the legacy throwaway app/keystore.jks so CI stays green
+        // when no release key exists yet. NEVER commit a private .jks
+        // or a plaintext password to this repo.
+        create("release") {
+            val envPath = System.getenv("PRIMEROOT_KEYSTORE_PATH")
+            val propsFile = file("keystore.properties")
+            val props = java.util.Properties()
+            if (propsFile.exists()) propsFile.inputStream().use { props.load(it) }
+            if (envPath != null && envPath.isNotEmpty() && file(envPath).exists()) {
+                storeFile = file(envPath)
+                storePassword = System.getenv("PRIMEROOT_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("PRIMEROOT_KEY_ALIAS")
+                keyPassword = System.getenv("PRIMEROOT_KEY_PASSWORD")
+            } else if (props.containsKey("storeFile")) {
+                storeFile = file(props.getProperty("storeFile"))
+                storePassword = props.getProperty("storePassword")
+                keyAlias = props.getProperty("keyAlias")
+                keyPassword = props.getProperty("keyPassword")
+            } else {
+                storeFile = file("keystore.jks")
+                storePassword = "primerroot"
+                keyAlias = "primerroot"
+                keyPassword = "primerroot"
+            }
+        }
     }
 
     buildTypes {
@@ -55,7 +93,7 @@ android {
             signingConfig = signingConfigs.getByName("keystore")
         }
         release {
-            signingConfig = signingConfigs.getByName("keystore")
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

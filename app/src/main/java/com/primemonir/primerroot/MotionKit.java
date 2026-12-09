@@ -19,7 +19,7 @@ import android.widget.ScrollView;
  *   <li>Page transitions: directional crossfade + 18dp slide + 0.97→1.0
  *       scale, 260ms, FastOutSlowIn.
  *   <li>Staggered card entrance: translationY 24dp→0, alpha 0→1,
- *       45ms stagger per card.
+ *       40ms stagger per card (v5.0).
  *   <li>Hero bars: 0→live value, 700ms, decelerate.
  *   <li>Status-dot breathing glow: 2200ms, infinite reverse.
  *   <li>Hero sheen: slow-drifting arc ribbons.
@@ -44,8 +44,16 @@ public final class MotionKit {
 
     /** Page enter: crossfade + 18dp slide + 0.97→1.0 scale, 260ms. */
     public static void animatePageIn(View page) {
+        animatePageIn(page, 0);
+    }
+
+    /** v5.0 §5C: directional shared-axis tab transition — fade + 20dp
+     *  horizontal slide (direction: -1 left, +1 right, 0 = the old
+     *  18dp vertical slide) + 0.98→1.0 subtle depth zoom, 260ms. */
+    public static void animatePageIn(View page, int direction) {
         if (MotionPrefs.reducedMotion(page.getContext())) {
             page.setAlpha(1f);
+            page.setTranslationX(0f);
             page.setTranslationY(0f);
             page.setScaleX(1f);
             page.setScaleY(1f);
@@ -53,10 +61,19 @@ public final class MotionKit {
         }
         float d = page.getResources().getDisplayMetrics().density;
         page.setAlpha(0f);
-        page.setTranslationY(18 * d);
-        page.setScaleX(0.97f);
-        page.setScaleY(0.97f);
-        page.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+        if (direction == 0) {
+            page.setTranslationX(0f);
+            page.setTranslationY(18 * d);
+            page.setScaleX(0.97f);
+            page.setScaleY(0.97f);
+        } else {
+            page.setTranslationX(direction * 20 * d);
+            page.setTranslationY(0f);
+            page.setScaleX(0.98f);
+            page.setScaleY(0.98f);
+        }
+        page.animate().alpha(1f).translationX(0f).translationY(0f)
+                .scaleX(1f).scaleY(1f)
                 .setDuration(260).setInterpolator(FAST_OUT_SLOW_IN).start();
     }
 
@@ -74,7 +91,7 @@ public final class MotionKit {
             card.setAlpha(0f);
             card.setTranslationY(24 * d);
             card.animate().alpha(1f).translationY(0f)
-                    .setStartDelay(i * 45L).setDuration(260)
+                    .setStartDelay(i * 40L).setDuration(260)
                     .setInterpolator(FAST_OUT_SLOW_IN).start();
         }
     }

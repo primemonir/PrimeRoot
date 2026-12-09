@@ -79,6 +79,18 @@ public class MainActivity extends Activity implements IReporter {
     public static final int PAGE_SETTINGS = 3;
     public static final int PAGE_ABOUT = 4;
     private int currentPage = PAGE_HOME;
+    private int lastShownPage = PAGE_HOME;
+    /** v5.0: live activity step — 0 idle, 1 Init, 2 Patch, 3 Verify SU, 4 Launch. */
+    private int activityStep;
+    private long runStartMs;
+    private Runnable runLabelTicker;
+    private int runDots;
+    private Runnable runClockTicker;
+    private android.animation.ValueAnimator rootBannerAnimator;
+    private boolean rootBannerCancelled;
+    private boolean dockHiddenByScroll;
+    /** Per-line timestamps for the syntax-highlighted console rows. */
+    private final List<String> logLineTimes = new ArrayList<>();
     /** Log console state: pause, filter, search, auto-scroll. */
     private boolean logPaused;
     private String logFilter = "ALL";
@@ -175,12 +187,15 @@ public class MainActivity extends Activity implements IReporter {
 
     private void appendLog(String line) {
         logLines.add(line);
+        logLineTimes.add(currentTime());
         if (logLineMatches(line)) {
-            binding.logText.append(styleLogLine(line));
+            binding.logText.append(styleLogLine(line,
+                    logLineTimes.get(logLineTimes.size() - 1)));
             binding.logText.append("\n");
         }
         logBuffer.append(line).append('\n');
         updateLogEmpty();
+        updateLogCounts();
         saveLog();
     }
 
@@ -218,13 +233,16 @@ public class MainActivity extends Activity implements IReporter {
     /** Rebuilds the visible log from the raw lines (filter/search change). */
     private void renderLog() {
         binding.logText.setText("");
-        for (String line : logLines) {
+        for (int i = 0; i < logLines.size(); i++) {
+            String line = logLines.get(i);
             if (logLineMatches(line)) {
-                binding.logText.append(styleLogLine(line));
+                String time = i < logLineTimes.size() ? logLineTimes.get(i) : "--:--:--";
+                binding.logText.append(styleLogLine(line, time));
                 binding.logText.append("\n");
             }
         }
         updateLogEmpty();
+        updateLogCounts();
         if (logAutoscroll && !logPaused) {
             binding.scroll.post(() -> binding.scroll.fullScroll(View.FOCUS_DOWN));
         }
@@ -236,6 +254,7 @@ public class MainActivity extends Activity implements IReporter {
         boolean any = !logLines.isEmpty();
         boolean shown = binding.logText.length() == 0;
         binding.logEmpty.setVisibility(shown ? View.VISIBLE : View.GONE);
+        binding.btnLogRunNow.setVisibility(shown && !any ? View.VISIBLE : View.GONE);
         if (shown) {
             binding.logEmpty.setText(any
                     ? R.string.log_no_match
@@ -258,16 +277,19 @@ public class MainActivity extends Activity implements IReporter {
         switch (t) {
             case "=== setup ===":
                 exploitPhase = "setup";
+                updateActivityStep(1);
                 setSeg1(0.05f);
                 break;
             case "=== exploit (patching files) ===":
                 exploitPhase = "exploit";
+                updateActivityStep(2);
                 setSeg1(0.15f);
                 break;
             case "=== init  ===":
                 // The run bar is nearly done; the verification bar stays EMPTY until the
                 // module is actually in and the exploit bar has read 100%.
                 exploitPhase = "init";
+                updateActivityStep(3);
                 setSeg1(0.98f);
                 break;
             case "=== cleanup ===":
@@ -325,6 +347,7 @@ public class MainActivity extends Activity implements IReporter {
         if (t.equals("ksud start: SUCCESS")) {
             setSeg1(1f);
             setSeg2(1f, R.string.progress_verified, 0xFFFFFFFF);
+            updateActivityStep(4);
         }
         if (exploitPhase.equals("cleanup") && t.startsWith("restoring")) {
             cleanupSteps++;
@@ -420,16 +443,52 @@ public class MainActivity extends Activity implements IReporter {
                 || line.equals(LOG_HEADER);
     }
 
-    private CharSequence styleLogLine(String line) {
-        SpannableString ss = new SpannableString(line);
+    /** v5.0 §5A: syntax-highlighted console rows — dimmed timestamp, tiny
+     *  color-coded severity tag ([OK] emerald, [INFO] cobalt, [WARN] amber,
+     *  [ERR] crimson), crisp #E2E8F0 message text. Headers stay big white
+     *  bold. The tag lives only in the displayed span, never in the raw
+     *  line, so filters and the saved log file are unaffected. */
+    private CharSequence styleLogLine(String line, String time) {
         if (isHeader(line)) {
+            SpannableString ss = new SpannableString(line);
             ss.setSpan(new StyleSpan(Typeface.BOLD), 0, ss.length(), 0);
             ss.setSpan(new RelativeSizeSpan(1.3f), 0, ss.length(), 0);
             ss.setSpan(new ForegroundColorSpan(0xFFFFFFFF), 0, ss.length(), 0);
-        } else {
-            ss.setSpan(new ForegroundColorSpan(0xFFB3B3B3), 0, ss.length(), 0);
+            return ss;
         }
-        return ss;
+        String up = line.toUpperCase(Locale.ROOT);
+        String tag;
+        int tagColor;
+        if (up.contains("ERROR") || up.contains("FAILED") || up.contains("EXCEPTION")) {
+            tag = "[ERR] ";
+            tagColor = 0xFFF87171;
+        } else if (up.contains("WARN")) {
+            tag = "[WARN] ";
+            tagColor = 0xFFFBBF24;
+        } else if (up.contains("OK") || up.contains("SUCCESS") || up.contains("VERIFIED")) {
+            tag = "[OK] ";
+            tagColor = 0xFF34D399;
+        } else {
+            tag = "[INFO] ";
+            tagColor = 0xFF6E9BFF;
+        }
+        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
+        int t0 = sb.length();
+        sb.append(time).append(" ");
+        sb.setSpan(new ForegroundColorSpan(0xFF64748B), t0, sb.length(), 0);
+        int g0 = sb.length();
+        sb.append(tag);
+        sb.setSpan(new ForegroundColorSpan(tagColor), g0, sb.length(), 0);
+        sb.setSpan(new StyleSpan(Typeface.BOLD), g0, sb.length(), 0);
+        int m0 = sb.length();
+        sb.append(line);
+        sb.setSpan(new ForegroundColorSpan(0xFFE2E8F0), m0, sb.length(), 0);
+        return sb;
+    }
+
+    private static String currentTime() {
+        return new java.text.SimpleDateFormat("HH:mm:ss", Locale.ROOT)
+                .format(new java.util.Date());
     }
 
     private void saveLog() {
@@ -535,6 +594,10 @@ public class MainActivity extends Activity implements IReporter {
         setupTopBarElevation(binding.scrollSettings);
         setupTopBarElevation(binding.scrollAbout);
         updateDeviceChips();
+        // v5.0: no system scrollbars anywhere; status/nav icon polarity
+        // follows the effective theme (dark icons on light, light on dark).
+        hideAllScrollbars();
+        applySystemBarPolarity();
 
         // Crash-proof splash: dark obsidian, logo reveal (650ms), then
         // gone. First creation only; instant under reduced motion.
@@ -690,6 +753,7 @@ public class MainActivity extends Activity implements IReporter {
         setupBentoCards();
         setupNav();
         setupAboutPage();
+        setupV5();
         fillAboutHardware();
         updateQuickToggles();
         applyAccent();
@@ -722,12 +786,13 @@ public class MainActivity extends Activity implements IReporter {
 
         binding.btnRun.setOnClickListener(v -> {
             if (running) return;
-            // v2.2.0: once the patch has landed (rooted, or hooked without
-            // root) the white pill is the Reboot action, not Run.
+            // v5.0 §1: Run is ALWAYS Run. Rooted -> the pill opens the
+            // manager (setRootedState); hooked -> the pill is a locked
+            // status and Reboot lives in Tools + the Home quick chip.
             RootState.State st = RootState.state();
-            if (st == RootState.State.ROOTED || st == RootState.State.HOOKED_NO_ROOT) {
-                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                confirmReboot();
+            if (st == RootState.State.ROOTED) {
+                v.performHapticFeedback(HapticFeedbackConstants.CONFIRM);
+                openKsu();
                 return;
             }
             // Two-tap confirmation: first tap arms ("Are you sure"), second runs.
@@ -738,16 +803,22 @@ public class MainActivity extends Activity implements IReporter {
                 return;
             }
             runArmed = false;
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            v.performHapticFeedback(HapticFeedbackConstants.CONFIRM);
             running = true;
+            activityStep = 1;
+            runStartMs = android.os.SystemClock.elapsedRealtime();
+            startRunClock();
             binding.btnRun.setEnabled(false);
-            binding.btnRun.setText(R.string.running);
             setRunButtonStyle(false);
+            setBtnRunIcon(R.drawable.ic_play);
+            startRunLabelTicker();
             binding.statusSub.setText(R.string.home_diagnosis_running);
             updateHeroState();
+            updateHeaderStatus();
             startStatusPulse();
             binding.logText.setText("");
             logLines.clear();
+            logLineTimes.clear();
             logBuffer.setLength(0);
             if (lastLogFile.exists()) lastLogFile.delete();
             createDeviceProtectedStorageContext()
@@ -756,6 +827,12 @@ public class MainActivity extends Activity implements IReporter {
             appendLog(LOG_HEADER);
             binding.progress.reset();
             updateLogVisibility();
+            updateLogStepper(1);
+            // v5.0: Run streams live — jump to the Live Logs tab with
+            // auto-scroll ON, so the kernel output is visible immediately.
+            logAutoscroll = true;
+            binding.switchLogAutoscroll.setChecked(true);
+            showPage(PAGE_LOGS, true);
             mExec.execute(this::runExploit);
         });
 
@@ -805,6 +882,13 @@ public class MainActivity extends Activity implements IReporter {
         binding.switchAutoReboot.setEnabled(ok && binding.switchAutorun.isChecked());
         binding.expertLockBadge.setVisibility(ok ? View.GONE : View.VISIBLE);
         binding.switchExpert.setChecked(ok);
+        // v5.0: Expert Automation card header — lock icon + Locked/Unlocked pill.
+        binding.expertStatePill.setText(ok ? R.string.expert_state_unlocked : R.string.expert_state_locked);
+        binding.expertLockIcon.setImageResource(ok ? R.drawable.ic_check : R.drawable.ic_lock);
+        binding.expertLockIcon.setColorFilter(getColor(ok
+                ? R.color.prime_success : R.color.prime_text_muted));
+        binding.expertStatePill.setTextColor(getColor(ok
+                ? R.color.prime_text_primary : R.color.prime_text_secondary));
         updateQuickToggles();
     }
 
@@ -950,6 +1034,13 @@ public class MainActivity extends Activity implements IReporter {
         binding.modulesPill.setText(on ? R.string.modules_enabled : R.string.modules_off);
         binding.modulesPill.setTextColor(getColor(on
                 ? R.color.prime_text_primary : R.color.prime_text_muted));
+        // v5.0: the state pill pops (1.12x -> 1.0x spring) on change.
+        if (!MotionPrefs.reducedMotion(this)) {
+            binding.modulesPill.setScaleX(1.12f);
+            binding.modulesPill.setScaleY(1.12f);
+            binding.modulesPill.animate().scaleX(1f).scaleY(1f)
+                    .setDuration(260).setInterpolator(MotionKit.FAST_OUT_SLOW_IN).start();
+        }
     }
 
     // ---- v2.0 APEX shell: pages, splash, pulse -------------------------------
@@ -974,6 +1065,8 @@ public class MainActivity extends Activity implements IReporter {
 
     private void showPage(int index, boolean animate) {
         if (index < 0 || index > 4) return;
+        int direction = Integer.compare(index, lastShownPage);
+        lastShownPage = index;
         currentPage = index;
         ScrollView[] pages = {binding.scrollHome, binding.scrollTools,
                 binding.scroll, binding.scrollSettings, binding.scrollAbout};
@@ -985,7 +1078,7 @@ public class MainActivity extends Activity implements IReporter {
                 if (animate) {
                     // v3.0: directional crossfade + 18dp slide + 0.97→1.0
                     // scale, 260ms FastOutSlowIn, then the cards stagger in.
-                    MotionKit.animatePageIn(p);
+                    MotionKit.animatePageIn(p, direction);
                     MotionKit.staggerIn(p);
                     if (i == PAGE_HOME) animateHeroBars();
                 } else {
@@ -1000,6 +1093,28 @@ public class MainActivity extends Activity implements IReporter {
                 p.setTranslationY(0f);
                 p.setScaleX(1f);
                 p.setScaleY(1f);
+            }
+        }
+        // v5.0 §3b/§3e: About Device is a sub-screen — ONE slim contextual
+        // header only. The main Top App Bar and the bottom dock hide
+        // completely (zero overlap over Storage/Battery), and the About
+        // page drops its 88dp top margin so its own header sits at the top.
+        boolean about = index == PAGE_ABOUT;
+        binding.topBar.setVisibility(about ? View.GONE : View.VISIBLE);
+        if (binding.floatingNav != null) {
+            binding.floatingNav.setVisibility(about ? View.GONE : View.VISIBLE);
+            if (!about) {
+                dockHiddenByScroll = false;
+                binding.floatingNav.setDockHidden(false, false);
+            }
+        }
+        if (about) {
+            android.view.ViewGroup.MarginLayoutParams lp =
+                    (android.view.ViewGroup.MarginLayoutParams)
+                            binding.scrollAbout.getLayoutParams();
+            if (lp.topMargin != 0) {
+                lp.topMargin = 0;
+                binding.scrollAbout.setLayoutParams(lp);
             }
         }
         // v3.0: the floating nav mirrors the current page — bento cards,
@@ -1049,23 +1164,44 @@ public class MainActivity extends Activity implements IReporter {
         updateHeaderStatus();
     }
 
-    /** v3.0: the slim header's live status pill — accent-tinted when
-     *  rooted, frosted otherwise; the text is always #F8FAFC so it
-     *  stays razor-sharp over any wallpaper. */
+    /** v5.0 §3c: high-contrast live status pill in BOTH modes — the old
+     *  frosted pill was white-on-white in light mode (screenshot 67083:
+     *  "Patch landed" invisible). Amber pill: #FEF3C7/#92400E in light,
+     *  #29200D/#FBBF24 in dark; Root Active gets an emerald pill. While a
+     *  run is live the pill shows the live activity step. */
     private void updateHeaderStatus() {
         RootState.State st = RootState.state();
-        int res = st == RootState.State.ROOTED ? R.string.header_status_rooted
-                : (st == RootState.State.HOOKED_NO_ROOT || failedRun)
-                ? R.string.header_status_hooked : R.string.header_status_idle;
-        binding.headerStatusPill.setText(res);
-        if (st == RootState.State.ROOTED) {
-            binding.headerStatusPill.setBackgroundResource(R.drawable.bg_chip_selected);
-            AccentManager.tintSelected(this, binding.headerStatusPill);
-            binding.headerStatusPill.setTextColor(AccentManager.onAccentColor(this));
+        int res;
+        if (running) {
+            res = activityStep >= 3 ? R.string.header_activity_verify
+                    : activityStep == 2 ? R.string.header_activity_patch
+                    : R.string.header_activity_init;
+        } else if (st == RootState.State.ROOTED) {
+            res = R.string.header_status_rooted;
+        } else if (st == RootState.State.HOOKED_NO_ROOT || failedRun) {
+            res = R.string.header_status_hooked;
         } else {
-            binding.headerStatusPill.setBackgroundResource(R.drawable.bg_chip_frost);
-            binding.headerStatusPill.setTextColor(0xFFF8FAFC);
+            res = R.string.header_status_idle;
         }
+        binding.headerStatusPill.setText(res);
+        boolean dark = isDarkEffective();
+        int bg;
+        int fg;
+        if (!running && st == RootState.State.ROOTED) {
+            bg = dark ? 0xFF052E22 : 0xFFD1FAE5;
+            fg = dark ? 0xFF34D399 : 0xFF065F46;
+        } else {
+            bg = dark ? 0xFF29200D : 0xFFFEF3C7;
+            fg = dark ? 0xFFFBBF24 : 0xFF92400E;
+        }
+        android.graphics.drawable.GradientDrawable pillBg =
+                new android.graphics.drawable.GradientDrawable();
+        pillBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        pillBg.setColor(bg);
+        float d = getResources().getDisplayMetrics().density;
+        pillBg.setCornerRadius(12 * d);
+        binding.headerStatusPill.setBackground(pillBg);
+        binding.headerStatusPill.setTextColor(fg);
     }
 
     /** v2.1.0 P0 watchdog: the first paint is VERIFIED, not assumed. After
@@ -1126,19 +1262,40 @@ public class MainActivity extends Activity implements IReporter {
     /** The top bar gains its surface + hairline once the current page has
      *  scrolled. One listener per page, all driving the same bar. */
     private void setupTopBarElevation(ScrollView page) {
-        page.setOnScrollChangeListener((v, sx, sy, ox, oy) -> updateTopBarElevation(sy));
+        page.setOnScrollChangeListener((v, sx, sy, ox, oy) -> {
+            updateTopBarElevation(sy);
+            onPageScrolled(sy, oy);
+        });
     }
 
+    /** v5.0 §4: scrolling down hides the floating dock, scrolling up (or
+     *  reaching the top) springs it back. Tab switches reset it (showPage). */
+    private void onPageScrolled(int sy, int oy) {
+        if (binding.floatingNav == null || currentPage == PAGE_ABOUT) return;
+        int dy = sy - oy;
+        if (dy > 12) setDockHiddenByScroll(true);
+        else if (dy < -8 || sy == 0) setDockHiddenByScroll(false);
+    }
+
+    private void setDockHiddenByScroll(boolean hidden) {
+        if (dockHiddenByScroll == hidden) return;
+        dockHiddenByScroll = hidden;
+        binding.floatingNav.setDockHidden(hidden, true);
+    }
+
+    /** v5.0 §3c: 100% seamless/transparent at scroll 0, fading smoothly
+     *  into frosted glass (0.88 alpha + hairline) on scroll. */
     private void updateTopBarElevation(int scrollY) {
         boolean elevated = scrollY > 0;
+        float bgTarget = elevated ? 0.88f : 0f;
         float target = elevated ? 1f : 0f;
-        if (binding.topBarBg.getAlpha() == target) return;
+        if (binding.topBarBg.getAlpha() == bgTarget) return;
         if (MotionPrefs.reducedMotion(this)) {
-            binding.topBarBg.setAlpha(elevated ? 0.95f : 0.88f);
+            binding.topBarBg.setAlpha(bgTarget);
             binding.topBarHairline.setAlpha(target);
             return;
         }
-        binding.topBarBg.animate().alpha(elevated ? 0.95f : 0.88f).setDuration(160).start();
+        binding.topBarBg.animate().alpha(bgTarget).setDuration(160).start();
         binding.topBarHairline.animate().alpha(target).setDuration(160).start();
     }
 
@@ -1161,9 +1318,17 @@ public class MainActivity extends Activity implements IReporter {
                 ? ThemeManager.THEME_LIGHT : ThemeManager.THEME_DARK;
         ThemeManager.setThemeMode(this, next);
         currentThemeMode = next;
-        // v3.0: the moon/sun spins 180° with a color crossfade, then the
-        // activity recreates into the new theme.
-        MotionKit.rotateIcon(toggleIcon(), this::recreate);
+        // v5.0 §5C: 320ms reactive switch — fade out 160ms before the
+        // recreate so there is no hard flash (ThemeManager still needs the
+        // recreate: the theme resolves in attachBaseContext).
+        if (MotionPrefs.reducedMotion(this)) {
+            MotionKit.rotateIcon(toggleIcon(), this::recreate);
+            return;
+        }
+        binding.root.animate().alpha(0f).setDuration(160)
+                .setInterpolator(MotionKit.FAST_OUT_SLOW_IN)
+                .withEndAction(() -> MotionKit.rotateIcon(toggleIcon(), this::recreate))
+                .start();
     }
 
     /** The moon/sun ImageView inside the Dark quick-toggle circle. */
@@ -1324,8 +1489,7 @@ public class MainActivity extends Activity implements IReporter {
         StringBuilder sb = new StringBuilder();
         sb.append("PrimeRoot ").append(BuildConfig.VERSION_NAME).append(" — Device Report\n");
         sb.append("Model: ").append(dash(android.os.Build.MODEL)).append(" (")
-                .append(dash(android.os.Build.DEVICE)).append(" · ")
-                .append(dash(android.os.Build.BOARD)).append(")\n");
+                .append(deviceBoardLine()).append(")\n");
         sb.append("Android: ").append(dash(android.os.Build.VERSION.RELEASE))
                 .append(" (API ").append(android.os.Build.VERSION.SDK_INT).append(")\n");
         sb.append("Processor: ").append(SocDetector.socModel()).append(" · ")
@@ -1431,11 +1595,9 @@ public class MainActivity extends Activity implements IReporter {
     private void fillAboutHardware() {
         try {
         binding.aboutModel.setText(dash(android.os.Build.MODEL));
-        binding.aboutModelSub.setText(
-                dash(android.os.Build.DEVICE) + " · " + dash(android.os.Build.BOARD));
+        binding.aboutModelSub.setText(deviceBoardLine());
         binding.aboutChipAndroid.setText("Android " + android.os.Build.VERSION.RELEASE);
-        binding.aboutChipManager.setText(suManagerLabel != null
-                ? suManagerLabel.toString() : getString(R.string.su_manager_required));
+        binding.aboutChipManager.setText(shortManagerLabel());
         binding.aboutChipDev.setText("Prime Monir");
 
         binding.hwCpuValue.setText(SocDetector.socModel());
@@ -1644,7 +1806,16 @@ public class MainActivity extends Activity implements IReporter {
             exportLog();
         });
         binding.btnShareLog.setOnClickListener(v -> shareLog());
+        // v5.0: the LIVE dot breathes; Run Now jumps Home and arms Run.
+        binding.logLiveDot.setBackgroundTintList(ColorStateList.valueOf(0xFF10B981));
+        MotionKit.startBreathing(binding.logLiveDot);
+        binding.btnLogRunNow.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            showPage(PAGE_HOME, true);
+            if (canRun()) binding.btnRun.performClick();
+        });
         setLogFilter("ALL");
+        updateLogCounts();
     }
 
     private void setLogFilter(String filter) {
@@ -2038,8 +2209,7 @@ public class MainActivity extends Activity implements IReporter {
         rows.add(new String[]{getString(R.string.device_board), dash(android.os.Build.BOARD)});
         rows.add(new String[]{getString(R.string.device_bootloader),
                 dash(android.os.Build.BOOTLOADER)});
-        rows.add(new String[]{getString(R.string.device_fingerprint),
-                dash(android.os.Build.FINGERPRINT)});
+        rows.add(new String[]{"§FP", dash(android.os.Build.FINGERPRINT)});
         rows.add(new String[]{getString(R.string.device_build_id), dash(android.os.Build.ID)});
         rows.add(new String[]{"§", getString(R.string.device_section_system)});
         rows.add(new String[]{getString(R.string.device_android_version),
@@ -2088,6 +2258,8 @@ public class MainActivity extends Activity implements IReporter {
             String[] r = rows.get(i);
             if ("§".equals(r[0])) {
                 box.addView(infoSectionText(r[1], md, i == 0), infoSectionLp(md, i == 0));
+            } else if ("§FP".equals(r[0])) {
+                box.addView(fingerprintCard(r[1], md));
             } else {
                 box.addView(odinRowText(r[0], r[1]), odinRowLp(md));
             }
@@ -2099,6 +2271,37 @@ public class MainActivity extends Activity implements IReporter {
         // content, so it can never overlap the first rows again.
         SheetDialog.show(this, getString(R.string.device_info_title), box,
                 getString(R.string.ok), null, null);
+    }
+
+    /** v5.0 §3a: the fingerprint used to render as an orphan line with no
+     *  label (screenshot 67079) — the long unbroken value pushed its label
+     *  out of the row. It now gets a proper "Build Fingerprint" label over
+     *  a styled monospace pill card that wraps. */
+    private android.widget.LinearLayout fingerprintCard(String fp, float md) {
+        android.widget.LinearLayout card = new android.widget.LinearLayout(this);
+        card.setOrientation(android.widget.LinearLayout.VERTICAL);
+        card.setBackgroundResource(R.drawable.bg_chip);
+        int pad = (int) (12 * md);
+        card.setPadding(pad, pad, pad, pad);
+        TextView label = new TextView(this);
+        label.setText(R.string.device_fingerprint);
+        label.setTextColor(getColor(R.color.prime_text_muted));
+        label.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+        label.setTypeface(label.getTypeface(), android.graphics.Typeface.BOLD);
+        card.addView(label);
+        TextView value = new TextView(this);
+        value.setText(fp);
+        value.setTypeface(android.graphics.Typeface.MONOSPACE);
+        value.setTextColor(getColor(R.color.prime_text_primary));
+        value.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+        value.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_SIMPLE);
+        android.widget.LinearLayout.LayoutParams vlp =
+                new android.widget.LinearLayout.LayoutParams(
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        vlp.topMargin = (int) (6 * md);
+        card.addView(value, vlp);
+        return card;
     }
 
     /** A section header inside the Device Info sheet: small caps, muted. */
@@ -2393,6 +2596,14 @@ public class MainActivity extends Activity implements IReporter {
                 box.addView(odinSep(md), odinSepLp(md));
             }
         }
+        // v5.0: one-line live result under the Tools row, so the row
+        // itself reports the verdict (emerald when su is present).
+        String summary = (D2Writer.suPresent() ? "su present" : "no su")
+                + " · " + (suManagerLabel != null ? suManagerLabel.toString() : "no manager")
+                + " · " + state.name();
+        binding.selfCheckState.setText(summary);
+        binding.selfCheckState.setTextColor(getColor(D2Writer.suPresent()
+                ? R.color.prime_success : R.color.prime_warning));
         SheetDialog.show(this, getString(R.string.self_check), box,
                 getString(R.string.ok), null, null);
     }
@@ -2482,6 +2693,7 @@ public class MainActivity extends Activity implements IReporter {
         // v3.0: the duplicate Home card is gone — the selection surfaces
         // in the About chip (fillAboutHardware) and the manager sheet.
         fillAboutHardware();
+        refreshManagerRow();
     }
 
     /** v3.0 — the Root Manager bottom sheet: 28dp top corners, drag
@@ -2607,8 +2819,9 @@ public class MainActivity extends Activity implements IReporter {
                 .edit().putString("su_manager", e.packageName).apply();
         suManagerPkg = e.packageName;
         suManagerLabel = e.label;
-        binding.aboutChipManager.setText(e.label.toString());
+        binding.aboutChipManager.setText(shortManagerLabel());
         updateRunButton();
+        refreshManagerRow();
     }
 
     /**
@@ -2648,6 +2861,281 @@ public class MainActivity extends Activity implements IReporter {
         setBtnRunIcon(R.drawable.ic_play);
         setRunButtonStyle(ok);
         updateHeroState();
+        refreshRebootChip();
+    }
+
+    /** v5.0 wiring: Reboot quick chip + Tools Reboot row + manager row +
+     *  success-banner Stay pill. Called once from onCreate. */
+    private void setupV5() {
+        binding.btnRebootChip.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            confirmReboot();
+        });
+        MotionKit.attachPress(binding.btnRebootChip);
+        binding.rowRootManager.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            showSuManagerPopup();
+        });
+        MotionKit.attachPress(binding.rowRootManager);
+        binding.rowRebootDevice.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            confirmReboot();
+        });
+        MotionKit.attachPress(binding.rowRebootDevice);
+        binding.btnStayHere.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            hideRootSuccessBanner();
+        });
+        refreshManagerRow();
+        refreshRebootChip();
+    }
+
+    private void hideAllScrollbars() {
+        binding.scrollHome.setVerticalScrollBarEnabled(false);
+        binding.scrollTools.setVerticalScrollBarEnabled(false);
+        binding.scroll.setVerticalScrollBarEnabled(false);
+        binding.scrollSettings.setVerticalScrollBarEnabled(false);
+        binding.scrollAbout.setVerticalScrollBarEnabled(false);
+    }
+
+    /** v5.0 §5C: status/nav bar icon polarity follows the effective theme
+     *  (dark icons on light surfaces, light icons on dark). */
+    private void applySystemBarPolarity() {
+        try {
+            android.view.WindowInsetsController c = getWindow().getInsetsController();
+            if (c == null) return;
+            int app = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                    | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            if (isDarkEffective()) {
+                c.setSystemBarsAppearance(0, app);
+            } else {
+                c.setSystemBarsAppearance(app, app);
+            }
+        } catch (Exception e) {
+            Log.i(TAG, "system bar polarity: " + e);
+        }
+    }
+
+    /** v5.0: the post-patch Reboot chip shows exactly when a reboot is the
+     *  way back — rooted, hooked without root, or a failed run. */
+    private void refreshRebootChip() {
+        boolean show = RootState.state() == RootState.State.ROOTED
+                || RootState.state() == RootState.State.HOOKED_NO_ROOT || failedRun;
+        binding.btnRebootChip.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    /** v5.0: the Tools Root Manager row — Active pill + monospace package. */
+    private void refreshManagerRow() {
+        if (suManagerPkg == null) {
+            binding.managerBadge.setText(R.string.manager_none);
+            binding.managerPkgText.setText(R.string.manager_row_desc);
+            binding.managerBadge.setTextColor(getColor(R.color.prime_text_secondary));
+        } else {
+            binding.managerBadge.setText(R.string.manager_active);
+            binding.managerPkgText.setText(suManagerPkg);
+            binding.managerBadge.setTextColor(AccentManager.accentTextColor(this));
+        }
+    }
+
+    /** v5.0 §1: emerald success banner at the top of the Logs console —
+     *  "✓ Root Active — Launching <Manager>…" with a 1.2s countdown bar
+     *  and a Stay cancel pill. On finish, the selected Root Manager
+     *  auto-launches. Never crashes: a missing package or null intent
+     *  becomes an inline status toast. */
+    private void onRootSuccess() {
+        activityStep = 4;
+        updateLogStepper(4);
+        updateHeaderStatus();
+        showRootSuccessBanner();
+    }
+
+    private void showRootSuccessBanner() {
+        String label = suManagerLabel != null ? suManagerLabel.toString()
+                : getString(R.string.manager_none);
+        binding.rootSuccessText.setText(getString(R.string.root_success_banner, label));
+        binding.rootSuccessBanner.setVisibility(View.VISIBLE);
+        binding.rootSuccessBanner.setAlpha(0f);
+        binding.rootSuccessBanner.animate().alpha(1f).setDuration(200).start();
+        if (rootBannerAnimator != null) rootBannerAnimator.cancel();
+        rootBannerCancelled = false;
+        binding.rootSuccessProgress.setProgress(100);
+        if (MotionPrefs.reducedMotion(this)) {
+            hideRootSuccessBanner();
+            launchManagerWithToast();
+            return;
+        }
+        rootBannerAnimator = android.animation.ValueAnimator.ofInt(100, 0);
+        rootBannerAnimator.setDuration(1200);
+        rootBannerAnimator.addUpdateListener(a ->
+                binding.rootSuccessProgress.setProgress((int) a.getAnimatedValue()));
+        rootBannerAnimator.addListener(new android.animation.AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(android.animation.Animator animation) {
+                if (rootBannerCancelled) return;
+                hideRootSuccessBanner();
+                launchManagerWithToast();
+            }
+        });
+        rootBannerAnimator.start();
+    }
+
+    private void hideRootSuccessBanner() {
+        rootBannerCancelled = true;
+        if (rootBannerAnimator != null) rootBannerAnimator.cancel();
+        rootBannerAnimator = null;
+        binding.rootSuccessBanner.setVisibility(View.GONE);
+    }
+
+    /** Auto-launch the selected Root Manager. Missing package or null
+     *  intent -> clean inline toast, NEVER a crash. */
+    private void launchManagerWithToast() {
+        if (suManagerPkg == null) {
+            android.widget.Toast.makeText(this, R.string.su_manager_required,
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            Intent launch = getPackageManager().getLaunchIntentForPackage(suManagerPkg);
+            if (launch == null) {
+                android.widget.Toast.makeText(this, R.string.manager_not_installed,
+                        android.widget.Toast.LENGTH_LONG).show();
+                return;
+            }
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(launch);
+        } catch (Exception e) {
+            Log.i(TAG, "launch manager failed: " + e);
+            android.widget.Toast.makeText(this, R.string.manager_launch_failed,
+                    android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** v5.0: morphing Run label — "Running", "Running.", "Running..",
+     *  "Running..." cycling every 400ms while the exploit runs. */
+    private void startRunLabelTicker() {
+        stopRunLabelTicker();
+        runDots = 0;
+        runLabelTicker = new Runnable() {
+            @Override
+            public void run() {
+                if (!running) return;
+                runDots = (runDots + 1) % 4;
+                String dots = runDots == 1 ? "." : runDots == 2 ? ".." : runDots == 3 ? "..." : "";
+                binding.btnRun.setText(getString(R.string.running) + dots);
+                mMain.postDelayed(this, 400);
+            }
+        };
+        mMain.post(runLabelTicker);
+    }
+
+    private void stopRunLabelTicker() {
+        if (runLabelTicker != null) mMain.removeCallbacks(runLabelTicker);
+        runLabelTicker = null;
+    }
+
+    /** v5.0: elapsed run timer in the Logs stepper strip (mm:ss). */
+    private void startRunClock() {
+        stopRunClock();
+        runClockTicker = new Runnable() {
+            @Override
+            public void run() {
+                if (!running) return;
+                long secs = (android.os.SystemClock.elapsedRealtime() - runStartMs) / 1000;
+                binding.logStepTimer.setText(String.format(Locale.ROOT,
+                        "%02d:%02d", secs / 60, secs % 60));
+                mMain.postDelayed(this, 500);
+            }
+        };
+        mMain.post(runClockTicker);
+    }
+
+    private void stopRunClock() {
+        if (runClockTicker != null) mMain.removeCallbacks(runClockTicker);
+        runClockTicker = null;
+    }
+
+    private void updateActivityStep(int step) {
+        activityStep = step;
+        updateLogStepper(step);
+        updateHeaderStatus();
+    }
+
+    /** v5.0: the 4-stage stepper strip — completed steps get a checkmark,
+     *  the active step glows with the accent, upcoming steps stay muted. */
+    private void updateLogStepper(int active) {
+        TextView[] nodes = {binding.stepNode1, binding.stepNode2,
+                binding.stepNode3, binding.stepNode4};
+        TextView[] labels = {binding.stepLabel1, binding.stepLabel2,
+                binding.stepLabel3, binding.stepLabel4};
+        int accent = AccentManager.accentColor(this);
+        int onAccent = AccentManager.onAccentColor(this);
+        int muted = getColor(R.color.prime_text_muted);
+        for (int i = 0; i < 4; i++) {
+            int step = i + 1;
+            if (active > 0 && step < active) {
+                nodes[i].setText("✓");
+                nodes[i].setBackgroundTintList(ColorStateList.valueOf(0xFF10B981));
+                nodes[i].setTextColor(0xFFFFFFFF);
+                labels[i].setTextColor(AccentManager.accentTextColor(this));
+            } else if (step == active) {
+                nodes[i].setText(String.valueOf(step));
+                nodes[i].setBackgroundTintList(ColorStateList.valueOf(accent));
+                nodes[i].setTextColor(onAccent);
+                labels[i].setTextColor(AccentManager.accentTextColor(this));
+            } else {
+                nodes[i].setText(String.valueOf(step));
+                nodes[i].setBackgroundTintList(ColorStateList.valueOf(
+                        getColor(R.color.prime_surface2)));
+                nodes[i].setTextColor(muted);
+                labels[i].setTextColor(muted);
+            }
+        }
+        int stateRes = active == 4 ? R.string.root_active
+                : active == 3 ? R.string.header_activity_verify
+                : active == 2 ? R.string.header_activity_patch
+                : active == 1 ? R.string.header_activity_init
+                : R.string.header_status_idle;
+        binding.logStepState.setText(stateRes);
+    }
+
+    /** v5.0: live severity counts on the filter chips + terminal header
+     *  (line count + selected manager name). */
+    private void updateLogCounts() {
+        int info = 0, ok = 0, warn = 0, err = 0;
+        for (String line : logLines) {
+            String up = line.toUpperCase(Locale.ROOT);
+            if (up.contains("ERROR") || up.contains("FAILED") || up.contains("EXCEPTION")) err++;
+            else if (up.contains("WARN")) warn++;
+            else if (up.contains("OK") || up.contains("SUCCESS") || up.contains("VERIFIED")) ok++;
+            else if (!isHeader(line)) info++;
+        }
+        binding.chipFilterAll.setText(getString(R.string.log_filter_all) + " · " + logLines.size());
+        binding.chipFilterInfo.setText(getString(R.string.log_filter_info) + " · " + info);
+        binding.chipFilterOk.setText(getString(R.string.log_filter_ok) + " · " + ok);
+        binding.chipFilterWarn.setText(getString(R.string.log_filter_warn) + " · " + warn);
+        binding.chipFilterErr.setText(getString(R.string.log_filter_err) + " · " + err);
+        binding.logLineCount.setText(getString(R.string.log_lines_format, logLines.size()));
+        binding.logManagerName.setText(suManagerLabel != null ? suManagerLabel.toString() : "");
+    }
+
+    /** v5.0 §3e: "DEVICE · BOARD" without the TECNO-KM5 · TECNO-KM5
+     *  duplication (screenshot 67083) — when DEVICE == BOARD, show
+     *  DEVICE · ABI instead. */
+    private String deviceBoardLine() {
+        String device = dash(android.os.Build.DEVICE);
+        String board = dash(android.os.Build.BOARD);
+        String abi = android.os.Build.SUPPORTED_ABIS.length > 0
+                ? android.os.Build.SUPPORTED_ABIS[0] : "arm64";
+        return device.equalsIgnoreCase(board) ? device + " · " + abi : device + " · " + board;
+    }
+
+    /** v5.0 §3e: short manager label — "KernelSU-Next" truncates to
+     *  "KernelSU-..." in the 1/3-width chip (screenshot 67083). */
+    private String shortManagerLabel() {
+        if (suManagerLabel == null) return getString(R.string.su_manager_required);
+        String label = suManagerLabel.toString();
+        if (label.contains("KernelSU")) return "KSU-Next";
+        return label;
     }
 
     /** The Run/Reboot pill's two looks (v2.2.0 replica CTA). Enabled: pure
@@ -3379,6 +3867,7 @@ public class MainActivity extends Activity implements IReporter {
         updateLifecycle(seg1 >= 1f, false);
         updateHeroState();
         stopStatusPulse();
+        refreshRebootChip();
     }
 
     /**
@@ -3403,16 +3892,20 @@ public class MainActivity extends Activity implements IReporter {
         // one-shot mutex makes a second run this boot pointless, but a
         // reboot is exactly the way back). The old comment below still
         // holds for a second RUN — the pill no longer offers one.
-        binding.btnRun.setEnabled(true);
-        binding.btnRun.setText(R.string.progress_reboot);
-        setBtnRunIcon(R.drawable.ic_reboot);
-        setRunButtonStyle(true);
+        // v5.0: the pill is a locked status ("Patch Landed") — the
+        // one-shot mutex makes a second run pointless, and Reboot now
+        // lives in Tools + the Home quick chip.
+        binding.btnRun.setEnabled(false);
+        binding.btnRun.setText(R.string.patch_landed);
+        setBtnRunIcon(R.drawable.ic_bolt);
+        setRunButtonStyle(false);
         setStatus(false, false);
         binding.statusSub.setText(R.string.home_diagnosis_hooked);
         binding.telemetrySu.setText(R.string.progress_no_su);
         updateLifecycle(true, false);
         updateHeroState();
         stopStatusPulse();
+        refreshRebootChip();
     }
 
     /** The status card's two states. Rooted: gold dot, "Rooted", verified chip,
@@ -3431,13 +3924,13 @@ public class MainActivity extends Activity implements IReporter {
         runArmed = false;
         // Not rooted does not mean runnable: the manager still has to be picked
         // and a failed run locks the button until reboot.
-        // v2.2.0: rooted means the white pill is the Reboot action (root
-        // disappears on reboot, so the pill offers the way to end the
-        // session); not rooted keeps the Run action.
+        // v5.0: rooted is a status, not a Reboot action — the pill reads
+        // "✓ Root Active" and tapping it opens the manager; Reboot lives
+        // in Tools + the Home quick chip (refreshRebootChip).
         boolean ok = rooted || (!rooted && canRun());
         binding.btnRun.setEnabled(ok);
-        binding.btnRun.setText(rooted ? R.string.progress_reboot : R.string.run_exploit);
-        setBtnRunIcon(rooted ? R.drawable.ic_reboot : R.drawable.ic_play);
+        binding.btnRun.setText(rooted ? R.string.root_active : R.string.run_exploit);
+        setBtnRunIcon(rooted ? R.drawable.ic_bolt : R.drawable.ic_play);
         setRunButtonStyle(ok);
         setStatus(rooted, rooted);
         if (rooted) {
@@ -3454,6 +3947,7 @@ public class MainActivity extends Activity implements IReporter {
             stopStatusPulse();
         }
         updateHeroState();
+        refreshRebootChip();
     }
 
     /** Opens the SU manager that is actually selected - pre-3.2 this walked a
@@ -3532,10 +4026,13 @@ public class MainActivity extends Activity implements IReporter {
             final int runRc = rc;
             mMain.post(() -> {
                 running = false;
+                stopRunLabelTicker();
+                stopRunClock();
                 boolean rooted = runRc == 0 || RootState.state() == RootState.State.ROOTED;
                 if (rooted) {
                     setRootedState(true);
                     setSeg2(1f, R.string.progress_verified, 0xFFFFFFFF);
+                    onRootSuccess();
                 } else if (RootState.hooked()) {
                     // The hook is in and the payload ran; whatever stopped the chain sits downstream
                     // of the mutex - which is also why the button asks for a reboot instead of offering
@@ -3546,6 +4043,10 @@ public class MainActivity extends Activity implements IReporter {
                 } else {
                     setFailedState();
                     setRootedState(false);
+                }
+                if (!rooted) {
+                    activityStep = 0;
+                    updateLogStepper(0);
                 }
                 updateLogVisibility();
                 // The root this screen just put there is the fastest chance there is to read the

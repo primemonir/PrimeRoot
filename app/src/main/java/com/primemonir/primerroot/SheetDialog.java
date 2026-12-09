@@ -42,6 +42,12 @@ public final class SheetDialog {
         float d = ctx.getResources().getDisplayMetrics().density;
         Dialog dialog = new Dialog(ctx, R.style.Theme_PrimeRoot_Sheet);
 
+        // v5.0: the sheet is TWO parts — a STICKY header (drag pill + bold
+        // title + 32dp close button + hairline divider) that NEVER scrolls,
+        // and a ScrollView below it holding ONLY the body. The rounded-top
+        // background lives on the OUTER sheet with clipToOutline, so the top
+        // corners can never flatten while the body scrolls (screenshots
+        // 67079/67080: the whole sheet used to scroll, title and all).
         LinearLayout sheet = new LinearLayout(ctx);
         sheet.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
@@ -50,10 +56,15 @@ public final class SheetDialog {
         float[] radii = new float[]{28 * d, 28 * d, 28 * d, 28 * d, 0, 0, 0, 0};
         bg.setCornerRadii(radii);
         sheet.setBackground(bg);
+        sheet.setClipToOutline(true);
         int padH = (int) (20 * d + 0.5f);
-        sheet.setPadding(padH, (int) (10 * d + 0.5f), padH, (int) (20 * d + 0.5f));
 
-        // Drag pill.
+        // --- Sticky header (never scrolls) ---
+        LinearLayout header = new LinearLayout(ctx);
+        header.setOrientation(LinearLayout.VERTICAL);
+        header.setPadding(padH, (int) (10 * d + 0.5f), padH, 0);
+
+        // Drag pill (36dp x 4dp, centred).
         View pill = new View(ctx);
         GradientDrawable pillBg = new GradientDrawable();
         pillBg.setShape(GradientDrawable.RECTANGLE);
@@ -64,25 +75,51 @@ public final class SheetDialog {
         LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(
                 (int) (36 * d + 0.5f), (int) (4 * d + 0.5f));
         pillLp.gravity = Gravity.CENTER_HORIZONTAL;
-        pillLp.bottomMargin = (int) (14 * d + 0.5f);
-        sheet.addView(pill, pillLp);
+        pillLp.bottomMargin = (int) (12 * d + 0.5f);
+        header.addView(pill, pillLp);
 
-        // Title — a header row above the content, never overlapping it.
+        // Title row: bold title + 32dp circular close button.
         if (title != null && title.length() > 0) {
+            LinearLayout titleRow = new LinearLayout(ctx);
+            titleRow.setOrientation(LinearLayout.HORIZONTAL);
+            titleRow.setGravity(Gravity.CENTER_VERTICAL);
             TextView titleView = new TextView(ctx);
             titleView.setText(title);
             titleView.setTextColor(ctx.getResources().getColor(
                     R.color.prime_text_primary, ctx.getTheme()));
             titleView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18);
             titleView.setTypeface(titleView.getTypeface(), android.graphics.Typeface.BOLD);
-            titleView.setPadding(0, 0, 0, (int) (12 * d + 0.5f));
-            sheet.addView(titleView, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT));
+            titleRow.addView(titleView, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            android.widget.ImageButton close = new android.widget.ImageButton(ctx);
+            close.setImageResource(R.drawable.ic_close);
+            close.setBackgroundResource(R.drawable.bg_back_circle);
+            close.setColorFilter(ctx.getResources().getColor(
+                    R.color.prime_text_primary, ctx.getTheme()));
+            int closePx = (int) (32 * d + 0.5f);
+            LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(closePx, closePx);
+            closeLp.setMarginStart((int) (12 * d + 0.5f));
+            titleRow.addView(close, closeLp);
+            close.setOnClickListener(v -> dialog.dismiss());
+            titleRow.setPadding(0, 0, 0, (int) (10 * d + 0.5f));
+            header.addView(titleRow);
         }
 
+        // Hairline divider — fades in once the body scrolls.
+        View divider = new View(ctx);
+        divider.setBackgroundColor(ctx.getResources().getColor(
+                R.color.prime_hairline, ctx.getTheme()));
+        divider.setAlpha(0f);
+        header.addView(divider, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, (int) d)));
+        sheet.addView(header);
+
+        // --- Scrollable body (content + actions only) ---
+        LinearLayout body = new LinearLayout(ctx);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(padH, (int) (8 * d + 0.5f), padH, (int) (20 * d + 0.5f));
         if (content != null) {
-            sheet.addView(content, new LinearLayout.LayoutParams(
+            body.addView(content, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
         }
@@ -127,15 +164,27 @@ public final class SheetDialog {
                 });
                 row.addView(pos, posLp);
             }
-            sheet.addView(row, rowLp);
+            body.addView(row, rowLp);
         }
 
-        // The sheet is scrollable when the content is tall (Device Info
-        // A–Z): wrap it so a long list never pushes the title off-screen.
+        // The body scrolls under the STICKY header above it; the header
+        // (drag pill, title, close, divider) never moves. The divider
+        // fades in as soon as the body scrolls, so the seam stays visible.
         android.widget.ScrollView scroll = new android.widget.ScrollView(ctx);
         scroll.setFillViewport(false);
-        scroll.addView(sheet);
-        dialog.setContentView(scroll);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.addView(body);
+        scroll.getViewTreeObserver().addOnScrollChangedListener(() -> {
+            boolean scrolled = scroll.getScrollY() > 0;
+            float target = scrolled ? 1f : 0f;
+            if (divider.getAlpha() != target) {
+                divider.animate().alpha(target).setDuration(160).start();
+            }
+        });
+        sheet.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        dialog.setContentView(sheet);
 
         Window w = dialog.getWindow();
         if (w != null) {

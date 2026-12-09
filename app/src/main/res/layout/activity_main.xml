@@ -44,7 +44,7 @@
                 android:id="@+id/topBarBg"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:alpha="0.88"
+                android:alpha="0"
                 android:background="@color/prime_surface" />
 
             <LinearLayout
@@ -54,13 +54,13 @@
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="48dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingStart="16dp"
-                    android:paddingTop="8dp"
+                    android:paddingTop="10dp"
                     android:paddingEnd="12dp"
-                    android:paddingBottom="8dp">
+                    android:paddingBottom="10dp">
 
                     <ImageView
                         android:id="@+id/mark"
@@ -82,8 +82,9 @@
                             android:fontFamily="@font/plus_jakarta_sans"
                             android:text="@string/app_name"
                             android:textColor="@color/prime_text_primary"
+                            android:letterSpacing="0.01"
                             android:textFontWeight="700"
-                            android:textSize="22sp" />
+                            android:textSize="19sp" />
                     </LinearLayout>
 
                     <View
@@ -107,8 +108,8 @@
 
                     <ImageButton
                         android:id="@+id/btnHeaderAbout"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
                         android:layout_marginStart="4dp"
                         android:background="?android:attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/about_device_title"
@@ -119,7 +120,7 @@
                 <View
                     android:id="@+id/topBarHairline"
                     android:layout_width="match_parent"
-                    android:layout_height="1dp"
+                    android:layout_height="0.5dp"
                     android:alpha="0"
                     android:background="@color/prime_hairline" />
             </LinearLayout>
@@ -135,7 +136,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:layout_marginTop="88dp"
-                android:overScrollMode="ifContentScrolls">
+                android:overScrollMode="ifContentScrolls"
+                android:scrollbars="none">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -715,6 +717,27 @@
                         app:strokeColor="@color/prime_hairline"
                         app:solidColor="@android:color/transparent" app:strokeWidth="1dp" />
 
+                    <!-- v5.0: post-patch quick-action Reboot chip — the Home
+                         Run pill is Run-only now; Reboot lives here (visible
+                         when rooted / hooked / failed) and in Tools. -->
+                    <com.primemonir.primerroot.PillButton
+                        android:id="@+id/btnRebootChip"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:layout_marginTop="10dp"
+                        android:drawableStart="@drawable/ic_reboot"
+                        android:drawablePadding="8dp"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp"
+                        android:text="@string/reboot_device"
+                        android:textColor="@color/prime_text_primary"
+                        android:textFontWeight="600"
+                        android:textSize="13sp"
+                        android:visibility="gone"
+                        app:cornerRadius="20dp"
+                        app:strokeColor="@color/prime_hairline"
+                        app:solidColor="@android:color/transparent" app:strokeWidth="1dp" />
+
                     <!-- 2x2 Tinted Bento Feature Grid -->
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -1219,11 +1242,11 @@
     <com.primemonir.primerroot.FloatingNavView
         android:id="@+id/floatingNav"
         android:layout_width="match_parent"
-        android:layout_height="64dp"
+        android:layout_height="58dp"
         android:layout_gravity="bottom|center_horizontal"
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
-        android:layout_marginBottom="16dp" />
+        android:layout_marginBottom="14dp" />
 
 
     <!-- Crash-proof splash: dark obsidian, logo reveal (650ms), then gone.

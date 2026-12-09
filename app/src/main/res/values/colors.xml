@@ -10,7 +10,7 @@
     <color name="prime_gold_soft">#F5EBCD</color>
 
     <!-- Surfaces (Ceramic Studio) -->
-    <color name="prime_paper">#F3F5F9</color>
+    <color name="prime_paper">#F4F6FA</color>
     <color name="prime_surface">#FFFFFF</color>
     <color name="prime_surface2">#EAEEF5</color>
     <color name="prime_surface3">#FFFFFF</color>
@@ -42,7 +42,7 @@
     <color name="prime_on_accent_light">#FFFFFF</color>
 
     <!-- Console (dark terminal in both themes) -->
-    <color name="prime_console_bg">#0A0D13</color>
+    <color name="prime_console_bg">#070A10</color>
     <color name="prime_console_text">#D8E2E8</color>
     <color name="prime_console_muted">#7E8FA3</color>
 

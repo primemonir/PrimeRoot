@@ -79,6 +79,7 @@ public final class ActivityMainBinding {
     public final TextView stripSub;
     public final PillButton btnRun;
     public final PillButton btnOpenManager;
+    public final PillButton btnRebootChip;
     public final TextView chipAndroid;
     public final TextView chipKernel;
     public final TextView chipAbi;
@@ -119,8 +120,17 @@ public final class ActivityMainBinding {
     public final LinearLayout rowAboutSite;
     public final LinearLayout rowAboutCommunity;
 
-    // Tools: Kernel & Root Lab.
-    public final LinearLayout optionsCard;
+    // Tools: Kernel & Root Lab — v5.0: three sculptural bento cards.
+    public final LinearLayout cardManagerModules;
+    public final LinearLayout cardExpertAutomation;
+    public final LinearLayout cardSystemUtilities;
+    public final LinearLayout rowRootManager;
+    public final TextView managerBadge;
+    public final TextView managerPkgText;
+    public final ImageView expertLockIcon;
+    public final TextView expertStatePill;
+    public final LinearLayout rowRebootDevice;
+    public final TextView selfCheckState;
     public final TextView modulesSubtitle;
     public final TextView modulesPill;
     public final Switch switchModules;
@@ -140,7 +150,27 @@ public final class ActivityMainBinding {
     public final LinearLayout rowSelfCheck;
     public final LinearLayout rowDeviceInfo;
 
-    // Logs: Live Diagnostic Console.
+    // Logs: Live Diagnostic Console — v5.0: stepper, banner, terminal header.
+    public final LinearLayout logStepper;
+    public final TextView logStepState;
+    public final TextView logStepTimer;
+    public final TextView stepNode1;
+    public final TextView stepLabel1;
+    public final TextView stepNode2;
+    public final TextView stepLabel2;
+    public final TextView stepNode3;
+    public final TextView stepLabel3;
+    public final TextView stepNode4;
+    public final TextView stepLabel4;
+    public final LinearLayout rootSuccessBanner;
+    public final TextView rootSuccessText;
+    public final ProgressBar rootSuccessProgress;
+    public final PillButton btnStayHere;
+    public final View logLiveDot;
+    public final TextView logLiveLabel;
+    public final TextView logLineCount;
+    public final TextView logManagerName;
+    public final PillButton btnLogRunNow;
     public final LinearLayout logCard;
     public final ImageButton btnShareLog;
     public final TextView logText;
@@ -231,6 +261,7 @@ public final class ActivityMainBinding {
         stripSub = rootView.findViewById(R.id.stripSub);
         btnRun = rootView.findViewById(R.id.btnRun);
         btnOpenManager = rootView.findViewById(R.id.btnOpenManager);
+        btnRebootChip = rootView.findViewById(R.id.btnRebootChip);
         chipAndroid = rootView.findViewById(R.id.chipAndroid);
         chipKernel = rootView.findViewById(R.id.chipKernel);
         chipAbi = rootView.findViewById(R.id.chipAbi);
@@ -269,7 +300,16 @@ public final class ActivityMainBinding {
         rowAboutSite = rootView.findViewById(R.id.rowAboutSite);
         rowAboutCommunity = rootView.findViewById(R.id.rowAboutCommunity);
 
-        optionsCard = rootView.findViewById(R.id.optionsCard);
+        cardManagerModules = rootView.findViewById(R.id.cardManagerModules);
+        cardExpertAutomation = rootView.findViewById(R.id.cardExpertAutomation);
+        cardSystemUtilities = rootView.findViewById(R.id.cardSystemUtilities);
+        rowRootManager = rootView.findViewById(R.id.rowRootManager);
+        managerBadge = rootView.findViewById(R.id.managerBadge);
+        managerPkgText = rootView.findViewById(R.id.managerPkgText);
+        expertLockIcon = rootView.findViewById(R.id.expertLockIcon);
+        expertStatePill = rootView.findViewById(R.id.expertStatePill);
+        rowRebootDevice = rootView.findViewById(R.id.rowRebootDevice);
+        selfCheckState = rootView.findViewById(R.id.selfCheckState);
         modulesSubtitle = rootView.findViewById(R.id.modulesSubtitle);
         modulesPill = rootView.findViewById(R.id.modulesPill);
         switchModules = rootView.findViewById(R.id.switchModules);
@@ -289,6 +329,26 @@ public final class ActivityMainBinding {
         rowSelfCheck = rootView.findViewById(R.id.rowSelfCheck);
         rowDeviceInfo = rootView.findViewById(R.id.rowDeviceInfo);
 
+        logStepper = rootView.findViewById(R.id.logStepper);
+        logStepState = rootView.findViewById(R.id.logStepState);
+        logStepTimer = rootView.findViewById(R.id.logStepTimer);
+        stepNode1 = rootView.findViewById(R.id.stepNode1);
+        stepLabel1 = rootView.findViewById(R.id.stepLabel1);
+        stepNode2 = rootView.findViewById(R.id.stepNode2);
+        stepLabel2 = rootView.findViewById(R.id.stepLabel2);
+        stepNode3 = rootView.findViewById(R.id.stepNode3);
+        stepLabel3 = rootView.findViewById(R.id.stepLabel3);
+        stepNode4 = rootView.findViewById(R.id.stepNode4);
+        stepLabel4 = rootView.findViewById(R.id.stepLabel4);
+        rootSuccessBanner = rootView.findViewById(R.id.rootSuccessBanner);
+        rootSuccessText = rootView.findViewById(R.id.rootSuccessText);
+        rootSuccessProgress = rootView.findViewById(R.id.rootSuccessProgress);
+        btnStayHere = rootView.findViewById(R.id.btnStayHere);
+        logLiveDot = rootView.findViewById(R.id.logLiveDot);
+        logLiveLabel = rootView.findViewById(R.id.logLiveLabel);
+        logLineCount = rootView.findViewById(R.id.logLineCount);
+        logManagerName = rootView.findViewById(R.id.logManagerName);
+        btnLogRunNow = rootView.findViewById(R.id.btnLogRunNow);
         logCard = rootView.findViewById(R.id.logCard);
         btnShareLog = rootView.findViewById(R.id.btnShareLog);
         logText = rootView.findViewById(R.id.logText);
