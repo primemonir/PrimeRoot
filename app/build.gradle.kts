@@ -2,6 +2,25 @@ plugins {
     id("com.android.application")
 }
 
+// v5.0: auto-incrementing versionCode — BASE_VERSION_CODE (8) +
+// GITHUB_RUN_NUMBER when CI sets it, else the base code (local builds).
+// Persistent release-signing inputs, resolved ONCE here at the top level:
+// vals declared inside the android {} lambda are NOT visible to the
+// nested defaultConfig / signingConfigs lambdas (script compilation
+// error — proven by CI run 48232234324), so everything the android
+// block needs lives here.
+val baseVersionCode = 8
+val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
+val autoVersionCode = baseVersionCode + ciRunNumber
+val primerootKeystorePath = System.getenv("PRIMEROOT_KEYSTORE_PATH").orEmpty()
+val primerootKeystorePassword = System.getenv("PRIMEROOT_KEYSTORE_PASSWORD")
+val primerootKeyAlias = System.getenv("PRIMEROOT_KEY_ALIAS")
+val primerootKeyPassword = System.getenv("PRIMEROOT_KEY_PASSWORD")
+val releaseKeystoreProps = java.util.Properties().also { props ->
+    val f = file("keystore.properties")
+    if (f.exists()) f.inputStream().use { props.load(it) }
+}
+
 android {
     namespace = "com.primemonir.primerroot"
     // 36, not upstream's 37: the API 37 platform is not published in the
@@ -43,12 +62,6 @@ android {
         }
     }
 
-    // v5.0: auto-incrementing versionCode — BASE_VERSION_CODE (8) +
-    // GITHUB_RUN_NUMBER when CI sets it, else the base code (local builds).
-    val baseVersionCode = 8
-    val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
-    val autoVersionCode = baseVersionCode + ciRunNumber
-
     signingConfigs {
         create("keystore") {
             storeFile = file("keystore.jks")
@@ -65,20 +78,16 @@ android {
         // when no release key exists yet. NEVER commit a private .jks
         // or a plaintext password to this repo.
         create("release") {
-            val envPath = System.getenv("PRIMEROOT_KEYSTORE_PATH")
-            val propsFile = file("keystore.properties")
-            val props = java.util.Properties()
-            if (propsFile.exists()) propsFile.inputStream().use { props.load(it) }
-            if (envPath != null && envPath.isNotEmpty() && file(envPath).exists()) {
-                storeFile = file(envPath)
-                storePassword = System.getenv("PRIMEROOT_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("PRIMEROOT_KEY_ALIAS")
-                keyPassword = System.getenv("PRIMEROOT_KEY_PASSWORD")
-            } else if (props.containsKey("storeFile")) {
-                storeFile = file(props.getProperty("storeFile"))
-                storePassword = props.getProperty("storePassword")
-                keyAlias = props.getProperty("keyAlias")
-                keyPassword = props.getProperty("keyPassword")
+            if (primerootKeystorePath.isNotEmpty() && file(primerootKeystorePath).exists()) {
+                storeFile = file(primerootKeystorePath)
+                storePassword = primerootKeystorePassword
+                keyAlias = primerootKeyAlias
+                keyPassword = primerootKeyPassword
+            } else if (releaseKeystoreProps.containsKey("storeFile")) {
+                storeFile = file(releaseKeystoreProps.getProperty("storeFile"))
+                storePassword = releaseKeystoreProps.getProperty("storePassword")
+                keyAlias = releaseKeystoreProps.getProperty("keyAlias")
+                keyPassword = releaseKeystoreProps.getProperty("keyPassword")
             } else {
                 storeFile = file("keystore.jks")
                 storePassword = "primerroot"

@@ -140,6 +140,17 @@ in the shots:
 - CI: build workflow on master (LKM matrix + APK build + apksigner
   verify + artifact upload), must be green before the APK is claimed.
 
+## 2b. CI fix (same day — Gradle script scoping)
+CI run 48232234324 failed in 12s at `Build PrimeRoot APK`: the
+`autoVersionCode` val and the `java.util.Properties()` load were declared
+inside the `android {}` lambda, which the nested `defaultConfig` /
+`signingConfigs` lambdas cannot see (Kotlin DSL script compilation
+error: `Unresolved reference 'autoVersionCode'`, `Unresolved reference
+'util'`). Fix: all v5.0 inputs (`autoVersionCode`, the 4 `PRIMEROOT_*`
+env reads, the `keystore.properties` load) moved to top-level vals in
+`app/build.gradle.kts`, before `android {}`. Local aapt2/javac do not
+cover Gradle script compilation — CI is the check for this file.
+
 ## 3. NOT changed
 Backend / exploit / kernel modules / JNI / manifest / permissions /
 package ID (`com.primemonir.primerroot`) / Gold P + Android robot logo
